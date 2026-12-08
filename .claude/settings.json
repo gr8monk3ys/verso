@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./secrets/**)",
+      "Read(./verso.env)",
+      "Read(./data/backups/**)"
+    ]
+  }
+}
