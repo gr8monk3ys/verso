@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Fast gate that Claude Code runs before a session can finish: `npm run check`
+# minus the Next.js build, i.e. typecheck, depcruise and the node:test unit
+# tests (Node 24, as in CI). No database, network or browser.
+# The full check before a PR is still `npm run check`; `npm run verify` adds a
+# seeded database and the metric gates.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+npm ci
+npm run typecheck
+npm run depcruise
+npm test
