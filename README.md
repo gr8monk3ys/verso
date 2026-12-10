@@ -25,6 +25,8 @@ committed, so nothing above touches the network.
 
 ---
 
+Made by [Lorenzo Scaturchio](https://lscaturchio.xyz).
+
 ## The bet
 
 Every previous attempt at this has stalled at one city. The usual diagnosis is
