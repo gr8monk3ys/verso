@@ -477,3 +477,15 @@ CREATE TABLE IF NOT EXISTS work_artists (
   PRIMARY KEY (work_id, artist_id)
 );
 CREATE INDEX IF NOT EXISTS idx_work_artists_artist ON work_artists(artist_id);
+
+-- ---------------------------------------------------------------------------
+-- Where a merged work's address leads. Two catalogue rows that turned out to
+-- be one object become one row (domain/reconciliation.mjs mergeWork); the row
+-- that went keeps answering at its old slug by sending the reader on, and a
+-- phone that was offline through the merge can still log against its old id.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS work_redirects (
+  slug    TEXT PRIMARY KEY,
+  old_id  INTEGER NOT NULL UNIQUE,
+  work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE
+);

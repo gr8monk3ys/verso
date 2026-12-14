@@ -184,3 +184,132 @@ export async function resolveQidConflict(db, keepWorkId) {
 
   return { qid: keeper.wikidata_qid, kept: keepWorkId, detached: rivals };
 }
+
+/**
+ * Every column that points at a work. `clash` names the columns that, with the
+ * work, may hold only one row: where the work that stays already has that row,
+ * the merged work's copy is dropped instead of moved. `open` narrows a clash to
+ * rows matching it on both sides.
+ *
+ * tests/merge-works.test.mjs compares this list with the database's own foreign
+ * keys, so a new table that points at works cannot be forgotten here.
+ */
+export const WORK_REFERENCES = [
+  { table: "work_identifiers", column: "work_id", clash: ["scheme", "value"] },
+  { table: "inclusions", column: "work_id", clash: ["exhibition_id"] },
+  { table: "displays", column: "work_id", clash: ["venue_id"], open: "ended_on IS NULL" },
+  { table: "sightings", column: "work_id" },
+  { table: "list_items", column: "work_id", clash: ["list_id"] },
+  { table: "watchlist", column: "work_id", clash: ["user_id"] },
+  { table: "favourites", column: "work_id", clash: ["user_id"] },
+  { table: "recognition_events", column: "top_work_id" },
+  { table: "recognition_events", column: "chosen_work_id" },
+  { table: "reconciliation_candidates", column: "work_id" },
+  { table: "work_requests", column: "work_id" },
+  { table: "work_artists", column: "work_id", clash: ["artist_id"] },
+  { table: "work_redirects", column: "work_id" },
+];
+
+/**
+ * Two catalogue rows turned out to be one object: `fromId` goes, `intoId` stays
+ * and receives everything that pointed at the other, and the old address leads
+ * to it from then on. There is no undo, which is why only a person does this.
+ *
+ * Works with two different Q-numbers are refused: a Q-number names one object,
+ * so one of the two is wrong and has to be settled first.
+ *
+ * @param {any} db
+ * @param {number} fromId
+ * @param {number} intoId
+ * @returns {Promise<{from: {id: number, slug: string}, into: {id: number, slug: string}}>}
+ */
+export async function mergeWork(db, fromId, intoId) {
+  if (fromId === intoId) throw new Error("a work cannot be merged into itself");
+  return db.transaction(async (tx) => {
+    const find = tx.prepare("SELECT id, slug, wikidata_qid FROM works WHERE id = ?");
+    const from = await find.get(fromId);
+    const into = await find.get(intoId);
+    if (!from) throw new Error(`no work ${fromId}`);
+    if (!into) throw new Error(`no work ${intoId}`);
+    if (from.wikidata_qid && into.wikidata_qid && from.wikidata_qid !== into.wikidata_qid) {
+      throw new Error(
+        `${from.slug} is ${from.wikidata_qid} and ${into.slug} is ${into.wikidata_qid}: ` +
+          "two Q-numbers are two objects. Settle which is right before merging.",
+      );
+    }
+
+    // What the merged row knew about a hanging both rows described is kept.
+    await tx
+      .prepare(
+        `UPDATE displays k
+            SET sighting_count = k.sighting_count + d.sighting_count,
+                last_seen_on = GREATEST(k.last_seen_on, d.last_seen_on)
+           FROM displays d
+          WHERE k.work_id = ? AND d.work_id = ? AND d.venue_id = k.venue_id
+            AND k.ended_on IS NULL AND d.ended_on IS NULL`,
+      )
+      .run(intoId, fromId);
+
+    for (const { table, column, clash, open } of WORK_REFERENCES) {
+      if (clash) {
+        const same = clash.map((name) => `d.${name} = k.${name}`).join(" AND ");
+        const both = open ? ` AND d.${open} AND k.${open}` : "";
+        await tx
+          .prepare(`DELETE FROM ${table} d USING ${table} k WHERE d.${column} = ? AND k.${column} = ? AND ${same}${both}`)
+          .run(fromId, intoId);
+      }
+      await tx.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`).run(intoId, fromId);
+    }
+
+    // Someone who had both rows in their four now has three: close the gap.
+    await tx
+      .prepare(
+        `UPDATE favourites f SET position = r.n
+           FROM (SELECT user_id, work_id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY position) AS n
+                   FROM favourites
+                  WHERE user_id IN (SELECT user_id FROM favourites WHERE work_id = ?)) r
+          WHERE f.user_id = r.user_id AND f.work_id = r.work_id AND f.position <> r.n`,
+      )
+      .run(intoId);
+    await tx
+      .prepare(
+        `UPDATE artists SET work_count = (SELECT COUNT(*) FROM work_artists wa WHERE wa.artist_id = artists.id)
+          WHERE id IN (SELECT artist_id FROM work_artists WHERE work_id = ?)`,
+      )
+      .run(intoId);
+
+    await tx
+      .prepare(`UPDATE works SET wikidata_qid = COALESCE(wikidata_qid, ?), updated_at = ${NOW} WHERE id = ?`)
+      .run(from.wikidata_qid, intoId);
+    await tx
+      .prepare(
+        `INSERT INTO work_redirects (slug, old_id, work_id) VALUES (?, ?, ?)
+         ON CONFLICT (slug) DO UPDATE SET old_id = excluded.old_id, work_id = excluded.work_id`,
+      )
+      .run(from.slug, fromId, intoId);
+    await tx.prepare("DELETE FROM works WHERE id = ?").run(fromId);
+
+    return { from: { id: from.id, slug: from.slug }, into: { id: into.id, slug: into.slug } };
+  });
+}
+
+/**
+ * The other way to settle a contested Q-number: its claimants are the same
+ * object catalogued more than once, so they become the one work that is kept.
+ *
+ * @param {any} db
+ * @param {number} keepWorkId
+ * @returns {Promise<{kept: number, merged: number[]}>}
+ */
+export async function mergeQidClaimants(db, keepWorkId) {
+  const keeper = await db.prepare("SELECT wikidata_qid FROM works WHERE id = ?").get(keepWorkId);
+  if (!keeper?.wikidata_qid) return { kept: keepWorkId, merged: [] };
+
+  const rivals = (
+    await db.prepare("SELECT id FROM works WHERE wikidata_qid = ? AND id <> ?").all(keeper.wikidata_qid, keepWorkId)
+  ).map((row) => row.id);
+  for (const id of rivals) await mergeWork(db, id, keepWorkId);
+  // Nobody else claims it now, so this only marks the keeper as matched.
+  await resolveQidConflict(db, keepWorkId);
+  return { kept: keepWorkId, merged: rivals };
+}

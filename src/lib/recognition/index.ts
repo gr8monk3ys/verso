@@ -1,5 +1,6 @@
 import "server-only";
 import { all, run } from "@/lib/db";
+import { CURRENT_WORK_ID } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * Recognition (§9.1, R5).
@@ -217,7 +218,7 @@ export async function recordRecognition(input: {
   await run(
     `INSERT INTO recognition_events (user_id, venue_id, top_work_id, chosen_work_id,
                                      chosen_rank, top_score)
-     VALUES (?,?,?,?,?,?)`,
+     VALUES (?,?,${CURRENT_WORK_ID},${CURRENT_WORK_ID},?,?)`,
     input.userId,
     input.venueId,
     input.topWorkId,

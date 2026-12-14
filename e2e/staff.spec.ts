@@ -160,6 +160,31 @@ test("reconciliation lists the contested Q-numbers and settling one removes it f
   await expect(page.locator(`a[href$="/wiki/${qid}"]`)).toHaveCount(0);
 });
 
+test("merging a contested pair leaves one work with the other's sightings and its old address", async ({ page }) => {
+  await signIn(page, "priya");
+  await page.goto("/internal/reconciliation");
+  const contested = page.getByRole("listitem").filter({ hasText: "claimed by 2 works" }).last();
+  const qid = (await contested.getByRole("link", { name: /^Q\d+$/ }).textContent())!;
+  const works = contested.locator('a[href^="/work/"]');
+  const keptPath = (await works.nth(0).getAttribute("href"))!;
+  const mergedPath = (await works.nth(1).getAttribute("href"))!;
+
+  const review = `Logged on the record that goes ${stamp}`;
+  await logSighting(page, mergedPath.replace("/work/", ""), { review });
+
+  await page.goto("/internal/reconciliation");
+  const group = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: qid, exact: true }) });
+  await group.getByText("They are the same object").click();
+  await expect(group.getByText("This cannot be undone.")).toBeVisible();
+  await group.getByRole("button", { name: /^Merge into / }).first().click();
+  await expect(page.getByRole("link", { name: qid, exact: true })).toHaveCount(0);
+
+  await page.goto(mergedPath);
+  await expect(page).toHaveURL(keptPath);
+  await expect(page.getByText(review)).toBeVisible();
+  await expect(page.locator(`a[href$="/wiki/${qid}"]`)).toBeVisible();
+});
+
 test("the venue dashboard hides anything fewer than five visitors logged", async ({ browser, baseURL, page }) => {
   const slug = "oedipus-and-the-sphinx-moreau";
   const review = `Two visitors ${stamp}`;

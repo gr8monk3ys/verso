@@ -64,6 +64,15 @@ export async function workBySlug(slug: string): Promise<WorkCard | undefined> {
   return await get<WorkCard>(`SELECT ${CARD_COLUMNS} ${CARD_JOINS} WHERE w.slug = ?`, slug);
 }
 
+/** Where a slug leads now, if the work it named was merged into another. */
+export async function mergedWorkSlug(slug: string): Promise<string | undefined> {
+  const row = await get<{ slug: string }>(
+    "SELECT w.slug FROM work_redirects r JOIN works w ON w.id = r.work_id WHERE r.slug = ?",
+    slug,
+  );
+  return row?.slug;
+}
+
 export async function workById(id: number): Promise<WorkCard | undefined> {
   return await get<WorkCard>(`SELECT ${CARD_COLUMNS} ${CARD_JOINS} WHERE w.id = ?`, id);
 }

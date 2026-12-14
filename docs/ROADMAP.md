@@ -106,9 +106,6 @@ Search covers the catalogue. It should also cover people, lists and reviews.
 
 ## Smaller, and genuinely missing
 
-- **Merging duplicate works.** The reconciliation queue can accept and reject a
-  match; it cannot yet merge two catalogue rows that turned out to be the same
-  object, which is the other half of §10.2.
 - **Editing a sighting's work.** You can fix every field except *which work it
   was* — a mis-tapped suggestion currently needs delete and re-log.
 - **Followed-only feed filters** (reviews only, venue only).

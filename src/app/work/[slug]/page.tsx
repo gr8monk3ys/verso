@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
@@ -9,6 +9,7 @@ import {
   sightingsForUser,
 } from "@/lib/domain/sightings";
 import {
+  mergedWorkSlug,
   ratingSummary,
   relatedWorks,
   topTagsForWork,
@@ -60,7 +61,11 @@ export default async function WorkPage({
   const { slug } = await params;
   const { favourite: favouriteError } = await searchParams;
   const work = await workBySlug(slug);
-  if (!work) notFound();
+  if (!work) {
+    const merged = await mergedWorkSlug(slug);
+    if (merged) permanentRedirect(`/work/${merged}`);
+    notFound();
+  }
 
   const user = await currentUser();
   const summary = await ratingSummary(work.id);

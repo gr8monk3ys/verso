@@ -60,6 +60,14 @@ export async function setTags(db, sightingId, tags) {
  * it: refusing meant a stranger's insert became a fact about yours, which let
  * anyone who learned a queued uuid pre-insert it and block that sync forever.
  */
+/**
+ * The id a work answers to now, as an SQL value taking one parameter: its own,
+ * or the id of the work it was merged into. A phone that was offline through a
+ * merge still sends the old id, and the record it named is gone.
+ */
+export const CURRENT_WORK_ID = `(SELECT COALESCE(r.work_id, v.id)
+    FROM (VALUES (?::integer)) v(id) LEFT JOIN work_redirects r ON r.old_id = v.id)`;
+
 export async function createSighting(db, input) {
   if (input.clientUuid) {
     const existing = await db
@@ -79,6 +87,7 @@ export async function createSighting(db, input) {
     }
   }
 
+  const workId = (await db.prepare(`SELECT ${CURRENT_WORK_ID} AS id`).get(input.workId)).id;
   const seenOn = input.seenOn ?? null;
   const precision = input.datePrecision ?? (seenOn ? "day" : "unknown");
   const encounter = input.encounter ?? "original";
@@ -93,7 +102,7 @@ export async function createSighting(db, input) {
     .get(
       input.clientUuid ?? null,
       input.userId,
-      input.workId,
+      workId,
       input.venueId ?? null,
       input.exhibitionId ?? null,
       seenOn,
@@ -116,16 +125,16 @@ export async function createSighting(db, input) {
     const hadOpenDisplay = Boolean(
       await db
         .prepare("SELECT 1 FROM displays WHERE work_id = ? AND venue_id = ? AND ended_on IS NULL")
-        .get(input.workId, input.venueId),
+        .get(workId, input.venueId),
     );
     await assertDisplay(db, {
-      workId: input.workId,
+      workId,
       venueId: input.venueId,
       seenOn,
       exhibitionId: input.exhibitionId ?? null,
     });
     if (!hadOpenDisplay) {
-      await notifyWatchers(db, input.workId, input.venueId, input.userId);
+      await notifyWatchers(db, workId, input.venueId, input.userId);
     }
   }
 

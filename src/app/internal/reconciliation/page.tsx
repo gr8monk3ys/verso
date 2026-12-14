@@ -1,6 +1,7 @@
 import { all, db, get } from "@/lib/db";
 import {
   acceptCandidateAction,
+  mergeQidClaimantsAction,
   rejectCandidateAction,
   resolveQidConflictAction,
 } from "@/app/internal/reconciliation/actions";
@@ -109,7 +110,8 @@ export default async function ReconciliationPage() {
             is why the scoring thresholds never saw them. Open the Wikidata item and
             compare its inventory number against the accession numbers below — that
             settles it. The works that lose the identifier keep everything else and
-            go back to the unreconciled pool.
+            go back to the unreconciled pool. If instead they are one object
+            catalogued twice, merge them.
           </p>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {conflicts.map((group) => (
@@ -142,6 +144,26 @@ export default async function ReconciliationPage() {
                     </li>
                   ))}
                 </ul>
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer text-[var(--color-muted)]">
+                    They are the same object
+                  </summary>
+                  <p className="mt-2 max-w-prose text-[var(--color-muted)]">
+                    Pick the record to keep. It takes the others&rsquo; sightings, lists,
+                    displays and identifiers, and their addresses lead to it from then on.
+                    The other records are deleted. This cannot be undone.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {group.works.map((work) => (
+                      <form key={work.id} action={mergeQidClaimantsAction}>
+                        <input type="hidden" name="work_id" value={work.id} />
+                        <button className="btn btn-ghost px-3 py-1 text-sm">
+                          Merge into {work.accession ?? work.slug}
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                </details>
               </li>
             ))}
           </ul>
