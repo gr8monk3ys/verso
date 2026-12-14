@@ -107,13 +107,15 @@ test("a wrong password shows an error and does not sign in", async ({ page }) =>
 test("ten wrong passwords in a row lock that name out, and only that name", async ({ page }) => {
   // Nobody's account, so no other test's sign-in is caught by the lock.
   const stranger = `nobody${run}`;
-  await page.goto("/sign-in");
-  for (let attempt = 0; attempt <= 10; attempt++) {
-    const answered = page.waitForResponse((response) => response.request().method() === "POST");
+  // A fresh page each time, so the message on screen is this attempt's answer.
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    await page.goto("/sign-in");
     await submitSignIn(page, stranger, "not-the-password");
-    await answered;
+    await expect(page.getByText("Those details don't match an account.")).toBeVisible();
   }
-  await expect(page.getByText(/Too many attempts\. Try again in 15 minutes\./)).toBeVisible();
+  await page.goto("/sign-in");
+  await submitSignIn(page, stranger, "not-the-password");
+  await expect(page.getByText("Too many attempts. Try again in 15 minutes.")).toBeVisible();
 
   await submitSignIn(page, handle, password);
   await expect(page).toHaveURL("/");

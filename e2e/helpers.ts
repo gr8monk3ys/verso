@@ -6,8 +6,8 @@ import { expect, test as base, type ConsoleMessage, type Page } from "@playwrigh
  *
  *   1. A spec file that writes owns its demo users, and no other file signs in
  *      as them (table below). Tests in one file run in order.
- *   2. Sign-up is limited to 10 per 15 minutes for the whole server, so only
- *      auth.spec.ts creates accounts. Everything else signs in.
+ *   2. Only auth.spec.ts creates accounts. Everything else signs in as a demo
+ *      user its file owns.
  *   3. Assert on rows your test made, never on totals or empty states another
  *      file can change (feed order, like counts, queue lengths).
  *
