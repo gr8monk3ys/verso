@@ -208,7 +208,7 @@ Colours, type, logo variants and the Open Graph card system:
 
 ## Architecture
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind 4 · Postgres via
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Postgres via
 `@electric-sql/pglite` on a box and `@neondatabase/serverless` on serverless —
 one query layer that runs against a **local PGlite store** on a box or a
 **managed Neon** database on serverless, no rewrite between them. No ORM, no

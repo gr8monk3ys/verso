@@ -46,8 +46,8 @@ test("a serverless host with Neon and Blob configured passes both", () => {
       DATABASE_URL: "postgres://verso:pw@ep-cool-frog.us-east-2.aws.neon.tech/verso?sslmode=require",
       BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
     }),
-    // No local database/media on disk, but the source tree (middleware) is there.
-    { exists: (p) => p === "src/middleware.ts", writable: () => false },
+    // No local database/media on disk, but the source tree (proxy) is there.
+    { exists: (p) => p === "src/proxy.ts", writable: () => false },
     READY_STATE,
   );
   assert.equal(statusOf(checks, "database"), "pass");
@@ -71,11 +71,11 @@ test("a Neon connection string passes with no separate token, and its password i
   assert.ok(!detail.includes("supersecret"), "the connection string password must not appear in preflight output");
 });
 
-test("a missing middleware means no CSP is being sent, and that blocks", () => {
-  // The policy carries a per-request nonce, so it lives in middleware rather than
+test("a missing proxy means no CSP is being sent, and that blocks", () => {
+  // The policy carries a per-request nonce, so it lives in the proxy rather than
   // next.config. Deleting that file silently drops the header from every response,
   // which is precisely the kind of regression a checklist should catch.
-  const checks = checkAll(configured(), { exists: (p) => p !== "src/middleware.ts", writable: () => true }, READY_STATE);
+  const checks = checkAll(configured(), { exists: (p) => p !== "src/proxy.ts", writable: () => true }, READY_STATE);
   assert.equal(statusOf(checks, "content-security-policy"), "fail");
 });
 
