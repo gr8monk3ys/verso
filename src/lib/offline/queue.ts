@@ -229,11 +229,4 @@ export async function cachedVenueCatalogue(venueSlug: string): Promise<OfflineWo
   }
 }
 
-export function searchOffline(works: OfflineWork[], query: string, limit = 20): OfflineWork[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return works.slice(0, limit);
-  const tokens = needle.split(/\s+/);
-  return works
-    .filter((work) => tokens.every((token) => work.haystack.includes(token)))
-    .slice(0, limit);
-}
+export { searchOffline } from "./search.mjs";
