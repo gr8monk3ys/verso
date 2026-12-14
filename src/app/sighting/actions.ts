@@ -87,14 +87,12 @@ export async function editSightingAction(formData: FormData) {
     id,
     user.id,
   );
-  if (formData.get("encounter")) {
-    await run(
-      "UPDATE sightings SET encounter = ? WHERE id = ? AND user_id = ?",
-      String(formData.get("encounter")),
-      id,
-      user.id,
-    );
-  }
+  await run(
+    "UPDATE sightings SET encounter = ? WHERE id = ? AND user_id = ?",
+    formData.get("encounter") === "reproduction" ? "reproduction" : "original",
+    id,
+    user.id,
+  );
   await run(
     "UPDATE sightings SET review_public = ? WHERE id = ? AND user_id = ?",
     formData.get("review_public") === "on" ? 1 : 0,
