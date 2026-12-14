@@ -23,13 +23,18 @@ const SHELL = [
   "/icon.svg",
 ];
 
+async function precache() {
+  const cache = await caches.open(VERSION);
+  await cache.addAll(SHELL).catch(() => undefined);
+  // The cached /offline page only renders if the scripts and styles that
+  // hydrate it are cached too, and a visitor who never opened it has none.
+  const html = await (await cache.match("/offline"))?.text();
+  const assets = new Set(html?.match(/_next\/static\/[^"'\\ ]+/g));
+  await cache.addAll([...assets].map((asset) => `/${asset}`)).catch(() => undefined);
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
