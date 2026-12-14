@@ -5,17 +5,22 @@ export const VENUE = { id: 1, slug: "met-fifth-avenue", name: "The Met Fifth Ave
 export type Work = { id: number; title: string };
 
 /**
- * Works whose title is unique in the venue and plain enough to display
- * unchanged, picked at random so neither a repeated run nor a parallel one
+ * Works whose title is unique in the venue however it is capitalised (the
+ * search does not tell "Virgin and child" from eight "Virgin and Child"s) and
+ * plain enough to display unchanged, picked at random so neither a repeated run nor a parallel one
  * finds another's sightings in the diary.
  */
 export async function pickWorks(request: APIRequestContext, count: number): Promise<Work[]> {
   const response = await request.get(`/api/catalogue?venue=${VENUE.slug}&full`);
   const { works } = (await response.json()) as { works: Work[] };
   const seen = new Map<string, number>();
-  for (const work of works) seen.set(work.title, (seen.get(work.title) ?? 0) + 1);
+  for (const work of works) {
+    const title = work.title.toLowerCase();
+    seen.set(title, (seen.get(title) ?? 0) + 1);
+  }
   const plain = works.filter(
-    (work) => /^[A-Za-z]+( [A-Za-z]+){1,4}$/.test(work.title) && seen.get(work.title) === 1,
+    (work) =>
+      /^[A-Za-z]+( [A-Za-z]+){1,4}$/.test(work.title) && seen.get(work.title.toLowerCase()) === 1,
   );
   const start = Math.floor(Math.random() * plain.length);
   const picked = Array.from({ length: count }, (_, index) => plain[(start + index * 101) % plain.length]);
