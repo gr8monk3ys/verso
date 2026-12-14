@@ -8,6 +8,7 @@ import { listsForUser } from "@/lib/domain/lists";
 import { MAX_FAVOURITES, favouritesForUser } from "@/lib/domain/favourites";
 import { loggedYears } from "@/lib/domain/stats";
 import { Plate } from "@/components/Plate";
+import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
 import { SightingItem } from "@/components/SightingItem";
 import { displayTitle, pluralize } from "@/lib/format";
@@ -21,10 +22,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ handle: string }>;
+  searchParams: Promise<{ reported?: string }>;
 }) {
   const { handle } = await params;
+  const { reported } = await searchParams;
   const profile = await userByHandle(handle);
   if (!profile) notFound();
 
@@ -54,6 +58,7 @@ export default async function ProfilePage({
 
   return (
     <div className="pb-10">
+      {reported && <ReportedNotice />}
       <header className="border-b rule pb-4">
         <div className="flex items-start justify-between gap-4">
           <div>

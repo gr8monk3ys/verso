@@ -7,6 +7,7 @@ import { commentsFor, likedByUser } from "@/lib/domain/social";
 import { isBlockedEitherWay, REPORT_REASONS } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
 import { Plate } from "@/components/Plate";
+import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
 import { photoUrl } from "@/lib/media";
 import { displayArtist, displayTitle, formatRelative, formatSeenOn } from "@/lib/format";
@@ -89,12 +90,7 @@ export default async function SightingPage({
 
   return (
     <article className="pb-10">
-      {reported && (
-        <p className="mb-4 border rule px-4 py-3 text-sm">
-          Thanks — a person will look at this. You won&apos;t hear back unless we need
-          more from you.
-        </p>
-      )}
+      {reported && <ReportedNotice />}
 
       <header className="flex gap-4">
         <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32">
