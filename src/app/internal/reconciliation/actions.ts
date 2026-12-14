@@ -17,13 +17,13 @@ import {
 
 export async function acceptCandidateAction(formData: FormData) {
   await requireStaff();
-  acceptCandidate(db(), Number(formData.get("candidate_id")));
+  await acceptCandidate(await db(), Number(formData.get("candidate_id")));
   revalidatePath("/internal/reconciliation");
 }
 
 export async function rejectCandidateAction(formData: FormData) {
   await requireStaff();
-  rejectCandidate(db(), Number(formData.get("candidate_id")));
+  await rejectCandidate(await db(), Number(formData.get("candidate_id")));
   revalidatePath("/internal/reconciliation");
 }
 
@@ -33,6 +33,6 @@ export async function rejectCandidateAction(formData: FormData) {
  */
 export async function resolveQidConflictAction(formData: FormData) {
   await requireStaff();
-  resolveQidConflict(db(), Number(formData.get("work_id")));
+  await resolveQidConflict(await db(), Number(formData.get("work_id")));
   revalidatePath("/internal/reconciliation");
 }
