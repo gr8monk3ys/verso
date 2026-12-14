@@ -195,7 +195,9 @@ test.describe("blocking", () => {
     await expect(elena.getByText(`Kept thinking about this ${RUN}.`)).toHaveCount(0);
 
     await elena.goto("/u/greta16");
+    const refused = elena.waitForResponse((response) => response.request().method() === "POST");
     await elena.getByRole("button", { name: "Follow", exact: true }).click();
+    await refused;
     await greta.goto("/u/greta16/followers");
     await expect(person(greta, "elena")).toHaveCount(0);
   });

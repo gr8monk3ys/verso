@@ -32,7 +32,8 @@ export async function logSighting(page: Page, slug: string, log: Log): Promise<s
 
   // Public reviews are on the work page we land on; private sightings only show in the diary.
   if (log.private || !log.review) await page.goto(`/u/${await handleOf(page)}/diary`);
-  const card = page.locator("article").filter({ hasText: log.review ?? slug }).first();
+  // The work page is itself an <article>, so take the card, not the page around it.
+  const card = page.locator("article:not(:has(article))").filter({ hasText: log.review ?? slug }).first();
   const href = await card.locator('a[href^="/sighting/"]').first().getAttribute("href");
   expect(href).toMatch(/^\/sighting\/\d+$/);
   return href!;

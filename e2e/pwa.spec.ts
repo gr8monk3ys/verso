@@ -49,10 +49,7 @@ test("the service worker registers, takes control of the page and caches the off
   expect(await page.evaluate(async () => (await caches.match("/offline"))?.status)).toBe(200);
 });
 
-
 test.describe("replaying a sighting", () => {
-  test.use({ serviceWorkers: "block" });
-
   const sighting = (workId: number) => ({
     clientUuid: crypto.randomUUID(),
     workId,
