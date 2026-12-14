@@ -10,10 +10,11 @@
  *
  * Three decisions worth stating:
  *
- * `VACUUM INTO` rather than a file copy. The database runs in WAL mode, so a `cp`
- * of verso.db can capture a torn state with committed transactions still sitting in
- * the -wal file. VACUUM INTO takes a read lock and writes a single consistent,
- * compacted file, needs no sqlite3 binary, and does not block writers.
+ * A dump taken by the process that has the store open, rather than a file copy.
+ * A `cp -r` of a running store can catch it mid-write, and a second process must
+ * never open a live local store at all (see `lockStore` in the driver). So the
+ * snapshot comes from `dump()`: taken directly when nothing has the store open,
+ * and asked of the running app over loopback when the app does.
  *
  * A checksum and row counts in a manifest. A backup nobody has restored is a
  * rumour; a backup that cannot prove it is intact is worse, because it survives to
@@ -27,7 +28,7 @@
 
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
@@ -71,11 +72,36 @@ export function stampFor(date) {
   return `${date.toISOString().replace(/[:.]/g, "").replace(/\d{3}Z$/, "Z")}`;
 }
 
+/** The store as one tarball: from the store itself, or from the app that has it open. */
+async function takeSnapshot(dbPath, app) {
+  let db;
+  try {
+    db = await openDatabase(dbPath);
+  } catch (error) {
+    if (error.code !== "VERSO_STORE_LOCKED" || !app?.token) throw error;
+    const response = await fetch(app.url, { headers: { authorization: `Bearer ${app.token}` } });
+    if (!response.ok) {
+      throw new Error(
+        `the running app refused the snapshot (${response.status}) at ${app.url}. ` +
+          `It answers only with the same VERSO_BACKUP_TOKEN, to a request from this machine.`,
+      );
+    }
+    return Buffer.from(await response.arrayBuffer());
+  }
+  try {
+    return await db.dump();
+  } finally {
+    await db.close();
+  }
+}
+
 /**
  * Take a backup.
  *
  * @param {{dbPath: string, mediaDir?: string, outDir: string, keep?: number,
- *          now?: Date, hook?: string|null}} options
+ *          now?: Date, hook?: string|null,
+ *          app?: {url: string, token?: string}|null}} options
+ *   `app` is where to ask for the snapshot when the app has the store open.
  */
 export async function createBackup({
   dbPath,
@@ -84,35 +110,27 @@ export async function createBackup({
   keep = 7,
   now = new Date(),
   hook = null,
+  app = null,
 }) {
   if (!existsSync(dbPath)) throw new Error(`no database at ${dbPath}`);
+
+  const bytes = await takeSnapshot(dbPath, app);
+
+  // Prove the snapshot loads as a database before calling it a backup, and
+  // count what is in it rather than what the live store held a moment later.
+  const copy = await openDatabase(":memory:", { restoreFrom: bytes });
+  let counts;
+  try {
+    counts = await countRows(copy);
+  } finally {
+    await copy.close();
+  }
 
   const stamp = stampFor(now);
   const dir = path.join(outDir, stamp);
   await mkdir(dir, { recursive: true });
-
-  const snapshot = path.join(dir, "verso.db");
-  const db = await openDatabase(dbPath);
-  let counts;
-  try {
-    counts = await countRows(db);
-    // Parameters are not allowed in VACUUM INTO, so the path is interpolated.
-    // It is operator-supplied rather than user-supplied, and a single quote in it
-    // would break the statement rather than escape it — doubled to be safe.
-    await db.exec(`VACUUM INTO '${snapshot.replace(/'/g, "''")}'`);
-  } finally {
-    await db.close();
-  }
-
-  // Prove the snapshot is a working database before calling it a backup.
-  const verify = await openDatabase(snapshot);
-  let integrity;
-  try {
-    integrity = (await verify.prepare("PRAGMA integrity_check").get()).integrity_check;
-  } finally {
-    await verify.close();
-  }
-  if (integrity !== "ok") throw new Error(`snapshot failed integrity_check: ${integrity}`);
+  const snapshot = path.join(dir, "pgdata.tar.gz");
+  await writeFile(snapshot, bytes);
 
   let media = null;
   if (mediaDir && existsSync(mediaDir)) {
@@ -122,13 +140,12 @@ export async function createBackup({
   }
 
   const manifest = {
-    version: 1,
+    version: 2,
     takenAt: now.toISOString(),
     source: { dbPath, mediaDir: mediaDir ?? null },
-    db: { file: "verso.db", bytes: (await stat(snapshot)).size, sha256: await sha256(snapshot) },
+    db: { file: "pgdata.tar.gz", bytes: bytes.length, sha256: await sha256(snapshot) },
     media,
     counts,
-    integrity,
   };
   await writeFile(path.join(dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -206,36 +223,38 @@ export async function restoreBackup({ backupDir, dbPath, mediaDir = null, force 
       `checksum mismatch: manifest says ${manifest.db.sha256}, file is ${actual}. Refusing to restore.`,
     );
   }
-  if (existsSync(dbPath) && !force) {
-    throw new Error(`${dbPath} exists. Pass force to overwrite it.`);
+  if (manifest.version !== 2) {
+    throw new Error(
+      `${backupDir} holds a snapshot of the old SQLite store (manifest version ${manifest.version}). ` +
+        `This version restores Postgres snapshots only.`,
+    );
   }
-
-  await mkdir(path.dirname(dbPath), { recursive: true });
-  // The -wal and -shm of the database being replaced belong to the old file; left
-  // in place, SQLite would try to recover them onto the restored one.
-  for (const suffix of ["", "-wal", "-shm"]) await rm(`${dbPath}${suffix}`, { force: true });
-  await cp(snapshot, dbPath);
-
-  let mediaRestored = null;
   const mediaSource = path.join(backupDir, "media");
-  if (mediaDir && existsSync(mediaSource)) {
-    if (existsSync(mediaDir) && !force) {
-      throw new Error(`${mediaDir} exists. Pass force to overwrite it.`);
+  const restoresMedia = mediaDir && existsSync(mediaSource);
+  for (const target of [dbPath, restoresMedia ? mediaDir : null]) {
+    if (target && existsSync(target) && !force) {
+      throw new Error(`${target} exists. Pass force to overwrite it.`);
     }
-    await rm(mediaDir, { recursive: true, force: true });
-    await cp(mediaSource, mediaDir, { recursive: true });
-    mediaRestored = await countFiles(mediaDir);
   }
 
-  // Confirm what landed matches what was promised, rather than reporting success
-  // because no exception was thrown.
-  const db = await openDatabase(dbPath);
+  // Opening with the snapshot replaces the store, and fails before touching it
+  // if a running app still has it open. Then confirm what landed matches what
+  // was promised, rather than reporting success because nothing threw.
+  const db = await openDatabase(dbPath, { restoreFrom: await readFile(snapshot) });
   let counts;
   try {
     counts = await countRows(db);
   } finally {
     await db.close();
   }
+
+  let mediaRestored = null;
+  if (restoresMedia) {
+    await rm(mediaDir, { recursive: true, force: true });
+    await cp(mediaSource, mediaDir, { recursive: true });
+    mediaRestored = await countFiles(mediaDir);
+  }
+
   const mismatched = Object.entries(manifest.counts)
     .filter(([table, expected]) => expected != null && counts[table] !== expected)
     .map(([table, expected]) => ({ table, expected, actual: counts[table] }));

@@ -54,16 +54,6 @@ on the wall" — is only seen next time someone opens the app, which is precisel
 when it is least useful. Needs a real transactional sender behind the existing
 `VERSO_MAIL` seam, plus a digest and unsubscribe handling.
 
-### One-box backups, ported to Postgres
-On serverless this is Neon's job — managed backups and point-in-time restore.
-On one box it is unfinished: `scripts/backup.mjs` / `scripts/restore.mjs` and the
-`ops/verso-backup.*` timer still speak SQLite (`VACUUM INTO`,
-`PRAGMA integrity_check`) and predate the Postgres move. They need porting to a
-`pg_dump` of the PGlite store (or a local Postgres server), keeping the
-checksummed manifest and the restore drill that made the SQLite version worth
-trusting. Until then a one-box deploy has no rehearsed backup path and `data/`
-must be copied offsite by hand — the sightings rebuild from nothing.
-
 ### Abuse and safety, past the basics
 Report, block, a staff moderation queue and per-user write limits on comments,
 follows, likes and lists all exist. What a real launch still wants is spam

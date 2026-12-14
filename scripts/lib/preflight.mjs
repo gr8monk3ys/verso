@@ -18,12 +18,15 @@
 /**
  * @param {Record<string, string|undefined>} env
  * @param {{exists: (p: string) => boolean, writable: (p: string) => boolean}} fsProbe
- * @param {{dataset?: string|null, guardrailMeasured?: boolean}} state
+ * @param {{dataset?: string|null, storeBusy?: boolean, guardrailMeasured?: boolean}} state
  */
 export function checkAll(env, fsProbe, state = {}) {
   const production = env.NODE_ENV === "production";
   const checks = [];
   const add = (name, status, detail, fix) => checks.push({ name, status, detail, fix });
+  // Neon (or any managed Postgres) is a postgres:// connection string with the
+  // credentials embedded in the URL — there is no separate auth token to set.
+  const remoteDb = /^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "");
 
   // ---------------------------------------------------------------- mail ---
   const mail = env.VERSO_MAIL ?? "log";
@@ -50,7 +53,16 @@ export function checkAll(env, fsProbe, state = {}) {
   }
 
   // ------------------------------------------------------------- backups ---
-  if (env.VERSO_BACKUP_HOOK) {
+  if (remoteDb) {
+    add("backups", "pass", "managed Postgres keeps its own");
+  } else if (env.VERSO_BACKUP_HOOK && (env.VERSO_BACKUP_TOKEN ?? "").length < 32) {
+    add(
+      "backups",
+      production ? "fail" : "warn",
+      "the backup cannot snapshot a running app: VERSO_BACKUP_TOKEN is unset or under 32 characters",
+      "set VERSO_BACKUP_TOKEN to `openssl rand -hex 32` for the app and the backup timer",
+    );
+  } else if (env.VERSO_BACKUP_HOOK) {
     add("backups", "pass", `offsite hook: ${env.VERSO_BACKUP_HOOK}`);
   } else {
     add(
@@ -99,9 +111,6 @@ export function checkAll(env, fsProbe, state = {}) {
   }
 
   // ---------------------------------------------------------------- data ---
-  // Neon (or any managed Postgres) is a postgres:// connection string with the
-  // credentials embedded in the URL — there is no separate auth token to set.
-  const remoteDb = /^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "");
   const onServerless = Boolean(env.VERCEL);
 
   if (remoteDb) {
@@ -152,7 +161,14 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
-  if (state.dataset === "demo") {
+  if (state.storeBusy) {
+    add(
+      "dataset",
+      "warn",
+      "not checked: the app has the store open, and a local store opens in one process only",
+      "run preflight before starting the app",
+    );
+  } else if (state.dataset === "demo") {
     add(
       "dataset",
       production ? "fail" : "pass",

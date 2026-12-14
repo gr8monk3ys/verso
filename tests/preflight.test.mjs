@@ -18,6 +18,7 @@ function configured(overrides = {}) {
     VERSO_ERROR_WEBHOOK: "https://errors.example/ingest",
     VERSO_BASE_URL: "https://verso.example",
     VERSO_BACKUP_HOOK: "/usr/local/bin/verso-offsite",
+    VERSO_BACKUP_TOKEN: "0123456789abcdef0123456789abcdef",
     VERSO_STAFF_BOOTSTRAP: "priya",
     ...overrides,
   };
@@ -92,6 +93,31 @@ test("the log mail transport is fine locally and a blocker in production", () =>
 test("mail set to webhook with no endpoint fails rather than quietly logging", () => {
   const checks = checkAll(configured({ VERSO_MAIL_WEBHOOK: undefined }), ALL_GOOD, READY_STATE);
   assert.equal(statusOf(checks, "mail"), "fail");
+});
+
+test("managed Postgres keeps its own backups, so it needs no hook", () => {
+  const checks = checkAll(
+    configured({
+      DATABASE_URL: "postgres://user:pw@db.example/verso",
+      VERSO_BACKUP_HOOK: undefined,
+      VERSO_BACKUP_TOKEN: undefined,
+    }),
+    ALL_GOOD,
+    READY_STATE,
+  );
+  assert.equal(statusOf(checks, "backups"), "pass");
+});
+
+test("a one-box launch is blocked until the backup can ask the running app for a snapshot", () => {
+  for (const token of [undefined, "too-short-to-be-a-secret"]) {
+    const checks = checkAll(configured({ VERSO_BACKUP_TOKEN: token }), ALL_GOOD, READY_STATE);
+    assert.equal(statusOf(checks, "backups"), "fail", `token ${token}`);
+  }
+});
+
+test("a store the app has open is reported as unread, not as free of demo data", () => {
+  const checks = checkAll(configured(), ALL_GOOD, { ...READY_STATE, storeBusy: true });
+  assert.equal(statusOf(checks, "dataset"), "warn");
 });
 
 test("no offsite backup hook blocks a production launch", () => {

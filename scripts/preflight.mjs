@@ -38,7 +38,7 @@ function writable(target) {
 
 /** Read the two bits of state the checks need, without importing the app. */
 async function readState() {
-  const state = { dataset: null, guardrailMeasured: false };
+  const state = { dataset: null, storeBusy: false, guardrailMeasured: false };
   const evalFile = path.join("data", "eval", "reconciliation.json");
   state.guardrailMeasured = existsSync(evalFile);
 
@@ -54,8 +54,9 @@ async function readState() {
       } finally {
         await db.close();
       }
-    } catch {
-      // No meta table yet, or an unreachable database — the database check covers that.
+    } catch (error) {
+      // Otherwise: no meta table yet, or an unreachable database — the database check covers that.
+      state.storeBusy = error.code === "VERSO_STORE_LOCKED";
     }
   }
   return state;

@@ -19,6 +19,8 @@ import { expect, test as base, type ConsoleMessage, type Page } from "@playwrigh
  *   browse, smoke, nav      read-only: priya, jo
  */
 export const DEMO_PASSWORD = "verso-demo";
+/** What the suite's own server answers to at /api/backup. Nothing else uses it. */
+export const BACKUP_TOKEN = "e2e-only-backup-token-0123456789abcdef";
 
 export async function signIn(page: Page, handle: string, password = DEMO_PASSWORD) {
   await page.goto("/sign-in");

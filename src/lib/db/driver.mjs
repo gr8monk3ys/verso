@@ -21,6 +21,8 @@
  * safe at this scale, and there are no wide-integer or exact-decimal columns.
  */
 
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 
 let NeonPool = null;
@@ -84,9 +86,80 @@ function adapter(runQuery, { exec, transaction, close } = {}) {
   };
 }
 
-async function openPglite(target) {
-  const pg = target === ":memory:" ? new PGlite() : new PGlite(target);
-  await pg.waitReady;
+const openHere = new Set();
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it exists and belongs to someone else.
+    return error.code === "EPERM";
+  }
+}
+
+/**
+ * PGlite does not stop a second opener of a store that is already open, and
+ * two writers corrupt it. A pid file beside the directory does.
+ *
+ * shortcut: a pid means something on one machine only, and a crashed holder's pid can be reused; two containers sharing a volume both pass, so give each store one host.
+ *
+ * @param {string} target
+ * @returns {() => void} release
+ */
+function lockStore(target) {
+  const store = path.resolve(target);
+  const file = `${store}.lock`;
+  const refuse = (holder) =>
+    Object.assign(
+      new Error(
+        `${target} is open in process ${holder}, and a local store can be open in one process only. ` +
+          `Stop that process first. To back up while the app runs, set VERSO_BACKUP_TOKEN for both ` +
+          `the app and the backup, and the backup asks the app for the snapshot. ` +
+          `(If process ${holder} is not Verso, a crashed one left ${file} behind: delete it.)`,
+      ),
+      { code: "VERSO_STORE_LOCKED" },
+    );
+  if (openHere.has(store)) throw refuse(process.pid);
+
+  mkdirSync(path.dirname(file), { recursive: true });
+  for (;;) {
+    try {
+      writeFileSync(file, String(process.pid), { flag: "wx" });
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+    // Our own pid in a file we do not hold is an earlier process that had the
+    // same number, which is every restart of a container.
+    const holder = Number(readFileSync(file, "utf8"));
+    if (holder > 0 && holder !== process.pid && isRunning(holder)) throw refuse(holder);
+    rmSync(file, { force: true });
+  }
+  openHere.add(store);
+  const release = () => {
+    openHere.delete(store);
+    rmSync(file, { force: true });
+    process.off("exit", release);
+  };
+  // A script that ends without closing still gives the store back.
+  process.on("exit", release);
+  return release;
+}
+
+async function openPglite(target, { restoreFrom } = {}) {
+  const inMemory = target === ":memory:";
+  const release = inMemory ? () => {} : lockStore(target);
+  let pg;
+  try {
+    const options = restoreFrom ? { loadDataDir: new Blob([restoreFrom]) } : {};
+    if (restoreFrom && !inMemory) rmSync(target, { recursive: true, force: true });
+    pg = inMemory ? new PGlite(options) : new PGlite(target, options);
+    await pg.waitReady;
+  } catch (error) {
+    release();
+    throw error;
+  }
   // PGlite parses int8 already but hands numeric back as a string; align both.
   pg.runtimeParsers?.set?.(1700, (value) => Number(value));
 
@@ -99,7 +172,10 @@ async function openPglite(target) {
 
   const base = adapter(runQuery, {
     exec: async (sql) => void (await pg.exec(sql)),
-    close: async () => pg.close(),
+    close: async () => {
+      await pg.close();
+      release();
+    },
     transaction: async (fn) => {
       // PGlite runs one statement at a time; a plain BEGIN/COMMIT around the
       // callback gives us an interactive transaction on the same connection.
@@ -114,6 +190,10 @@ async function openPglite(target) {
       }
     },
   });
+  // The whole store as one gzipped tarball, as of this instant: PGlite takes it
+  // between statements, and work not yet committed is not in what loads back.
+  // shortcut: the tarball is built in memory; past a few hundred MB move a one-box deploy to a Postgres server and pg_dump.
+  base.dump = async () => Buffer.from(await (await pg.dumpDataDir("gzip")).arrayBuffer());
   return base;
 }
 
@@ -183,8 +263,10 @@ export async function prepareDatabase(db, target, schema) {
 /**
  * @param {string} target a Postgres connection string (remote) or a PGlite path
  *   / ":memory:" (local).
+ * @param {{restoreFrom?: Uint8Array}} [options] local only: replace whatever
+ *   is at `target` with this `dump()` before opening it.
  * @returns {Promise<object>} the async database adapter
  */
-export function openDatabase(target) {
-  return isRemoteUrl(target) ? openNeon(target) : openPglite(target);
+export function openDatabase(target, options) {
+  return isRemoteUrl(target) ? openNeon(target) : openPglite(target, options);
 }

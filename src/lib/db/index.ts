@@ -41,6 +41,8 @@ type Db = {
   prepare: (sql: string) => Statement;
   exec: (sql: string) => Promise<unknown>;
   transaction: <T>(fn: (tx: TxHandle) => Promise<T> | T) => Promise<T>;
+  /** The whole local store as a gzipped tarball. Absent on managed Postgres. */
+  dump?: () => Promise<Buffer>;
 };
 
 declare global {
@@ -59,7 +61,13 @@ async function open(): Promise<Db> {
  * instance across requests rather than reconnecting per call.
  */
 export function db(): Promise<Db> {
-  if (!globalThis.__versoDb) globalThis.__versoDb = open();
+  if (!globalThis.__versoDb) {
+    // A failed open is not kept: a store that was busy at boot opens on the next request.
+    globalThis.__versoDb = open().catch((error) => {
+      globalThis.__versoDb = undefined;
+      throw error;
+    });
+  }
   return globalThis.__versoDb;
 }
 

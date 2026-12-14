@@ -308,6 +308,7 @@ Verso preflight · NODE_ENV=production
 | `VERSO_ERROR_WEBHOOK` | POST target for server errors — Slack, Sentry relay, your own ingest |
 | `VERSO_BACKUP_DIR` | Where snapshots are written (default `data/backups`) |
 | `VERSO_BACKUP_HOOK` | Command run with the backup directory — the offsite copy |
+| `VERSO_BACKUP_TOKEN` | One box only: lets `npm run backup` ask the running app for a snapshot. 32 characters or more (`openssl rand -hex 32`), the same for the app and the backup |
 
 ### Backups
 
@@ -318,13 +319,17 @@ on-view record derived from them, rebuild from nothing.
 point-in-time restore, so the sightings on a Vercel + Neon deploy are covered by
 the database provider rather than by anything Verso runs.
 
-**On one box, the backup subsystem is pending a Postgres port.** The
-`npm run backup` / `backup:verify` / `backup:drill` scripts still speak SQLite
-(`VACUUM INTO`, `PRAGMA integrity_check`) and have not yet been ported to a
-`pg_dump` of the PGlite store or a local Postgres server. Until they are, a
-one-box deploy has no rehearsed backup path — treat `data/` (the PGlite store
-and the media) as the thing to copy offsite by hand, and see
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+**On one box, `npm run backup` takes them.** It writes one snapshot of the
+store, a copy of the media, and a manifest with a checksum and row counts,
+keeps the newest few, and hands the directory to `VERSO_BACKUP_HOOK` to copy
+offsite. `npm run backup:verify` re-checks the checksum; `npm run backup:drill`
+restores the newest backup into a scratch directory and compares the row
+counts. `ops/verso-backup.{service,timer}.example` runs all of it hourly.
+
+A local store can be open in one process only, so while the app runs the
+backup asks the app for the snapshot, at `/api/backup` on loopback, and the app
+answers only to `VERSO_BACKUP_TOKEN`. Set the same token for both. A restore
+over the live store needs the app stopped, and is refused otherwise.
 
 `/api/health` returns 200 with the catalogue size, or 503 when the database is
 unreachable — point the load balancer at that rather than at `/`.
@@ -335,8 +340,7 @@ unreachable — point the load balancer at that rather than at `/`.
 
 Honestly, and in one place: [`docs/ROADMAP.md`](docs/ROADMAP.md). The headlines
 are no native apps, no Content-Security-Policy, no real recognition model, no
-email beyond password reset, exhibitions are demo data, and the one-box backup
-scripts still need porting from SQLite to `pg_dump`.
+email beyond password reset, and exhibitions are demo data.
 
 ---
 

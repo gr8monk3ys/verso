@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { BACKUP_TOKEN } from "./e2e/helpers";
 
 // Runs against a production build: the service worker, the Secure session
 // cookie and the production CSP only exist under `next start`.
@@ -33,6 +34,7 @@ export default defineConfig({
       // auth.spec.ts listens here to read the password-reset message.
       VERSO_MAIL: "webhook",
       VERSO_MAIL_WEBHOOK: `http://localhost:${PORT + 100}/`,
+      VERSO_BACKUP_TOKEN: BACKUP_TOKEN,
     },
   },
 });

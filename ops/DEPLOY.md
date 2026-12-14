@@ -24,7 +24,7 @@ The operator-supplied blockers, common to every shape:
 | mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract |
 | base url | `VERSO_BASE_URL=https://…` — https, not http |
 | dataset | seed the production database *without* `db:demo` |
-| backups | serverless: Neon provides managed backups + point-in-time restore. one-box: no rehearsed path yet — the backup scripts are pending a `pg_dump` port (see below) |
+| backups | serverless: Neon provides managed backups + point-in-time restore. one-box: `VERSO_BACKUP_HOOK` + `VERSO_BACKUP_TOKEN` and the backup timer (see below) |
 
 Plus one warning worth clearing: `VERSO_STAFF_BOOTSTRAP=<your handle>`,
 without which `/internal` is unreachable on a fresh deploy.
@@ -108,11 +108,23 @@ sightings with it as a launch check.
 **Serverless (Shape 3) delegates this to Neon**, which takes managed backups
 and offers point-in-time restore. Nothing to run.
 
-**One box (Shapes 1–2) has no rehearsed path yet.** The `scripts/backup.mjs` /
-`scripts/restore.mjs` tooling and the `ops/verso-backup.*` timer still speak
-SQLite (`VACUUM INTO`, `PRAGMA integrity_check`) and have not been ported to a
-`pg_dump` of the PGlite store or a local Postgres server. Until they are, copy
-`data/` (the PGlite store plus media) offsite by hand — the sightings and the
-on-view record derived from them rebuild from nothing, so this is not optional,
-only unautomated. Porting the backup subsystem to `pg_dump` is tracked in
-`docs/ROADMAP.md`.
+**One box (Shapes 1–2) runs `ops/verso-backup.{service,timer}.example`**, hourly:
+a snapshot of the store, a copy of the media, a manifest with a checksum and
+row counts, a restore of that backup into a scratch directory to prove it
+loads, then `VERSO_BACKUP_HOOK` to copy it offsite. The sightings and the
+on-view record derived from them rebuild from nothing, so the offsite copy is
+not optional.
+
+- Set `VERSO_BACKUP_TOKEN` (`openssl rand -hex 32`) in `/etc/verso.env`, which
+  both units read. A local store opens in one process only, so while the app
+  runs the backup asks it for the snapshot at `/api/backup`. The app answers
+  only to that token, and only to a request that did not come through a proxy.
+  The token is the lock: keep a reverse proxy in front that sets
+  `X-Forwarded-For`, and do not expose the app's own port.
+- The app answers nothing else while the snapshot is taken: about two seconds
+  on the demo dataset, a 97 MB store that makes a 21 MB backup.
+- To restore: stop the app, `node scripts/restore.mjs --latest --force`, start
+  it. With the app running the restore is refused.
+- A second process can no longer open a store the app has open. `db:seed`,
+  the ingest scripts and `preflight` say so and stop; run them with the app
+  down.
