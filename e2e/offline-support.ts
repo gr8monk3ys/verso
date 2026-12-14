@@ -67,12 +67,54 @@ export async function arriveAtVenue(page: Page) {
     .toBeGreaterThan(1000);
 }
 
-/** Finds a work in the capture search box and taps its Log button. */
+/** The capture screen's own list of what this visit has logged. */
+export function thisVisit(page: Page) {
+  return page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "This visit" }) })
+    .getByRole("listitem");
+}
+
+/** Finds a work in the capture search box, taps its Log button and waits for the screen to say it is logged. */
 export async function logFromSearch(page: Page, title: string) {
   await page.getByPlaceholder("Search this venue").fill(title);
   const row = page.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
   await row.getByRole("button", { name: "Log" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: title }).first()).toBeVisible();
+  await expect(thisVisit(page).filter({ hasText: title }).first()).toBeVisible();
+}
+
+/**
+ * Makes the device's storage slow to open, as on an old phone with a full
+ * disk, until the next page load.
+ */
+export async function slowStorage(page: Page, delayMs: number) {
+  await page.evaluate((delay) => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args: Parameters<IDBFactory["open"]>) {
+      const real = open.apply(this, args);
+      const late = { result: undefined as IDBDatabase | undefined, error: null as DOMException | null } as {
+        result: IDBDatabase | undefined;
+        error: DOMException | null;
+        onsuccess?: () => void;
+        onerror?: () => void;
+        onupgradeneeded?: () => void;
+      };
+      real.onupgradeneeded = () => {
+        late.result = real.result;
+        late.onupgradeneeded?.();
+      };
+      real.onerror = () => {
+        late.error = real.error;
+        late.onerror?.();
+      };
+      real.onsuccess = () =>
+        setTimeout(() => {
+          late.result = real.result;
+          late.onsuccess?.();
+        }, delay);
+      return late as unknown as IDBOpenDBRequest;
+    };
+  }, delayMs);
 }
 
 export function queuedOnDevice(page: Page) {
