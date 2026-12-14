@@ -2,6 +2,7 @@ import "server-only";
 import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, get } from "@/lib/db";
 import { NOT_BLOCKED } from "@/lib/domain/sightings";
+import { containsAll, searchTerms } from "@/lib/domain/search-store.mjs";
 import type { WorkCard } from "@/lib/domain/works";
 
 /**
@@ -210,14 +211,14 @@ export async function mostRepresentedArtists(limit = 12): Promise<Artist[]> {
 
 /** Artists matching a search term, for the catalogue search page. */
 export async function searchArtists(query: string, limit = 5): Promise<Artist[]> {
-  const like = `%${query.trim().toLowerCase()}%`;
+  const terms = searchTerms(query);
+  if (!terms.length) return [];
   return await all<Artist>(
     `SELECT * FROM artists
-      WHERE lower(display_name) LIKE ? OR lower(sort_name) LIKE ?
+      WHERE ${containsAll("display_name || ' ' || sort_name", terms)}
       ORDER BY work_count DESC
       LIMIT ?`,
-    like,
-    like,
+    ...terms,
     limit,
   );
 }

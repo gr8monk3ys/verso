@@ -16,6 +16,7 @@ import { expect, test as base, type ConsoleMessage, type Page } from "@playwrigh
  *   offline                 emeka14, fen15
  *   social, lists           tom, elena, greta16, hana17
  *   staff, export           priya (staff writes), ines, ivo18
+ *   search                  juno19
  *   browse, smoke, nav      read-only: priya, jo
  */
 export const DEMO_PASSWORD = "verso-demo";

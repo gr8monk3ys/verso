@@ -79,10 +79,7 @@ const cardsFrom = (source: string) => `
 `;
 
 /** Leaves out anyone the viewer has blocked or who has blocked the viewer; binds the viewer twice. */
-export const NOT_BLOCKED = `NOT EXISTS (
-  SELECT 1 FROM blocks b
-   WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
-      OR (b.blocked_id = ? AND b.blocker_id = s.user_id))`;
+export const NOT_BLOCKED = store.notBlocked("s.user_id");
 
 /**
  * Create a Sighting.

@@ -164,6 +164,16 @@ export const PUBLIC_SIGHTINGS = `(
    WHERE ps.is_private = 0 AND pu.is_private = 0)`;
 
 /**
+ * Leaves out anyone the viewer has blocked or who has blocked the viewer, given
+ * the column that holds the other person's id. Binds the viewer twice; a
+ * signed-out viewer (null) has blocked nobody.
+ */
+export const notBlocked = (owner) => `NOT EXISTS (
+  SELECT 1 FROM blocks b
+   WHERE (b.blocker_id = ? AND b.blocked_id = ${owner})
+      OR (b.blocked_id = ? AND b.blocker_id = ${owner}))`;
+
+/**
  * Whether this person may see the sighting at all: its owner always, anyone
  * else only when it is public and no block stands between them and the owner.
  *

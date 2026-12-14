@@ -106,23 +106,32 @@ CREATE TABLE IF NOT EXISTS works (
   source_name    TEXT NOT NULL DEFAULT '',
   source_url     TEXT,
   created_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
-  updated_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
-  -- Full-text search, generated and always in sync — this is what FTS5 and its
-  -- three triggers did, in one column. 'simple' means no stemming (closest to
-  -- FTS5's unicode61 tokenizer); the weights preserve FTS5's bm25 intent that a
-  -- title hit outranks an artist hit outranks the rest.
-  search tsvector GENERATED ALWAYS AS (
-    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
-    setweight(to_tsvector('simple', coalesce(artist_display, '')), 'B') ||
-    setweight(to_tsvector('simple', coalesce(date_display, '')), 'C') ||
-    setweight(to_tsvector('simple', coalesce(medium, '')), 'D') ||
-    setweight(to_tsvector('simple', coalesce(culture, '')), 'D')
-  ) STORED
+  updated_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')
 );
+
+-- Full-text search, generated and always in sync. 'simple' means no stemming;
+-- the weights say a title hit outranks an artist hit outranks the rest. The
+-- text is indexed without its accents, so "elegie" finds "Élégie": the query
+-- is folded the same way in domain/search-store.mjs. This replaces the column
+-- `search`, which kept the accents. A database made before the change swaps
+-- the columns once; the check first means no later boot locks the table.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = current_schema() AND table_name = 'works' AND column_name = 'search_text') THEN
+    ALTER TABLE works DROP COLUMN IF EXISTS search;
+    ALTER TABLE works ADD COLUMN search_text tsvector GENERATED ALWAYS AS (
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(title, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'A') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(artist_display, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'B') ||
+      setweight(to_tsvector('simple', coalesce(date_display, '')), 'C') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(medium, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'D') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(culture, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'D')
+    ) STORED;
+  END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS idx_works_search_text ON works USING gin(search_text);
 CREATE INDEX IF NOT EXISTS idx_works_qid ON works(wikidata_qid);
 CREATE INDEX IF NOT EXISTS idx_works_home_venue ON works(home_venue_id);
 CREATE INDEX IF NOT EXISTS idx_works_artist_sort ON works(artist_sort);
-CREATE INDEX IF NOT EXISTS idx_works_search ON works USING gin(search);
 
 -- One row per external identity a work is known by. Never overwrite a
 -- museum's identifier with someone else's — keep them side by side.

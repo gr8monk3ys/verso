@@ -1,5 +1,6 @@
 import "server-only";
 import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
+import { WORK_MATCH, ftsQuery } from "@/lib/domain/search-store.mjs";
 import { all, get } from "@/lib/db";
 import { currentDisplay } from "@/lib/domain/display.mjs";
 import { db } from "@/lib/db";
@@ -88,23 +89,6 @@ export async function worksByIds(ids: number[]): Promise<WorkCard[]> {
   return ids.map((id) => byId.get(id)).filter(Boolean) as WorkCard[];
 }
 
-/**
- * FTS5 query builder. User input is never interpolated into MATCH syntax —
- * each token is quoted as a literal and given a prefix wildcard, so typing
- * `van gogh sun` behaves like an incremental search rather than throwing on a
- * stray quote or a bare `AND`.
- */
-export function ftsQuery(input: string): string | null {
-  const tokens = input
-    .toLowerCase()
-    .replace(/["&|!():*'\\]/g, " ")
-    .split(/\s+/)
-    .filter((token) => token.length > 0)
-    .slice(0, 8);
-  if (!tokens.length) return null;
-  return tokens.map((token) => `${token}:*`).join(" & ");
-}
-
 export type SearchOptions = {
   limit?: number;
   offset?: number;
@@ -139,9 +123,9 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
 
   // bm25 weights: a title hit beats an artist hit beats everything else.
   return await all<WorkCard>(
-    `SELECT ${CARD_COLUMNS}, ts_rank('{0.1, 0.2, 0.4, 1.0}'::float4[], w.search, to_tsquery('simple', ?)) AS rank
+    `SELECT ${CARD_COLUMNS}, ts_rank('{0.1, 0.2, 0.4, 1.0}'::float4[], w.search_text, to_tsquery('simple', ?)) AS rank
      ${CARD_JOINS}
-      WHERE w.search @@ to_tsquery('simple', ?) ${where}
+      WHERE ${WORK_MATCH} ${where}
       ORDER BY rank DESC, sighting_count DESC
       LIMIT ? OFFSET ?`,
     match,
@@ -269,7 +253,7 @@ export async function countSearchWorks(query: string, options: SearchOptions = {
   }
   return (await get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM works w
-      WHERE w.search @@ to_tsquery('simple', ?) AND (? IS NULL OR w.home_venue_id = ?)`,
+      WHERE ${WORK_MATCH} AND (? IS NULL OR w.home_venue_id = ?)`,
     match,
     venueId,
     venueId,

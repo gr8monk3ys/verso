@@ -99,9 +99,6 @@ You can follow people. Following *Bruegel*, or *the Cloisters*, or `#bronze`
 would give the feed something to say on the many days when nobody you follow
 went anywhere.
 
-### Global search
-Search covers the catalogue. It should also cover people, lists and reviews.
-
 ---
 
 ## Smaller, and genuinely missing
