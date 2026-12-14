@@ -20,7 +20,9 @@ export default defineConfig({
     command: "npm run e2e:server",
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
-    timeout: 300_000,
+    // Seed, demo data and a production build: about 100s on an idle machine,
+    // several times that on a busy one or a small CI runner.
+    timeout: 900_000,
     // Its own database and media directory, rebuilt on every start, so a run
     // never touches data/pgdata.
     env: {
