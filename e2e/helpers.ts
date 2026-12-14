@@ -38,8 +38,10 @@ export async function signOut(page: Page) {
 
 /**
  * What the browser and Next.js log when a request fails because the test
- * switched the context offline. Ignored only while it is offline; the same
- * messages online still fail the test.
+ * switched the context offline. Ignored from then to the end of that test: the
+ * browser reports a failure after the fact, so one from the offline spell can
+ * arrive once the network is back. A test that never goes offline still fails
+ * on them.
  */
 const OFFLINE_NETWORK_ERROR =
   /net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED|Failed to fetch RSC payload/;
@@ -63,16 +65,16 @@ export const test = base.extend<{ failOnConsoleErrors: void }>({
   failOnConsoleErrors: [
     async ({ page, context }, use) => {
       const errors: string[] = [];
-      let offline = false;
+      let wentOffline = false;
       const setOffline = context.setOffline.bind(context);
       context.setOffline = async (value) => {
-        offline = value;
+        wentOffline ||= value;
         await setOffline(value);
       };
       page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
       page.on("console", (message) => {
         if (message.type() !== "error") return;
-        if (offline && OFFLINE_NETWORK_ERROR.test(message.text())) return;
+        if (wentOffline && OFFLINE_NETWORK_ERROR.test(message.text())) return;
         if (isRejectedSync(message)) return;
         errors.push(`console: ${message.text()}`);
       });
