@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { popularChart } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
@@ -7,10 +7,11 @@ import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/popular",
   title: "Popular · Verso",
   description: "The works people are logging right now.",
-};
+});
 
 /**
  * The way in that is not a search box.

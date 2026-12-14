@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   browseArtistCount,
   browseArtists,
@@ -9,10 +9,11 @@ import { lifeDates, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/artists",
   title: "Artists · Verso",
   description: "Every artist with work on view, and how much of each you've seen.",
-};
+});
 
 /**
  * The way into the artist pages that is not a search box — the piece

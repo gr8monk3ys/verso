@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   exhibitionsAt,
   galleriesAt,
@@ -13,6 +15,21 @@ import { Stars } from "@/components/Stars";
 import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const venue = await venueBySlug(slug);
+  if (!venue) return { title: "Not here — Verso" };
+  return pageMetadata({
+    path: `/venue/${venue.slug}`,
+    title: `${venue.name} — Verso`,
+    description: `What is on the wall at ${venue.name}, ${venue.city}, room by room, with ratings and reviews from visitors.`,
+  });
+}
 
 export default async function VenuePage({
   params,

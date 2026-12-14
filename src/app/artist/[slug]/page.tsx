@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
 import {
   artistBySlug,
@@ -40,10 +41,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const artist = await artistBySlug(slug);
   if (!artist) return { title: "Not here — Verso" };
-  return {
+  return pageMetadata({
+    path: `/artist/${artist.slug}`,
     title: `${artist.display_name} — Verso`,
     description: `${pluralize(artist.work_count, "work")} on view, logged and rated on Verso.`,
-  };
+  });
 }
 
 export default async function ArtistPage({ params }: { params: Promise<{ slug: string }> }) {
