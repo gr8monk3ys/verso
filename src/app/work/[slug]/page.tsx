@@ -66,8 +66,8 @@ export default async function WorkPage({
   const summary = await ratingSummary(work.id);
   const makers = await artistsForWork(work.id);
   const display = await whereIsIt(work.id);
-  const reviews = await popularReviews(work.id, 8);
-  const recent = await recentSightingsForWork(work.id, 8);
+  const reviews = await popularReviews(work.id, 8, user?.id ?? null);
+  const recent = await recentSightingsForWork(work.id, 8, user?.id ?? null);
   const tags = await topTagsForWork(work.id);
   const related = await relatedWorks(work, 6);
   const inLists = await listsFeaturingWork(work.id);
@@ -216,7 +216,7 @@ export default async function WorkPage({
               <form action={addToListAction} className="flex gap-2">
                 <input type="hidden" name="work_id" value={work.id} />
                 <input type="hidden" name="next" value={path} />
-                <select name="list_id" className="field py-1.5 text-sm">
+                <select name="list_id" aria-label="List" className="field py-1.5 text-sm">
                   {myLists.map((list) => (
                     <option key={list.id} value={list.id}>
                       {list.title}
@@ -308,7 +308,7 @@ export default async function WorkPage({
                 canLike={Boolean(user)}
                 next={path}
               />
-              <Comments sightingId={review.id} path={path} canComment={Boolean(user)} />
+              <Comments sightingId={review.id} viewerId={user?.id ?? null} path={path} canComment={Boolean(user)} />
             </div>
           ))
         )}
@@ -423,14 +423,16 @@ export default async function WorkPage({
 
 async function Comments({
   sightingId,
+  viewerId,
   path,
   canComment,
 }: {
   sightingId: number;
+  viewerId: number | null;
   path: string;
   canComment: boolean;
 }) {
-  const comments = await commentsFor(sightingId);
+  const comments = await commentsFor(sightingId, viewerId);
   if (!comments.length && !canComment) return null;
 
   return (

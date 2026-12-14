@@ -1,6 +1,6 @@
 import "server-only";
 import { all, db, get, run } from "@/lib/db";
-import { hiddenUserIds } from "@/lib/domain/moderation.mjs";
+import { hiddenUserIds, isBlockedEitherWay } from "@/lib/domain/moderation.mjs";
 import { screenAndReport } from "@/lib/domain/screening.mjs";
 import type { SightingCard } from "@/lib/domain/sightings";
 
@@ -9,6 +9,7 @@ const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
 
 export async function follow(followerId: number, followeeId: number) {
   if (followerId === followeeId) return;
+  if (await isBlockedEitherWay(await db(), followerId, followeeId)) return;
   await run(
     "INSERT INTO follows (follower_id, followee_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
     followerId,
@@ -136,12 +137,13 @@ export async function toggleLike(userId: number, sightingId: number): Promise<bo
     await run("DELETE FROM likes WHERE user_id = ? AND sighting_id = ?", userId, sightingId);
     return false;
   }
-  await run("INSERT INTO likes (user_id, sighting_id) VALUES (?, ?)", userId, sightingId);
   const owner = await get<{ user_id: number; work_title: string; work_slug: string }>(
     `SELECT s.user_id, w.title AS work_title, w.slug AS work_slug
        FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
     sightingId,
   );
+  if (owner && (await isBlockedEitherWay(await db(), userId, owner.user_id))) return false;
+  await run("INSERT INTO likes (user_id, sighting_id) VALUES (?, ?)", userId, sightingId);
   const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
   if (owner && actor && owner.user_id !== userId) {
     await run(
@@ -168,6 +170,12 @@ export async function likedByUser(userId: number, sightingIds: number[]): Promis
 export async function addComment(userId: number, sightingId: number, body: string) {
   const text = body.trim().slice(0, 2000);
   if (!text) return;
+  const owner = await get<{ user_id: number; work_slug: string }>(
+    `SELECT s.user_id, w.slug AS work_slug FROM sightings s
+       JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
+    sightingId,
+  );
+  if (owner && (await isBlockedEitherWay(await db(), userId, owner.user_id))) return;
   const created = await get<{ id: number }>(
     "INSERT INTO comments (sighting_id, user_id, body) VALUES (?, ?, ?) RETURNING id",
     sightingId,
@@ -181,11 +189,6 @@ export async function addComment(userId: number, sightingId: number, body: strin
       () => null,
     );
   }
-  const owner = await get<{ user_id: number; work_slug: string }>(
-    `SELECT s.user_id, w.slug AS work_slug FROM sightings s
-       JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
-    sightingId,
-  );
   const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
   if (owner && actor && owner.user_id !== userId) {
     await run(
@@ -197,7 +200,8 @@ export async function addComment(userId: number, sightingId: number, body: strin
   }
 }
 
-export async function commentsFor(sightingId: number) {
+/** Comments on a sighting, minus anyone the viewer has blocked or who has blocked the viewer. */
+export async function commentsFor(sightingId: number, viewerId: number | null) {
   return all<{
     id: number;
     body: string;
@@ -207,8 +211,15 @@ export async function commentsFor(sightingId: number) {
   }>(
     `SELECT c.id, c.body, c.created_at, u.handle, u.display_name
        FROM comments c JOIN users u ON u.id = c.user_id
-      WHERE c.sighting_id = ? ORDER BY c.created_at`,
+      WHERE c.sighting_id = ?
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = ? AND b.blocked_id = c.user_id)
+              OR (b.blocked_id = ? AND b.blocker_id = c.user_id))
+      ORDER BY c.created_at`,
     sightingId,
+    viewerId,
+    viewerId,
   );
 }
 

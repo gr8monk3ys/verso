@@ -258,23 +258,43 @@ export async function unratedCount(userId: number): Promise<number> {
 }
 
 /** Public reviews for a Work page, most-liked first. */
-export async function popularReviews(workId: number, limit = 10): Promise<SightingCard[]> {
+export async function popularReviews(
+  workId: number,
+  limit = 10,
+  viewerId: number | null = null,
+): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
       WHERE s.work_id = ? AND s.review IS NOT NULL AND trim(s.review) <> ''
         AND s.review_public = 1 AND s.is_private = 0
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+              OR (b.blocked_id = ? AND b.blocker_id = s.user_id))
       ORDER BY like_count DESC, s.created_at DESC LIMIT ?`,
     workId,
+    viewerId,
+    viewerId,
     limit,
   );
 }
 
-export async function recentSightingsForWork(workId: number, limit = 12): Promise<SightingCard[]> {
+export async function recentSightingsForWork(
+  workId: number,
+  limit = 12,
+  viewerId: number | null = null,
+): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
       WHERE s.work_id = ? AND s.is_private = 0
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+              OR (b.blocked_id = ? AND b.blocker_id = s.user_id))
       ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')) DESC, s.id DESC LIMIT ?`,
     workId,
+    viewerId,
+    viewerId,
     limit,
   );
 }
