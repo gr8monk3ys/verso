@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, signIn, test } from "./helpers";
 import { diaryEntries, pickWork, VENUE } from "./offline-support";
 
@@ -48,34 +49,38 @@ test("the service worker registers, takes control of the page and caches the off
   expect(await page.evaluate(async () => (await caches.match("/offline"))?.status)).toBe(200);
 });
 
-// These drive /api/sightings directly; the service worker has no part in them.
+
 test.describe("replaying a sighting", () => {
   test.use({ serviceWorkers: "block" });
+
+  const sighting = (workId: number) => ({
+    clientUuid: crypto.randomUUID(),
+    workId,
+    venueId: VENUE.id,
+    seenOn: new Date().toISOString().slice(0, 10),
+    datePrecision: "day",
+    rating: null,
+    review: null,
+    tags: [],
+    source: "capture",
+    encounter: "original",
+  });
 
   test("syncing the same client UUID twice creates one sighting", async ({ page }) => {
     await signIn(page, "fen15");
     const work = await pickWork(page.request);
-    const sighting = {
-      clientUuid: crypto.randomUUID(),
-      workId: work.id,
-      venueId: VENUE.id,
-      seenOn: new Date().toISOString().slice(0, 10),
-      datePrecision: "day",
-      rating: null,
-      review: null,
-      tags: [],
-      source: "capture",
-      encounter: "original",
-    };
+    const before = (await diaryEntries(page, "fen15", work.title)).count;
+    const payload = sighting(work.id);
 
-    const first = await page.request.post("/api/sightings", { data: sighting });
-    const replay = await page.request.post("/api/sightings", { data: sighting });
+    const first = await page.request.post("/api/sightings", { data: payload });
+    const replay = await page.request.post("/api/sightings", { data: payload });
 
     expect(first.status()).toBe(200);
     expect(replay.status()).toBe(200);
     const [created] = (await first.json()).created;
     expect((await replay.json()).created).toEqual([created]);
-    await expect(await diaryEntries(page, "fen15", work.title)).toHaveCount(1);
+    const { entries } = await diaryEntries(page, "fen15", work.title);
+    await expect(entries).toHaveCount(before + 1);
   });
 
   test("a replay with a rating adds it, and a later replay without one never erases it", async ({
@@ -83,29 +88,22 @@ test.describe("replaying a sighting", () => {
   }) => {
     await signIn(page, "fen15");
     const work = await pickWork(page.request);
-    const unrated = {
-      clientUuid: crypto.randomUUID(),
-      workId: work.id,
-      venueId: VENUE.id,
-      seenOn: new Date().toISOString().slice(0, 10),
-      datePrecision: "day",
-      rating: null,
-      review: null,
-      tags: [],
-      source: "capture",
-      encounter: "original",
-    };
+    const rated = (entries: Locator) =>
+      entries.filter({ has: page.getByLabel("4.5 out of 5", { exact: true }) });
+    const start = await diaryEntries(page, "fen15", work.title);
+    const ratedBefore = await rated(start.entries).count();
+    const payload = sighting(work.id);
 
-    await page.request.post("/api/sightings", { data: unrated });
-    await page.request.post("/api/sightings", { data: { ...unrated, rating: 9 } });
-    let entries = await diaryEntries(page, "fen15", work.title);
-    await expect(entries).toHaveCount(1);
-    await expect(entries.getByLabel("4.5 out of 5")).toBeVisible();
+    await page.request.post("/api/sightings", { data: payload });
+    await page.request.post("/api/sightings", { data: { ...payload, rating: 9 } });
+    let { entries } = await diaryEntries(page, "fen15", work.title);
+    await expect(entries).toHaveCount(start.count + 1);
+    await expect(rated(entries)).toHaveCount(ratedBefore + 1);
 
-    await page.request.post("/api/sightings", { data: unrated });
-    entries = await diaryEntries(page, "fen15", work.title);
-    await expect(entries).toHaveCount(1);
-    await expect(entries.getByLabel("4.5 out of 5")).toBeVisible();
+    await page.request.post("/api/sightings", { data: payload });
+    ({ entries } = await diaryEntries(page, "fen15", work.title));
+    await expect(entries).toHaveCount(start.count + 1);
+    await expect(rated(entries)).toHaveCount(ratedBefore + 1);
   });
 });
 

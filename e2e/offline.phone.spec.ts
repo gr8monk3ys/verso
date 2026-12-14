@@ -13,7 +13,8 @@ test("with no signal a work found in the cached venue list is logged to the devi
   context,
 }) => {
   const work = await pickWork(page.request);
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   await logFromSearch(page, work.title);
@@ -28,7 +29,10 @@ test("sightings logged with no signal all sync when it returns and each lands in
   context,
 }) => {
   const works = await pickWorks(page.request, 3);
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  const before: number[] = [];
+  for (const work of works) before.push((await diaryEntries(page, "emeka14", work.title)).count);
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   for (const work of works) await logFromSearch(page, work.title);
@@ -38,15 +42,17 @@ test("sightings logged with no signal all sync when it returns and each lands in
   await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
   expect(await queuedOnDevice(page)).toEqual([]);
 
-  for (const work of works) {
-    const entries = await diaryEntries(page, "emeka14", work.title);
-    await expect(entries).toHaveCount(1);
+  for (const [index, work] of works.entries()) {
+    const { entries } = await diaryEntries(page, "emeka14", work.title);
+    await expect(entries).toHaveCount(before[index]! + 1);
   }
 });
 
 test("reloading the page with no signal keeps what was queued", async ({ page, context }) => {
   const work = await pickWork(page.request);
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  const before = (await diaryEntries(page, "emeka14", work.title)).count;
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   await logFromSearch(page, work.title);
@@ -57,14 +63,15 @@ test("reloading the page with no signal keeps what was queued", async ({ page, c
 
   await context.setOffline(false);
   await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
-  await expect(await diaryEntries(page, "emeka14", work.title)).toHaveCount(1);
+  await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(before + 1);
 });
 
 test("opening a page that was never visited with no signal shows the offline page, which leads back to logging", async ({
   page,
   context,
 }) => {
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   await page.goto("/popular");
@@ -79,7 +86,9 @@ test("a sync with no session keeps the queued sightings until the user signs in 
   context,
 }) => {
   const work = await pickWork(page.request);
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  const before = (await diaryEntries(page, "emeka14", work.title)).count;
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   await logFromSearch(page, work.title);
@@ -96,7 +105,7 @@ test("a sync with no session keeps the queued sightings until the user signs in 
 
   await signIn(page, "emeka14");
   await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
-  await expect(await diaryEntries(page, "emeka14", work.title)).toHaveCount(1);
+  await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(before + 1);
 });
 
 test("a rating given to a sighting while it is still queued goes with it when it syncs", async ({
@@ -104,7 +113,10 @@ test("a rating given to a sighting while it is still queued goes with it when it
   context,
 }) => {
   const work = await pickWork(page.request);
-  await arriveAtVenue(page, "emeka14");
+  await signIn(page, "emeka14");
+  const before = await diaryEntries(page, "emeka14", work.title);
+  const ratedBefore = await before.entries.filter({ has: page.getByLabel("4 out of 5", { exact: true }) }).count();
+  await arriveAtVenue(page);
 
   await context.setOffline(true);
   await logFromSearch(page, work.title);
@@ -114,7 +126,9 @@ test("a rating given to a sighting while it is still queued goes with it when it
   await context.setOffline(false);
   await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
 
-  const entries = await diaryEntries(page, "emeka14", work.title);
-  await expect(entries).toHaveCount(1);
-  await expect(entries.getByLabel("4 out of 5", { exact: true })).toBeVisible();
+  const { entries } = await diaryEntries(page, "emeka14", work.title);
+  await expect(entries).toHaveCount(before.count + 1);
+  await expect(
+    entries.filter({ has: page.getByLabel("4 out of 5", { exact: true }) }),
+  ).toHaveCount(ratedBefore + 1);
 });

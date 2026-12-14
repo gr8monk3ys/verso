@@ -1,5 +1,4 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
 
 export const VENUE = { id: 1, slug: "met-fifth-avenue", name: "The Met Fifth Avenue" };
 
@@ -31,12 +30,11 @@ export async function pickWork(request: APIRequestContext): Promise<Work> {
 }
 
 /**
- * Signed in, on the capture screen, with the service worker in control of the
+ * Already signed in, on the capture screen, with the service worker in control of the
  * page and the venue's on-view list saved on the device: the state of someone
  * who opened the app on the way in, while they still had signal.
  */
-export async function arriveAtVenue(page: Page, handle: string) {
-  await signIn(page, handle);
+export async function arriveAtVenue(page: Page) {
   await page.goto("/capture");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
@@ -90,11 +88,12 @@ export function queuedOnDevice(page: Page) {
   );
 }
 
-/** How many diary entries of this work the signed-in user has. */
+/** How many diary entries of this work the user has right now. */
 export async function diaryEntries(page: Page, handle: string, title: string) {
   await page.goto(`/u/${handle}/diary`);
   await expect(page.getByRole("heading", { name: /diary/ })).toBeVisible();
-  return page
+  const entries = page
     .getByRole("article")
     .filter({ has: page.getByRole("link", { name: title, exact: true }) });
+  return { entries, count: await entries.count() };
 }
