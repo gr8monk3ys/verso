@@ -1,5 +1,6 @@
 import "server-only";
-import { all } from "@/lib/db";
+import { all, db } from "@/lib/db";
+import * as store from "./export-store.mjs";
 import { csvDocument } from "@/lib/csv.mjs";
 
 /**
@@ -37,25 +38,7 @@ type ExportRow = {
 };
 
 export async function exportRows(userId: number): Promise<ExportRow[]> {
-  return all<ExportRow>(
-    `SELECT s.id AS sighting_id, s.seen_on, s.date_precision, s.created_at AS logged_at,
-            w.title, w.artist_display AS artist, w.date_display, w.medium,
-            v.name AS venue, e.title AS exhibition,
-            s.rating / 2.0 AS rating_out_of_5, s.review, s.private_note,
-            (SELECT string_agg(t.tag::text, ' ') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags,
-            s.encounter, s.source, s.is_private,
-            w.wikidata_qid,
-            (SELECT value FROM work_identifiers i WHERE i.work_id = w.id AND i.scheme = 'met_object_id') AS met_object_id,
-            (SELECT value FROM work_identifiers i WHERE i.work_id = w.id AND i.scheme LIKE '%_accession') AS accession_number,
-            w.slug AS verso_work_slug
-       FROM sightings s
-       JOIN works w ON w.id = s.work_id
-       LEFT JOIN venues v ON v.id = s.venue_id
-       LEFT JOIN exhibitions e ON e.id = s.exhibition_id
-      WHERE s.user_id = ?
-      ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')), s.id`,
-    userId,
-  );
+  return (await store.exportRows(await db(), userId)) as ExportRow[];
 }
 
 const COLUMNS: (keyof ExportRow)[] = [
@@ -109,7 +92,7 @@ export async function exportJson(userId: number, handle: string): Promise<string
 
   return JSON.stringify(
     {
-      format: "verso-export/1",
+      format: store.EXPORT_FORMAT,
       exported_at: new Date().toISOString(),
       user: { handle },
       counts: {

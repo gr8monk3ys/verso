@@ -104,8 +104,8 @@ went anywhere.
 ## Smaller, and genuinely missing
 
 - **Followed-only feed filters** (reviews only, venue only).
-- **Import** from a spreadsheet or another app. Export exists; the door only
-  opens one way.
+- **Import** from a spreadsheet or another app. A Verso JSON export imports
+  at `/me/import` (sightings only); nothing else does yet.
 - **Accessibility audit.** Semantics and contrast are considered throughout but
   nothing has been tested with a screen reader.
 - **Internationalisation.** English only, and the catalogue carries titles in

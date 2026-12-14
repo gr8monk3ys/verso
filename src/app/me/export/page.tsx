@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
 import { exportRows } from "@/lib/domain/export";
@@ -49,6 +50,14 @@ export default async function ExportPage() {
         identifiers are what make {pluralize(rows.length, "row")} of yours resolvable
         by something that isn&apos;t Verso. The JSON additionally carries your lists and
         watchlist.
+      </p>
+
+      <p className="mt-4 text-xs text-[var(--color-muted)]">
+        Moving a diary into this account?{" "}
+        <Link href="/me/import" className="underline">
+          Import a JSON export
+        </Link>
+        .
       </p>
     </div>
   );
