@@ -202,18 +202,16 @@ export async function popularWorks(options: { days?: number | null; limit?: numb
       : `AND s.created_at >= to_char((now() AT TIME ZONE 'utc') - make_interval(days => ?), 'YYYY-MM-DD HH24:MI:SS')`;
   const params: unknown[] = days == null ? [] : [days];
 
-  // Postgres, unlike SQLite, cannot reference a SELECT-list alias (logger_count)
-  // in WHERE, so the aggregate is computed in a subquery and filtered outside it.
+  // Counted once over the sightings in the window and joined to the works that
+  // have any, so the cost follows the logging, not the size of the catalogue.
   return await all<PopularWork>(
-    `SELECT * FROM (
-       SELECT ${CARD_COLUMNS},
-              (SELECT COUNT(DISTINCT s.user_id) FROM sightings s JOIN users u ON u.id = s.user_id
-                WHERE s.work_id = w.id AND s.is_private = 0 AND u.is_private = 0 ${window})
-                AS logger_count
-       ${CARD_JOINS}
-     ) ranked
-      WHERE logger_count > 0
-      ORDER BY logger_count DESC, avg_rating DESC, id
+    `SELECT ${CARD_COLUMNS}, logged.logger_count
+     ${CARD_JOINS}
+       JOIN (SELECT s.work_id, COUNT(DISTINCT s.user_id) AS logger_count
+               FROM sightings s JOIN users u ON u.id = s.user_id
+              WHERE s.is_private = 0 AND u.is_private = 0 ${window}
+              GROUP BY s.work_id) logged ON logged.work_id = w.id
+      ORDER BY logged.logger_count DESC, avg_rating DESC, w.id
       LIMIT ?`,
     ...params,
     limit,
