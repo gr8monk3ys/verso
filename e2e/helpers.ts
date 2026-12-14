@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type ConsoleMessage, type Page } from "@playwright/test";
 
 /**
  * The suite runs against the demo dataset (`npm run db:demo`), on one server
@@ -37,6 +37,17 @@ const OFFLINE_NETWORK_ERROR =
   /net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED|Failed to fetch RSC payload/;
 
 /**
+ * The queue replaying with no session gets a 401 from /api/sightings, which is
+ * the app working as designed (it keeps the entries), and which Chrome logs.
+ */
+function isRejectedSync(message: ConsoleMessage) {
+  return (
+    message.location().url.endsWith("/api/sightings") &&
+    message.text().includes("status of 401")
+  );
+}
+
+/**
  * `test` with one addition: any page error, console error or CSP violation
  * fails the test, so a broken nonce or a hydration error cannot pass quietly.
  */
@@ -54,6 +65,7 @@ export const test = base.extend<{ failOnConsoleErrors: void }>({
       page.on("console", (message) => {
         if (message.type() !== "error") return;
         if (offline && OFFLINE_NETWORK_ERROR.test(message.text())) return;
+        if (isRejectedSync(message)) return;
         errors.push(`console: ${message.text()}`);
       });
       await use();
