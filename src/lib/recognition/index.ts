@@ -56,9 +56,9 @@ export interface RecognitionProvider {
 }
 
 const CANDIDATE_COLUMNS = `
-  w.id AS workId, w.slug, w.title, w.artist_display AS artist,
-  w.date_display AS dateDisplay, w.image_url AS imageUrl,
-  d.location_label AS locationLabel
+  w.id AS "workId", w.slug, w.title, w.artist_display AS artist,
+  w.date_display AS "dateDisplay", w.image_url AS "imageUrl",
+  d.location_label AS "locationLabel"
 `;
 
 /**
