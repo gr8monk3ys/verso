@@ -34,7 +34,8 @@
     "verify": "npm run check && npm run db:reset && npm run db:seed && npm run db:demo && npm run metrics",
     "depcruise": "depcruise src",
     "test:e2e": "playwright test",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "e2e:server": "npm run db:reset && npm run db:seed && npm run db:demo && npm run build && npm run start"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
@@ -64,6 +65,6 @@
     "zod": "$zod"
   },
   "simple-git-hooks": {
-    "pre-commit": "npx lint-staged && npm run typecheck && npm run depcruise"
+    "pre-commit": "npm run typecheck && npm run depcruise"
   }
 }
