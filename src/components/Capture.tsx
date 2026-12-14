@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { StarInput } from "@/components/Stars";
+import { displayTitle } from "@/lib/format";
 import {
   cacheVenueCatalogue,
   cachedVenueCatalogue,
@@ -254,7 +255,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       const entry: Logged = {
         clientUuid,
         workId: candidate.workId,
-        title: candidate.title,
+        title: displayTitle(candidate.title),
         artist: candidate.artist,
         rating: null,
       };
@@ -266,7 +267,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       await enqueue({
         clientUuid,
         workId: candidate.workId,
-        workTitle: candidate.title,
+        workTitle: displayTitle(candidate.title),
         workArtist: candidate.artist,
         venueId,
         seenOn: today,
@@ -379,7 +380,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate">
-                    {candidate.title}{" "}
+                    {displayTitle(candidate.title)}{" "}
                     <span className="text-[var(--color-muted)]">{candidate.dateDisplay}</span>
                   </p>
                   <p className="truncate text-xs text-[var(--color-muted)]">
@@ -426,7 +427,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
             {results.map((candidate) => (
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate">{candidate.title}</p>
+                  <p className="truncate">{displayTitle(candidate.title)}</p>
                   <p className="truncate text-xs text-[var(--color-muted)]">
                     {candidate.artist || "Unattributed"}
                     {candidate.locationLabel ? ` · ${candidate.locationLabel}` : ""}
