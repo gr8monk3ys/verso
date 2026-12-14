@@ -22,7 +22,7 @@
  * @param {any} db
  * @param {{exhibitions: Array<{slug: string, title: string, venue: string,
  *          starts_on: string|null, ends_on: string|null, url: string}>}} doc
- * @returns {{inserted: number, updated: number, skipped: string[]}}
+ * @returns {Promise<{inserted: number, updated: number, skipped: string[]}>}
  */
 export async function loadExhibitions(db, doc) {
   if (!doc || !Array.isArray(doc.exhibitions)) {

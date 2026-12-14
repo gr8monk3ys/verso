@@ -28,7 +28,7 @@ import { normalizeName, resolveArtists, ulanId } from "./artist-identity.mjs";
  *   scripts/ingest/artist-dates.mjs. A sidecar because this table is derived:
  *   the rebuild below throws every row away, so enrichment written directly to
  *   the table would survive exactly until the next catalogue change.
- * @returns {{artists: number, works: number, joined: number, refused: string[]}}
+ * @returns {Promise<{artists: number, works: number, joined: number, refused: string[]}>}
  */
 export async function buildArtists(db, { dates = {} } = {}) {
   const rows = await db

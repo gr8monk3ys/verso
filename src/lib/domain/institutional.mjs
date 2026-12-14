@@ -58,7 +58,7 @@ const PUBLIC_ONLY = `
 
 /**
  * Headline numbers for a venue. Suppressed wholesale if the venue is quiet.
- * @param {any} db @param {number} venueId @returns {VenueOverview}
+ * @param {any} db @param {number} venueId @returns {Promise<VenueOverview>}
  */
 export async function venueOverview(db, venueId) {
   const row = await one(db,
@@ -81,7 +81,7 @@ export async function venueOverview(db, venueId) {
  * Which works people actually stop at — the question §12 says museums will pay
  * for, and the one their own visitor surveys answer worst.
  */
-/** @param {any} db @param {number} venueId @param {number} limit @returns {WorkAttention[]} */
+/** @param {any} db @param {number} venueId @param {number} limit @returns {Promise<WorkAttention[]>} */
 export async function attentionByWork(db, venueId, limit = 40) {
   const rows = await query(db,
     `SELECT w.id, w.slug, w.title, w.artist_display,
@@ -116,7 +116,7 @@ export async function attentionByWork(db, venueId, limit = 40) {
 
 /**
  * Room-level attention: which galleries hold people and which they walk through.
- * @param {any} db @param {number} venueId @returns {RoomAttention[]}
+ * @param {any} db @param {number} venueId @returns {Promise<RoomAttention[]>}
  */
 export async function attentionByRoom(db, venueId) {
   const rows = await query(db,
@@ -145,7 +145,7 @@ export async function attentionByRoom(db, venueId) {
  * Works on view that nobody logs. Usually more actionable than the top of the
  * list, and impossible to suppress-leak: it is an absence, not a person.
  */
-/** @param {any} db @param {number} venueId @param {number} limit @returns {OverlookedWork[]} */
+/** @param {any} db @param {number} venueId @param {number} limit @returns {Promise<OverlookedWork[]>} */
 export async function overlookedWorks(db, venueId, limit = 20) {
   return await query(db,
     `SELECT w.id, w.slug, w.title, w.artist_display, d.location_label
@@ -169,7 +169,7 @@ export async function overlookedWorks(db, venueId, limit = 20) {
 
 /**
  * Visits over time, weekly, suppressed per bucket.
- * @param {any} db @param {number} venueId @param {number} weeks @returns {WeekBucket[]}
+ * @param {any} db @param {number} venueId @param {number} weeks @returns {Promise<WeekBucket[]>}
  */
 export async function visitsByWeek(db, venueId, weeks = 26) {
   return (await query(db,

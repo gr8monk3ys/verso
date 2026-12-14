@@ -86,7 +86,7 @@ export async function rejectCandidate(db, candidateId) {
  * is exactly what §10.2 forbids a machine to do. Marking them `conflicted` puts
  * them in the queue at /internal/reconciliation that a person already works.
  *
- * @returns {{flagged: number, qids: string[]}}
+ * @returns {Promise<{flagged: number, qids: string[]}>}
  */
 export async function flagDuplicateQids(db) {
   const duplicates = (await db
@@ -151,7 +151,7 @@ export async function duplicateQidGroups(db) {
  * can look for their real match. That keeps the §10.2 asymmetry intact: a missed
  * match is recoverable, a wrong one silently pools two objects' reviews.
  *
- * @returns {{qid: string, kept: number, detached: number[]}}
+ * @returns {Promise<{qid: string, kept: number, detached: number[]}>}
  */
 export async function resolveQidConflict(db, keepWorkId) {
   const keeper = await db

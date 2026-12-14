@@ -24,7 +24,7 @@ export async function resolveReportAction(formData: FormData) {
 
 export async function resolveWorkRequestAction(formData: FormData) {
   await requireStaff();
-  (await db())
+  await (await db())
     .prepare("UPDATE work_requests SET status = ? WHERE id = ?")
     .run(String(formData.get("status")) === "added" ? "added" : "rejected",
          Number(formData.get("request_id")));

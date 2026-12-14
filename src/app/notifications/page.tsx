@@ -13,7 +13,7 @@ export default async function NotificationsPage() {
   const notifications = await notificationsFor(user.id, 50);
   // Opening the page is the acknowledgement; a separate "mark read" button is
   // a chore nobody performs.
-  markNotificationsRead(user.id);
+  await markNotificationsRead(user.id);
 
   return (
     <div className="pb-10">

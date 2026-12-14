@@ -69,7 +69,7 @@ export async function isBlockedEitherWay(db, a, b) {
   );
 }
 
-/** @returns {number[]} ids this viewer must not see, in either direction. */
+/** @returns {Promise<number[]>} ids this viewer must not see, in either direction. */
 export async function hiddenUserIds(db, viewerId) {
   if (!viewerId) return [];
   const rows = await db

@@ -32,7 +32,7 @@ function hashToken(token) {
 /**
  * @param {any} db
  * @param {string} identifier handle or email
- * @returns {{token: string, userId: number, handle: string, email: string|null} | null}
+ * @returns {Promise<{token: string, userId: number, handle: string, email: string|null} | null>}
  *   null when no account matches — the caller must not reveal which.
  */
 export async function createResetToken(db, identifier) {
@@ -53,7 +53,7 @@ export async function createResetToken(db, identifier) {
   return { token, userId: user.id, handle: user.handle, email: user.email };
 }
 
-/** @returns {{userId: number, handle: string} | null} */
+/** @returns {Promise<{userId: number, handle: string} | null>} */
 export async function verifyResetToken(db, token) {
   if (!token) return null;
   const row = await db
@@ -78,7 +78,7 @@ export async function verifyResetToken(db, token) {
  * Consume the token and set the new password. Also drops every other reset
  * token and every session for that user.
  *
- * @returns {{ok: true, userId: number} | {ok: false, error: string}}
+ * @returns {Promise<{ok: true, userId: number} | {ok: false, error: string}>}
  */
 export async function consumeResetToken(db, token, newPassword) {
   const verified = await verifyResetToken(db, token);
