@@ -2,6 +2,7 @@ import "server-only";
 import { all, db, get, run, transact } from "@/lib/db";
 import * as store from "@/lib/domain/sighting-store.mjs";
 import { pruneUnseenFavourites } from "@/lib/domain/favourites-store.mjs";
+import { VISIBLE_COMMENTS } from "@/lib/domain/moderation.mjs";
 import { deleteMedia } from "@/lib/media";
 
 export type SightingInput = {
@@ -70,7 +71,7 @@ const cardsFrom = (source: string) => `
          v.name AS venue_name, v.slug AS venue_slug,
          u.handle, u.display_name,
          (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
-         (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
+         (SELECT COUNT(*) FROM ${VISIBLE_COMMENTS} c WHERE c.sighting_id = s.id) AS comment_count,
          (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
     FROM ${source} s
     JOIN works w ON w.id = s.work_id

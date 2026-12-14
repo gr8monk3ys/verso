@@ -6,7 +6,7 @@ import { db, get, run } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { changeSightingWork, deleteSighting, updateSighting } from "@/lib/domain/sightings";
 import { deleteMedia, saveSightingPhoto } from "@/lib/media";
-import { report } from "@/lib/domain/moderation.mjs";
+import { appeal, report } from "@/lib/domain/moderation.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 
 function emptyToNull(value: FormDataEntryValue | null): string | null {
@@ -147,6 +147,23 @@ export async function attachPhotoAction(formData: FormData) {
     if (previous && previous !== photo.path) await deleteMedia(previous);
   }
   revalidatePath(`/sighting/${id}`);
+}
+
+/** The owner of a review staff hid, or a reply staff removed, asks them to look again. */
+export async function appealAction(formData: FormData) {
+  const path = `/sighting/${Number(formData.get("sighting_id"))}`;
+  const user = await requireUser(path);
+  const database = await db();
+  if ((await checkRateLimit(database, `appeal:${user.id}`, { max: 20 })).ok) {
+    const subjectType = String(formData.get("subject_type"));
+    await appeal(database, user.id, {
+      subjectType,
+      subjectId: Number(formData.get("subject_id")),
+      note: String(formData.get("note") ?? ""),
+    });
+  }
+  revalidatePath(path);
+  redirect(path);
 }
 
 export async function reportAction(formData: FormData) {

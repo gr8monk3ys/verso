@@ -2,7 +2,7 @@
  * Likes and comments, written against a database handle so the tests can
  * exercise them on an in-memory database. social.ts wraps them for the app.
  */
-import { screenAndReport } from "./screening.mjs";
+import { screenAndReport, screenVolume } from "./screening.mjs";
 import { canSeeSighting } from "./sighting-store.mjs";
 
 /** @param {any} db @param {number} sightingId */
@@ -54,6 +54,7 @@ export async function addComment(db, userId, sightingId, body) {
   // a report for a person to look at, and never hides anything.
   if (created) {
     await screenAndReport(db, { subjectType: "comment", subjectId: created.id, text }).catch(() => null);
+    await screenVolume(db, { userId, subjectType: "comment", subjectId: created.id, text });
   }
   const owner = await ownerOf(db, sightingId);
   const actor = await db.prepare("SELECT handle FROM users WHERE id = ?").get(userId);

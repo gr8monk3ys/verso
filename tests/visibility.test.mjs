@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { changePassword, createResetToken, verifyResetToken } from "../src/lib/auth/reset.mjs";
-import { hideSighting, report, resolveReport } from "../src/lib/domain/moderation.mjs";
+import { report, resolveReport } from "../src/lib/domain/moderation.mjs";
 import { PUBLIC_SIGHTINGS, canSeeSighting, createSighting } from "../src/lib/domain/sighting-store.mjs";
 import { addComment, toggleLike } from "../src/lib/domain/social-store.mjs";
 import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
@@ -44,9 +44,9 @@ test("a private account's sightings are not public", async () => {
 });
 
 test("a hidden review keeps its sighting and rating public and loses its text", async () => {
-  const { db, id, publicRow } = await reviewed();
-  await hideSighting(db, id);
-  const row = await publicRow();
+  const world = await reviewed();
+  await reportAndResolve(world, "actioned");
+  const row = await world.publicRow();
   assert.equal(row.rating, 8);
   assert.equal(row.review, null);
 });
@@ -56,7 +56,6 @@ async function reportAndResolve({ db, stranger, id }, status) {
   const staff = await addUser(db, "staff");
   await report(db, { reporterId: stranger, subjectType: "sighting", subjectId: id, reason: "spam" });
   const filed = await db.prepare("SELECT id FROM reports WHERE subject_id = ?").get(id);
-  if (status === "actioned") await hideSighting(db, id);
   await resolveReport(db, filed.id, staff, status);
 }
 

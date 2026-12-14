@@ -20,6 +20,7 @@ import { expect, test as base, type APIRequestContext, type ConsoleMessage, type
  *   import                  kit20, lena21
  *   follows                 mo22, nils23
  *   mail                    orla24, pia25
+ *   moderation              sami28, tuur29, uma30; priya on the rows these make
  *   browse, smoke, nav      read-only: priya, jo
  */
 export const DEMO_PASSWORD = "verso-demo";

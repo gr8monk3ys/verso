@@ -3,6 +3,7 @@
  * venues and tags. Written against a database handle so the tests can run it on
  * an in-memory database; social.ts wraps it for the app.
  */
+import { VISIBLE_COMMENTS } from "./moderation.mjs";
 import { normalizeTag, notBlocked, PUBLIC_SIGHTINGS } from "./sighting-store.mjs";
 
 /** How each kind of interest is checked to be real, and named on screen. */
@@ -84,7 +85,7 @@ export async function feed(db, userId, { limit = 30, offset = 0, reviewsOnly = f
               v.name AS venue_name, v.slug AS venue_slug,
               u.handle, u.display_name,
               (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
-              (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
+              (SELECT COUNT(*) FROM ${VISIBLE_COMMENTS} c WHERE c.sighting_id = s.id) AS comment_count,
               (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
          FROM ${PUBLIC_SIGHTINGS} s
          JOIN users u ON u.id = s.user_id

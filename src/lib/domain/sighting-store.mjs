@@ -13,6 +13,7 @@
 import { isRealTime } from "./dates.mjs";
 import { assertDisplay } from "./display.mjs";
 import { pruneUnseenFavourites } from "./favourites-store.mjs";
+import { screenVolume } from "./screening.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
@@ -70,6 +71,14 @@ export async function setTags(db, sightingId, tags) {
 export const CURRENT_WORK_ID = `(SELECT COALESCE(r.work_id, v.id)
     FROM (VALUES (?::integer)) v(id) LEFT JOIN work_redirects r ON r.old_id = v.id)`;
 
+const screenReview = (db, sighting) =>
+  screenVolume(db, {
+    userId: sighting.user_id,
+    subjectType: "sighting",
+    subjectId: sighting.id,
+    text: sighting.review,
+  });
+
 export async function createSighting(db, input) {
   if (input.clientUuid) {
     const existing = await db
@@ -83,7 +92,9 @@ export async function createSighting(db, input) {
           .prepare(`UPDATE sightings SET rating = ?, review = ?, updated_at = ${NOW} WHERE id = ?`)
           .run(rating, review, existing.id);
         if (input.tags?.length) await setTags(db, existing.id, input.tags);
-        return db.prepare("SELECT * FROM sightings WHERE id = ?").get(existing.id);
+        const replayed = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(existing.id);
+        if (review !== existing.review) await screenReview(db, replayed);
+        return replayed;
       }
       return existing;
     }
@@ -122,6 +133,7 @@ export async function createSighting(db, input) {
   await setTags(db, id, input.tags ?? []);
 
   const sighting = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  await screenReview(db, sighting);
   await recordWhereSeen(db, sighting);
   return sighting;
 }
@@ -319,7 +331,9 @@ export async function updateSighting(db, id, userId, patch) {
       userId,
     );
   if (patch.tags) await setTags(db, id, patch.tags);
-  return db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  const updated = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  if (updated.review !== existing.review) await screenReview(db, updated);
+  return updated;
 }
 
 /**

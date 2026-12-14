@@ -76,7 +76,10 @@ An artist, venue or tag a user follows (`interests`). Public sightings of that a
 A one-directional, silent relationship where the blocker stops seeing the blocked (`blocks`).
 
 **Report**:
-A user flag on a sighting, comment, user or work, with status open, actioned or dismissed (`reports`).
+A flag on a sighting, comment, user or work (`reports`), from a member or from an automated screen, with status open, actioned, dismissed or overturned. Staff decide each one. An actioned report on a sighting hides its review from everyone but its owner; on a comment it removes the comment for everyone but its author. Nothing is deleted.
+
+**Appeal**:
+The owner's request that staff look again at a review they hid or a comment they removed (`appeals`): open, restored or refused. One per review or comment, ever. Restoring it turns the actioned reports to overturned.
 
 **Work request**:
 A user's request to add a work missing from the catalogue (`work_requests`): open, added or rejected.

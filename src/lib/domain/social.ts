@@ -125,24 +125,35 @@ export async function addComment(userId: number, sightingId: number, body: strin
   await store.addComment(await db(), userId, sightingId, body);
 }
 
-/** Comments on a sighting, minus anyone the viewer has blocked or who has blocked the viewer. */
+/**
+ * Comments on a sighting, minus anyone the viewer has blocked or who has
+ * blocked the viewer. One staff removed is left out for everyone but its
+ * author, who gets it back with `removed_at` set and where its appeal stands.
+ */
 export async function commentsFor(sightingId: number, viewerId: number | null) {
   return all<{
     id: number;
+    user_id: number;
     body: string;
     created_at: string;
+    removed_at: string | null;
+    appeal: "open" | "restored" | "refused" | null;
     handle: string;
     display_name: string;
   }>(
-    `SELECT c.id, c.body, c.created_at, u.handle, u.display_name
+    `SELECT c.id, c.user_id, c.body, c.created_at, c.removed_at, u.handle, u.display_name,
+            (SELECT a.status FROM appeals a
+              WHERE a.subject_type = 'comment' AND a.subject_id = c.id) AS appeal
        FROM comments c JOIN users u ON u.id = c.user_id
       WHERE c.sighting_id = ?
+        AND (c.removed_at IS NULL OR c.user_id = ?)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
            WHERE (b.blocker_id = ? AND b.blocked_id = c.user_id)
               OR (b.blocked_id = ? AND b.blocker_id = c.user_id))
-      ORDER BY c.created_at`,
+      ORDER BY c.created_at, c.id`,
     sightingId,
+    viewerId,
     viewerId,
     viewerId,
   );

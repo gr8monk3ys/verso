@@ -78,7 +78,7 @@ than assuming it — see [Metrics](#metrics).
 - Artist pages: the whole oeuvre on view, how much of it you've seen, reviews
 - Likes, comments, public lists, watchlist with an on-display alert
 - Exhibition pages with a sightings roll-up
-- Block and report, with a staff moderation queue
+- Block and report, with a staff moderation queue and one appeal for a hidden review or removed reply
 
 **Yours**
 - CSV and JSON export from day one, carrying Wikidata and accession identifiers

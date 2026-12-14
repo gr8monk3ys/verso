@@ -72,7 +72,7 @@ test("a report is reviewed by staff: hiding removes the review from the work pag
 
   for (const [reporter, path] of [[ivo.page, hiddenPath], [ines.page, keptPath]] as const) {
     await reporter.goto(path);
-    await reporter.getByText("Report this").click();
+    await reporter.getByText("Report this review").click();
     await reporter.getByRole("button", { name: "Send report" }).click();
     await expect(reporter.getByText("a person will look at this")).toBeVisible();
   }

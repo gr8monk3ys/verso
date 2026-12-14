@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { isRealTime } from "./dates.mjs";
+import { hasLink, reportVolume } from "./screening.mjs";
 import { setTags } from "./sighting-store.mjs";
 
 export const EXPORT_FORMAT = "verso-export/1";
@@ -141,6 +142,8 @@ export async function importSightings(db, userId, file) {
     const had = new Map(); // how many of the same sighting the diary held before this import
     const met = new Map(); // and how many of them the file has shown so far
     const result = { added: 0, already: 0, unknown: [] };
+    // Imported reviews keep their old dates, so the day's count cannot see them: they are counted here.
+    const linked = { posts: 0, last: null };
     for (const row of sightings) {
       const key = `${row.verso_work_slug}\n${row.wikidata_qid ?? ""}\n${row.met_object_id ?? ""}`;
       if (!works.has(key)) {
@@ -200,6 +203,19 @@ export async function importSightings(db, userId, file) {
       }
       result.added += 1;
       if (row.tags) await setTags(tx, created.id, row.tags.split(" "));
+      if (!row.is_private && hasLink(row.review)) {
+        linked.posts += 1;
+        linked.last = created.id;
+      }
+    }
+    if (linked.last) {
+      await reportVolume(tx, {
+        userId,
+        subjectType: "sighting",
+        subjectId: linked.last,
+        posts: linked.posts,
+        within: "one import",
+      });
     }
     return result;
   });

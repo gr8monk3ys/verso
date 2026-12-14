@@ -3,22 +3,27 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/staff";
-import { deleteComment, hideSighting, resolveReport } from "@/lib/domain/moderation.mjs";
+import { resolveAppeal, resolveReport } from "@/lib/domain/moderation.mjs";
 
 export async function resolveReportAction(formData: FormData) {
   const staff = await requireStaff();
-  const id = Number(formData.get("report_id"));
-  const decision = String(formData.get("decision"));
+  await resolveReport(
+    await db(),
+    Number(formData.get("report_id")),
+    staff.id,
+    formData.get("decision") === "uphold" ? "actioned" : "dismissed",
+  );
+  revalidatePath("/internal/moderation");
+}
 
-  if (decision === "hide-sighting") {
-    await hideSighting(await db(), Number(formData.get("subject_id")));
-    await resolveReport(await db(), id, staff.id, "actioned");
-  } else if (decision === "delete-comment") {
-    await deleteComment(await db(), Number(formData.get("subject_id")));
-    await resolveReport(await db(), id, staff.id, "actioned");
-  } else {
-    await resolveReport(await db(), id, staff.id, "dismissed");
-  }
+export async function resolveAppealAction(formData: FormData) {
+  const staff = await requireStaff();
+  await resolveAppeal(
+    await db(),
+    Number(formData.get("appeal_id")),
+    staff.id,
+    formData.get("decision") === "restore",
+  );
   revalidatePath("/internal/moderation");
 }
 

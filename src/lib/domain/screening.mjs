@@ -24,6 +24,68 @@
 
 import { report } from "./moderation.mjs";
 
+/** How many posts with links in a day, from an account in its first week, is volume. */
+const VOLUME = 3;
+const LINK = "https?://|www\\.";
+const ago = (interval) =>
+  `to_char((now() - interval '${interval}') AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')`;
+
+/**
+ * File a spam report on a post when its author is in their first week and has
+ * made `posts` public posts with links. Like the laya screen it only puts the
+ * post in front of a person: it hides nothing. A review nobody else can read
+ * is never reported, so staff are not sent into a private diary.
+ *
+ * @param {any} db
+ * @param {{ userId: number, subjectType: "sighting" | "comment", subjectId: number, posts: number, within?: string }} post
+ * @returns {Promise<boolean>} whether a report was filed
+ */
+export async function reportVolume(db, { userId, subjectType, subjectId, posts, within = "a day" }) {
+  if (posts < VOLUME) return false;
+  const fresh = await db
+    .prepare(
+      `SELECT 1 FROM users u
+        WHERE u.id = ? AND u.created_at >= ${ago("7 days")}
+          AND (?::text <> 'sighting' OR (u.is_private = 0 AND EXISTS (
+                SELECT 1 FROM sightings s
+                 WHERE s.id = ? AND s.is_private = 0 AND s.review_public = 1)))`,
+    )
+    .get(userId, subjectType, subjectId);
+  if (!fresh) return false;
+  await report(db, {
+    reporterId: null,
+    subjectType,
+    subjectId,
+    reason: "spam",
+    note: `${AUTOMATED_NOTE_PREFIX} (new account, ${posts} posts with links in ${within})`,
+  });
+  return true;
+}
+
+/**
+ * Screen a new reply or review for the new-account-posting-links pattern.
+ *
+ * @param {any} db
+ * @param {{ userId: number, subjectType: "sighting" | "comment", subjectId: number, text: string | null | undefined }} post
+ */
+export async function screenVolume(db, { userId, subjectType, subjectId, text }) {
+  if (!hasLink(text)) return false;
+  const { posts } = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM comments c
+                WHERE c.user_id = u.id AND c.created_at >= ${ago("1 day")} AND c.body ~* ?)
+            + (SELECT COUNT(*) FROM sightings s
+                WHERE s.user_id = u.id AND s.updated_at >= ${ago("1 day")} AND s.review ~* ?
+                  AND s.is_private = 0 AND s.review_public = 1 AND u.is_private = 0) AS posts
+         FROM users u WHERE u.id = ?`,
+    )
+    .get(LINK, LINK, userId);
+  return reportVolume(db, { userId, subjectType, subjectId, posts: Number(posts) });
+}
+
+/** @param {string | null | undefined} text */
+export const hasLink = (text) => new RegExp(LINK, "i").test(text ?? "");
+
 /** Prefix on the note of every automated report, so the queue can say so. */
 export const AUTOMATED_NOTE_PREFIX = "Automated screen";
 

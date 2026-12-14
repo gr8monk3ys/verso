@@ -49,9 +49,12 @@ through whatever is configured. What is not done is choosing a vendor and pointi
 real inbox, a locked-out user cannot be recovered.
 
 ### Abuse and safety, past the basics
-Report, block, a staff moderation queue and per-user write limits on comments,
-follows, likes and lists all exist. What a real launch still wants is spam
-heuristics on new accounts, an appeals path, and someone whose job this is.
+Report, block, a staff moderation queue, one appeal per hidden review or
+removed reply, and per-user write limits on comments, follows, likes and lists
+all exist. An account in its first week that posts three things with links in
+a day is reported automatically. What a real launch still wants is someone
+whose job this is, and heuristics tuned on real abuse: the one rule here was
+chosen without any.
 
 ### Style-src still allows inline
 `script-src` carries a per-request nonce with `strict-dynamic`, which is the half

@@ -116,7 +116,7 @@ test("commenting on a sighting shows the comment and notifies its owner", async 
 
 test("reporting a sighting shows a confirmation", async () => {
   await greta.goto(pleiadesPath);
-  await greta.getByText("Report this").click();
+  await greta.getByText("Report this review").click();
   await greta.getByRole("combobox").selectOption({ label: "Spam or advertising" });
   await greta.getByRole("button", { name: "Send report" }).click();
   await expect(greta.getByText("Thanks — a person will look at this.")).toBeVisible();
