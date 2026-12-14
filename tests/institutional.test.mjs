@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   K_ANONYMITY,
+  attentionByRoom,
   attentionByWork,
   overlookedWorks,
   venueOverview,
@@ -115,4 +116,28 @@ test("overlooked works only surface from rooms that clear the threshold", async 
     (await overlookedWorks(db, venue)).some((row) => row.title === "In A Room Nobody Logs"),
     false,
   );
+});
+
+test("a room reports its visitors against everything hanging in it, and a thin room is left out", async () => {
+  const { db, venue } = await venueWith(K_ANONYMITY);
+  const display = (work, room) =>
+    db.prepare(
+      `INSERT INTO displays (work_id, venue_id, location_label, source, ended_on)
+       VALUES (?, ?, ?, 'institutional', NULL)`,
+    ).run(work, venue, room);
+  // Two more works hang in the busy room unlogged; a second room has one visitor.
+  await display(await addWork(db, "unlogged-a"), "Gallery 632");
+  await display(await addWork(db, "unlogged-b"), "Gallery 632");
+  const quiet = await addWork(db, "quiet");
+  await display(quiet, "Gallery 800");
+  await createSighting(db, {
+    userId: await addUser(db, "loner"),
+    workId: quiet,
+    venueId: venue,
+    seenOn: "2026-07-01",
+  });
+
+  assert.deepEqual(await attentionByRoom(db, venue), [
+    { room: "Gallery 632", visitors: K_ANONYMITY, sightings: K_ANONYMITY, works_logged: 1, works_on_view: 3, avg_rating: 4 },
+  ]);
 });

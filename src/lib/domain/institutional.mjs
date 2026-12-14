@@ -124,16 +124,17 @@ export async function attentionByRoom(db, venueId) {
             COUNT(DISTINCT s.user_id) AS visitors,
             COUNT(s.id) AS sightings,
             COUNT(DISTINCT s.work_id) AS works_logged,
-            (SELECT COUNT(*) FROM displays d2
-              WHERE d2.venue_id = ? AND d2.ended_on IS NULL
-                AND d2.location_label = d.location_label) AS works_on_view,
+            hung.works_on_view,
             AVG(s.rating) / 2.0 AS avg_rating
        FROM displays d
+       JOIN (SELECT location_label, COUNT(*) AS works_on_view FROM displays
+              WHERE venue_id = ? AND ended_on IS NULL
+              GROUP BY location_label) hung ON hung.location_label = d.location_label
        JOIN sightings s ON s.work_id = d.work_id AND s.venue_id = d.venue_id
        JOIN users u ON u.id = s.user_id
       WHERE d.venue_id = ? AND d.ended_on IS NULL AND d.location_label IS NOT NULL
         AND ${PUBLIC_ONLY}
-      GROUP BY d.location_label
+      GROUP BY d.location_label, hung.works_on_view
       ORDER BY visitors DESC`,
     venueId,
     venueId,

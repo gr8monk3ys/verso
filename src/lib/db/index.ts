@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { openDatabase } from "@/lib/db/driver.mjs";
+import { openDatabase, prepareDatabase } from "@/lib/db/driver.mjs";
 
 export type Row = Record<string, unknown>;
 
@@ -49,10 +49,7 @@ declare global {
 
 async function open(): Promise<Db> {
   const handle = (await openDatabase(DB_TARGET)) as Db;
-  // The schema is idempotent (IF NOT EXISTS throughout), so exec-ing it on every
-  // boot is a cheap no-op once the tables exist, and the whole bootstrap for a
-  // fresh Postgres database.
-  await handle.exec(readFileSync(resolveSchemaPath(), "utf8"));
+  await prepareDatabase(handle, DB_TARGET, readFileSync(resolveSchemaPath(), "utf8"));
   return handle;
 }
 

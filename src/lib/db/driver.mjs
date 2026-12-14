@@ -165,6 +165,22 @@ async function openNeon(target) {
 }
 
 /**
+ * Apply the schema, which is idempotent, then gather planner statistics on a
+ * local store. PGlite has no autovacuum, so nothing else ever gathers them and
+ * every join is planned as if each table held one row. Managed Postgres
+ * analyses itself.
+ *
+ * @param {{exec: (sql: string) => Promise<unknown>}} db
+ * @param {string} target what the database was opened with
+ * @param {string} schema the contents of schema.sql
+ */
+export async function prepareDatabase(db, target, schema) {
+  await db.exec(schema);
+  // shortcut: statistics are as of boot; re-run on a timer if a one-box server stays up for months while the data grows.
+  if (!isRemoteUrl(target)) await db.exec("ANALYZE");
+}
+
+/**
  * @param {string} target a Postgres connection string (remote) or a PGlite path
  *   / ":memory:" (local).
  * @returns {Promise<object>} the async database adapter
