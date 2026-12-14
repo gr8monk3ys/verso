@@ -19,6 +19,8 @@
  * behaves identically either way, including its response to an unknown address.
  */
 
+import { plainAddress } from "./address.mjs";
+
 /** @typedef {{to: string, subject: string, text: string, unsubscribe?: string}} Mail */
 
 function logTransport(mail) {
@@ -58,6 +60,13 @@ async function webhookTransport(mail, endpoint) {
  */
 export async function sendMail(mail) {
   const transport = process.env.VERSO_MAIL ?? "log";
+  // Accounts made before sign-up checked the address can hold anything in that field.
+  const to = plainAddress(mail.to);
+  if (!to) {
+    console.error("[mail] not sent: the recipient is not one plain address");
+    return false;
+  }
+  mail = { ...mail, to };
   try {
     if (transport === "none") return true;
     if (transport === "webhook") {

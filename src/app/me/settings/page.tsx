@@ -4,6 +4,7 @@ import { updateMailAction, updateProfileAction } from "@/app/me/settings/actions
 import { signOutAction } from "@/app/actions";
 import { AccountForm } from "@/components/AccountForm";
 import { changePasswordAction, deleteAccountAction, blockUserAction } from "@/app/account/actions";
+import { plainAddress } from "@/lib/address.mjs";
 import { mailPreferences } from "@/lib/domain/mail-store.mjs";
 import { blockedByUser } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
@@ -20,6 +21,7 @@ export default async function SettingsPage() {
   }[];
 
   const mail = await mailPreferences(await db(), user.id);
+  const address = plainAddress(user.email);
 
   return (
     <div className="max-w-prose pb-10">
@@ -56,15 +58,15 @@ export default async function SettingsPage() {
 
       <section className="mt-10 border-t rule pt-6 text-sm">
         <h2 className="label-caps mb-2">Email</h2>
-        {user.email ? (
+        {address ? (
           <form action={updateMailAction} className="space-y-2">
             <p className="text-[var(--color-muted)]">
-              Sent to {user.email}. Both are off until you turn them on, and every message has a
+              Sent to {address}. Both are off until you turn them on, and every message has a
               link that turns them off again.
             </p>
             {(mail.alerts || mail.digest) && !mail.confirmed && (
               <p role="status">
-                Not started yet. A message went to {user.email}: open it and press the button on
+                Not started yet. A message went to {address}: open it and press the button on
                 the page it links to. Save again to send another.
               </p>
             )}
@@ -80,7 +82,7 @@ export default async function SettingsPage() {
           </form>
         ) : (
           <p className="text-[var(--color-muted)]">
-            This account has no email address, so there is nowhere to send mail.
+            This account has no email address Verso can send to, so there is nowhere to send mail.
           </p>
         )}
       </section>

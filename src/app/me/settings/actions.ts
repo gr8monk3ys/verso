@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { plainAddress } from "@/lib/address.mjs";
 import { requireUser } from "@/lib/auth/session";
 import { baseUrl } from "@/lib/base-url";
 import { db, run } from "@/lib/db";
@@ -35,13 +36,14 @@ export async function updateMailAction(formData: FormData) {
     digest: formData.get("mail_digest") === "on",
   });
   // Counted per address, not per account: it is the address that must not be flooded with requests.
+  const address = plainAddress(user.email);
   if (
     unconfirmed &&
-    user.email &&
-    (await checkRateLimit(database, `mail-confirm:${user.email.toLowerCase()}`, { max: 3, windowMs: DAY_MS })).ok
+    address &&
+    (await checkRateLimit(database, `mail-confirm:${address}`, { max: 3, windowMs: DAY_MS })).ok
   ) {
     await sendMail({
-      to: user.email,
+      to: address,
       ...confirmEmail(user.handle, `${baseUrl()}/confirm-mail/${unconfirmed}`),
     });
   }

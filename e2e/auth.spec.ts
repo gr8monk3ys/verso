@@ -35,6 +35,12 @@ test("a handle with characters outside a-z, 0-9 and underscore is refused", asyn
   await expect(page).toHaveURL("/sign-up");
 });
 
+test("an email the browser lets through and nothing can be mailed to is refused by the server", async ({ page }) => {
+  await fillSignUp(page, { handle: `${handle}_2`, email: `${handle}@localhost`, password });
+  await expect(page.getByText("That email does not look right. Use one address, like you@example.org.")).toBeVisible();
+  await expect(page).toHaveURL("/sign-up");
+});
+
 test("a password under eight characters is stopped before the form is sent", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Handle").fill(handle);

@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { plainAddress } from "@/lib/address.mjs";
 import { all, get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
 import { signInPath } from "@/lib/auth/sign-in-path";
@@ -104,8 +105,12 @@ export async function registerUser(input: {
   if (await get("SELECT 1 FROM users WHERE handle = ?", handle)) {
     return { ok: false, error: "That handle is taken." };
   }
-  const email = input.email?.trim() || null;
-  if (email && (await get("SELECT 1 FROM users WHERE email = ?", email))) {
+  const typed = input.email?.trim() ?? "";
+  const email = typed ? plainAddress(typed) : null;
+  if (typed && !email) {
+    return { ok: false, error: "That email does not look right. Use one address, like you@example.org." };
+  }
+  if (email && (await get("SELECT 1 FROM users WHERE lower(email) = ?", email))) {
     return { ok: false, error: "That email is already registered." };
   }
   const created = await get<{ id: number }>(
