@@ -1,0 +1,112 @@
+import { expect, signIn, test } from "./helpers";
+import { diaryEntries, pickWork, VENUE } from "./offline-support";
+
+test("the manifest makes Verso installable, with working icons and the Log and To rate shortcuts", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/sign-in");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
+
+  const response = await request.get("/manifest.webmanifest");
+  expect(response.status()).toBe(200);
+  const manifest = await response.json();
+  expect(manifest).toMatchObject({
+    name: "Verso — log the art you see",
+    short_name: "Verso",
+    start_url: "/capture",
+    scope: "/",
+    display: "standalone",
+  });
+
+  const sizes = manifest.icons.map((icon: { sizes: string; purpose?: string }) => `${icon.sizes} ${icon.purpose ?? ""}`.trim());
+  expect(sizes).toEqual(expect.arrayContaining(["192x192 any", "512x512 any", "512x512 maskable"]));
+  for (const icon of manifest.icons as { src: string; type: string }[]) {
+    const image = await request.get(icon.src);
+    expect(image.status(), icon.src).toBe(200);
+    expect(image.headers()["content-type"], icon.src).toContain(icon.type);
+  }
+
+  const shortcuts = Object.fromEntries(
+    (manifest.shortcuts as { name: string; short_name: string; url: string }[]).map((shortcut) => [
+      shortcut.name,
+      shortcut.url,
+    ]),
+  );
+  expect(shortcuts).toMatchObject({ "Log a work": "/capture", "To rate": "/me/queue" });
+});
+
+test("the service worker registers, takes control of the page and caches the offline page", async ({
+  page,
+}) => {
+  await signIn(page, "fen15");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toMatch(/\/sw\.js$/);
+  expect(await page.evaluate(async () => (await caches.match("/offline"))?.status)).toBe(200);
+});
+
+test("syncing the same client UUID twice creates one sighting", async ({ page }) => {
+  await signIn(page, "fen15");
+  const work = await pickWork(page.request);
+  const sighting = {
+    clientUuid: crypto.randomUUID(),
+    workId: work.id,
+    venueId: VENUE.id,
+    seenOn: new Date().toISOString().slice(0, 10),
+    datePrecision: "day",
+    rating: null,
+    review: null,
+    tags: [],
+    source: "capture",
+    encounter: "original",
+  };
+
+  const first = await page.request.post("/api/sightings", { data: sighting });
+  const replay = await page.request.post("/api/sightings", { data: sighting });
+
+  expect(first.status()).toBe(200);
+  expect(replay.status()).toBe(200);
+  const [created] = (await first.json()).created;
+  expect((await replay.json()).created).toEqual([created]);
+  await expect(await diaryEntries(page, "fen15", work.title)).toHaveCount(1);
+});
+
+test("a replay with a rating adds it, and a later replay without one never erases it", async ({
+  page,
+}) => {
+  await signIn(page, "fen15");
+  const work = await pickWork(page.request);
+  const unrated = {
+    clientUuid: crypto.randomUUID(),
+    workId: work.id,
+    venueId: VENUE.id,
+    seenOn: new Date().toISOString().slice(0, 10),
+    datePrecision: "day",
+    rating: null,
+    review: null,
+    tags: [],
+    source: "capture",
+    encounter: "original",
+  };
+
+  await page.request.post("/api/sightings", { data: unrated });
+  await page.request.post("/api/sightings", { data: { ...unrated, rating: 9 } });
+  let entries = await diaryEntries(page, "fen15", work.title);
+  await expect(entries).toHaveCount(1);
+  await expect(entries.getByLabel("4.5 out of 5")).toBeVisible();
+
+  await page.request.post("/api/sightings", { data: unrated });
+  entries = await diaryEntries(page, "fen15", work.title);
+  await expect(entries).toHaveCount(1);
+  await expect(entries.getByLabel("4.5 out of 5")).toBeVisible();
+});
+
+test("the sync endpoint refuses a request with no session", async ({ request }) => {
+  const response = await request.post("/api/sightings", {
+    data: { clientUuid: crypto.randomUUID(), workId: 1 },
+  });
+  expect(response.status()).toBe(401);
+});
