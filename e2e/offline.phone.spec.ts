@@ -6,6 +6,8 @@ import {
   pickWork,
   pickWorks,
   queuedOnDevice,
+  slowStorage,
+  thisVisit,
 } from "./offline-support";
 
 test("with no signal a work found in the cached venue list is logged to the device and the app says so", async ({
@@ -64,6 +66,46 @@ test("reloading the page with no signal keeps what was queued", async ({ page, c
   await context.setOffline(false);
   await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
   await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(before + 1);
+});
+
+test("a sighting the screen says is saved is already on the device, however slow the device", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await slowStorage(page, 1500);
+  await logFromSearch(page, work.title);
+  await page.reload();
+
+  expect(await queuedOnDevice(page)).toEqual([work.title]);
+});
+
+test("when the device cannot save a sighting the screen says so and does not list it as logged", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+  });
+  await page.getByPlaceholder("Search this venue").fill(work.title);
+  const row = page.getByRole("listitem").filter({ has: page.getByText(work.title, { exact: true }) });
+  await row.getByRole("button", { name: "Log" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "could not be saved on this device" })).toBeVisible();
+  await expect(thisVisit(page)).toHaveCount(0);
+  await page.reload();
+  expect(await queuedOnDevice(page)).toEqual([]);
 });
 
 test("opening a page that was never visited with no signal shows the offline page, which leads back to logging", async ({
