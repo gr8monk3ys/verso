@@ -262,7 +262,7 @@ export async function popularReviews(workId: number, limit = 10): Promise<Sighti
   return all<SightingCard>(
     `${CARD_SELECT}
       WHERE s.work_id = ? AND s.review IS NOT NULL AND trim(s.review) <> ''
-        AND s.review_public = 1 AND s.is_private = 0
+        AND s.review_public = 1 AND s.is_private = 0 AND u.is_private = 0
       ORDER BY like_count DESC, s.created_at DESC LIMIT ?`,
     workId,
     limit,
@@ -272,7 +272,7 @@ export async function popularReviews(workId: number, limit = 10): Promise<Sighti
 export async function recentSightingsForWork(workId: number, limit = 12): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
-      WHERE s.work_id = ? AND s.is_private = 0
+      WHERE s.work_id = ? AND s.is_private = 0 AND u.is_private = 0
       ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')) DESC, s.id DESC LIMIT ?`,
     workId,
     limit,
@@ -282,7 +282,7 @@ export async function recentSightingsForWork(workId: number, limit = 12): Promis
 export async function sightingsForExhibition(exhibitionId: number, limit = 30): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
-      WHERE s.exhibition_id = ? AND s.is_private = 0
+      WHERE s.exhibition_id = ? AND s.is_private = 0 AND u.is_private = 0
       ORDER BY s.created_at DESC LIMIT ?`,
     exhibitionId,
     limit,
