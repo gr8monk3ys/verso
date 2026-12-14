@@ -35,7 +35,6 @@ export function Plate({
       // Catalogue images are remote and licensed per-source; next/image would
       // proxy them through our origin, which is a rights question, not a perf
       // one. Plain <img> keeps the request going to the museum that licensed it.
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={imageUrl}
         alt={label}

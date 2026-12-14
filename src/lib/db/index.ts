@@ -44,7 +44,6 @@ type Db = {
 };
 
 declare global {
-  // eslint-disable-next-line no-var
   var __versoDb: Promise<Db> | undefined;
 }
 

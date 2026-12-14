@@ -137,7 +137,6 @@ export default async function SightingPage({
         <figure className="mt-6">
           {/* The user's own photograph of the work — not the museum's
               reproduction, and never presented as one. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo} alt="" className="w-full border rule" />
           <figcaption className="mt-1 text-xs text-[var(--color-muted)]">
             Photograph by @{sighting.handle}

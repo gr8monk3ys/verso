@@ -190,7 +190,6 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   useEffect(() => {
     if (venueId) void identify();
     // Re-shortlist when the venue changes, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venueId]);
 
   // Search: server when possible, cached catalogue when not.
@@ -200,7 +199,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       setResults([]);
       return;
     }
-    const timer = setTimeout(async () => {
+    async function search() {
       const local = searchOffline(offlineWorks, trimmed, 8).map((work) => ({
         workId: work.id,
         slug: work.slug,
@@ -245,7 +244,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       } catch {
         // keep local results
       }
-    }, 180);
+    }
+    const timer = setTimeout(() => void search(), 180);
     return () => clearTimeout(timer);
   }, [query, offlineWorks, venue]);
 

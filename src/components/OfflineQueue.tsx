@@ -36,7 +36,7 @@ export function OfflineQueue() {
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
     void sync();
-    const timer = setInterval(sync, 30_000);
+    const timer = setInterval(() => void sync(), 30_000);
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {

@@ -247,7 +247,8 @@ measurement rather than a claim.
 |---|---|
 | `npm run dev` / `build` / `start` | the app |
 | `npm test` | 116 tests, no network, no fixtures on disk |
-| `npm run check` | typecheck + tests + build |
+| `npm run lint` | fails on a promise nobody awaits |
+| `npm run check` | typecheck + lint + tests + build |
 | `npm run verify` | `check` plus a seeded database and the metric gates |
 | `npm run db:reset` / `db:seed` / `db:demo` | database lifecycle |
 | `npm run ingest:met` / `ingest:aic` / `reconcile` | catalogue pipeline |

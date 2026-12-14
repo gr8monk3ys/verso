@@ -139,7 +139,6 @@ export function EditSightingForm({
           <span className="label-caps">Your photo</span>
           {sighting.photoUrl && (
             <div className="mt-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={sighting.photoUrl} alt="" className="max-h-48 border rule" />
               <label className="mt-1 flex items-center gap-2 text-sm">
                 <input type="checkbox" name="remove_photo" /> Remove this photo
