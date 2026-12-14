@@ -9,7 +9,7 @@ export async function updateProfileAction(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/sign-in");
 
-  run(
+  await run(
     `UPDATE users SET display_name = ?, bio = ?, home_city = ?, is_private = ?
       WHERE id = ?`,
     String(formData.get("display_name") ?? "").trim().slice(0, 80) || user.handle,
