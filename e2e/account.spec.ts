@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
+import { expect, signIn, signOut, test } from "./helpers";
 
 // This file spends 1 of the server's 10 sign-ups per 15 minutes (auth.spec.ts spends 3).
 const run = Date.now().toString(36);
@@ -120,7 +120,7 @@ test("a new account can change its password", async ({ page }) => {
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.getByText("Password changed.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await page.goto("/sign-in");
   await page.getByLabel("Handle or email").fill(handle);
   await page.getByLabel("Password").fill(password);

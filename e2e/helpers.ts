@@ -28,6 +28,14 @@ export async function signIn(page: Page, handle: string, password = DEMO_PASSWOR
   await expect(page.getByRole("link", { name: "Alerts" })).toBeVisible();
 }
 
+export async function signOut(page: Page) {
+  await page.goto("/me/settings");
+  const done = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await done;
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+}
+
 /**
  * `test` with one addition: any page error, console error or CSP violation
  * fails the test, so a broken nonce or a hydration error cannot pass quietly.

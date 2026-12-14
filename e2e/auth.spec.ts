@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { type Page } from "@playwright/test";
-import { DEMO_PASSWORD, expect, signIn, test } from "./helpers";
+import { DEMO_PASSWORD, expect, signIn, signOut, test } from "./helpers";
 
 // Sign-up is limited to 10 per 15 minutes for the whole server and every
 // submission counts, so this file spends 3 (taken, malformed, real) and
@@ -46,14 +46,6 @@ async function fillSignUp(page: Page, fields: { handle: string; email?: string; 
   await page.getByLabel("Email (optional)").fill(fields.email ?? "");
   await page.getByLabel("Password").fill(fields.password);
   await page.getByRole("button", { name: "Create account" }).click();
-}
-
-async function signOut(page: Page) {
-  await page.goto("/me/settings");
-  const done = page.waitForResponse((response) => response.request().method() === "POST");
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await done;
-  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 }
 
 test("a handle that is already taken is refused at sign-up", async ({ page }) => {
