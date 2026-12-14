@@ -18,7 +18,6 @@ export type Log = {
 /** Logs a work from its page the way a visitor does, and returns the sighting's path. */
 export async function logSighting(page: Page, slug: string, log: Log): Promise<string> {
   await page.goto(`/work/${slug}`);
-  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Log this work" }).click();
   if (log.rating) await page.getByRole("button", { name: log.rating, exact: true }).click();
   if (log.precision) await page.getByLabel("How sure of the date").selectOption({ label: log.precision });

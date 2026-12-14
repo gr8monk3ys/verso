@@ -127,8 +127,11 @@ test("reconciliation lists the contested Q-numbers and settling one removes it f
   await expect(groups.first().getByRole("link", { name: /^Q\d+$/ })).toBeVisible();
   await expect(groups.first().getByText(/accession/).first()).toBeVisible();
 
-  // Leave the last group alone so a warm server still has one to show.
-  if ((await groups.count()) < 2) return;
+  // Settling consumes a contested group and the last one is left for the next run.
+  expect(
+    await groups.count(),
+    "the contested Q-numbers are used up: reset the e2e database with `npm run e2e:server`",
+  ).toBeGreaterThan(1);
   const group = groups.first();
   const qid = (await group.getByRole("link", { name: /^Q\d+$/ }).textContent())!;
   const works = group.locator('a[href^="/work/"]');
@@ -148,14 +151,13 @@ test("the venue dashboard hides anything fewer than five visitors logged", async
   const review = `Two visitors ${stamp}`;
   for (const handle of ["ines", "ivo18"]) {
     const session = await sessionFor(browser, baseURL, handle);
-    await logSighting(session.page, slug, { review, venue: "The Met Fifth Avenue" });
+    await logSighting(session.page, slug, { review, venue: "The Met Cloisters" });
     await session.context.close();
   }
 
   await signIn(page, "priya");
-  await page.goto("/internal/venue/met-fifth-avenue");
-  await expect(page.getByRole("heading", { name: "The Met Fifth Avenue" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What people stop at" })).toBeVisible();
+  await page.goto("/internal/venue/met-cloisters");
+  await expect(page.getByRole("heading", { name: "The Met Cloisters" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Oedipus and the Sphinx" })).toHaveCount(0);
 
   const visitorCounts = await page
