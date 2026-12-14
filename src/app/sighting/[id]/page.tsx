@@ -82,7 +82,7 @@ export default async function SightingPage({
   if (access.isPrivate && !isOwner) notFound();
   if (viewer && !isOwner && (await isBlockedEitherWay(await db(), viewer.id, sighting.user_id))) notFound();
 
-  const comments = await commentsFor(sighting.id);
+  const comments = await commentsFor(sighting.id, viewer?.id ?? null);
   const liked = viewer ? (await likedByUser(viewer.id, [sighting.id])).has(sighting.id) : false;
   const tags = sighting.tags ? sighting.tags.split(",").filter(Boolean) : [];
   const photo = photoUrl(sighting.photo_path);
