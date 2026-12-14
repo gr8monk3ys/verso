@@ -29,7 +29,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * which is the only external image origin the catalogue can produce — the Met rows
  * are text-only by §10.5, so nothing else is needed.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const nonce = crypto.randomUUID().replace(/-/g, "");
   const dev = process.env.NODE_ENV !== "production";
 
