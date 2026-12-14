@@ -108,39 +108,44 @@ test("one tap logs a work and the capture screen stays ready for the next", asyn
   await expect(page.getByRole("link", { name: firstTitle }).first()).toBeVisible();
 });
 
-test("the search says nothing matches only once a search has come back empty", async ({ page }) => {
-  await openCapture(page);
-  // Record the message if it ever shows, however briefly.
-  await page.evaluate(() => {
-    const flags = window as unknown as { saidNothing: boolean };
-    flags.saidNothing = false;
-    new MutationObserver(() => {
-      if (document.body.innerText.includes("Nothing matching here")) flags.saidNothing = true;
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+test.describe("with no service worker between the page and the server", () => {
+  // The test holds a search request back, and Playwright cannot hold one the service worker has taken over.
+  test.use({ serviceWorkers: "block" });
+
+  test("the search says nothing matches only once a search has come back empty", async ({ page }) => {
+    await openCapture(page);
+    // Record the message if it ever shows, however briefly.
+    await page.evaluate(() => {
+      const flags = window as unknown as { saidNothing: boolean };
+      flags.saidNothing = false;
+      new MutationObserver(() => {
+        if (document.body.innerText.includes("Nothing matching here")) flags.saidNothing = true;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    const saidNothing = () =>
+      page.evaluate(() => (window as unknown as { saidNothing: boolean }).saidNothing);
+    const box = page.getByPlaceholder("Search this venue — title or artist");
+
+    await box.fill("sunflowers");
+    await expect(page.getByRole("listitem").filter({ hasText: "Vincent van Gogh" }).first()).toBeVisible();
+    expect(await saidNothing()).toBe(false);
+
+    // A search the server is slow to answer: no verdict until it does.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/api\/catalogue\?q=/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked = page.waitForRequest(/\/api\/catalogue\?q=/);
+    await box.fill("zzqq no such work");
+    await asked;
+    await expect(page.getByRole("listitem").filter({ hasText: "Vincent van Gogh" })).toHaveCount(0);
+    expect(await saidNothing()).toBe(false);
+
+    answer();
+    await expect(page.getByText("Nothing matching here")).toBeVisible();
   });
-  const saidNothing = () =>
-    page.evaluate(() => (window as unknown as { saidNothing: boolean }).saidNothing);
-  const box = page.getByPlaceholder("Search this venue — title or artist");
-
-  await box.fill("sunflowers");
-  await expect(page.getByRole("listitem").filter({ hasText: "Vincent van Gogh" }).first()).toBeVisible();
-  expect(await saidNothing()).toBe(false);
-
-  // A search the server is slow to answer: no verdict until it does.
-  let answer = () => {};
-  const held = new Promise<void>((resolve) => (answer = resolve));
-  await page.route(/\/api\/catalogue\?q=/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  const asked = page.waitForRequest(/\/api\/catalogue\?q=/);
-  await box.fill("zzqq no such work");
-  await asked;
-  await expect(page.getByRole("listitem").filter({ hasText: "Vincent van Gogh" })).toHaveCount(0);
-  expect(await saidNothing()).toBe(false);
-
-  answer();
-  await expect(page.getByText("Nothing matching here")).toBeVisible();
 });
 
 test("searching instead finds a work in the venue and logs it without leaving capture", async ({

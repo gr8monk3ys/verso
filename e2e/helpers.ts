@@ -103,12 +103,24 @@ function isRejectedSync(message: ConsoleMessage) {
 }
 
 /**
- * `test` with one addition: any page error, console error or CSP violation
+ * `test` with two additions. Any page error, console error or CSP violation
  * fails the test, so a broken nonce or a hydration error cannot pass quietly.
+ * And `page.route` is refused while the service worker is allowed: the worker
+ * answers the page's requests itself once it is in control, so such a route
+ * works only on a run fast enough to get in first.
  */
 export const test = base.extend<{ failOnConsoleErrors: void }>({
   failOnConsoleErrors: [
-    async ({ page, context }, use) => {
+    async ({ page, context, serviceWorkers }, use) => {
+      const route = page.route.bind(page);
+      page.route = (...args) => {
+        if (serviceWorkers !== "block") {
+          throw new Error(
+            'page.route cannot hold or change a request the service worker has taken over. Put the test in a describe with test.use({ serviceWorkers: "block" }).',
+          );
+        }
+        return route(...args);
+      };
       const errors: string[] = [];
       let wentOffline = false;
       const setOffline = context.setOffline.bind(context);
