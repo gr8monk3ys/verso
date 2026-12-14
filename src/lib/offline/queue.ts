@@ -78,9 +78,16 @@ function tx<T>(
       new Promise<T>((resolve, reject) => {
         const transaction = db.transaction(store, mode);
         const request = fn(transaction.objectStore(store));
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-        transaction.oncomplete = () => db.close();
+        // Settled when the transaction has committed, not when the request
+        // succeeded: only a committed write survives the page closing.
+        transaction.oncomplete = () => {
+          db.close();
+          resolve(request.result);
+        };
+        transaction.onabort = () => {
+          db.close();
+          reject(transaction.error ?? request.error);
+        };
       }),
   );
 }
