@@ -186,17 +186,17 @@ export function checkAll(env, fsProbe, state = {}) {
   );
 
   // ----------------------------------------------------------------- csp ---
-  // Checked by looking for the middleware that mints the nonce rather than
+  // Checked by looking for the proxy that mints the nonce rather than
   // asserted, so deleting it shows up here instead of silently dropping the
   // policy on every response.
-  const hasMiddleware = fsProbe.exists("src/middleware.ts");
+  const hasProxy = fsProbe.exists("src/proxy.ts");
   add(
     "content-security-policy",
-    hasMiddleware ? "pass" : "fail",
-    hasMiddleware
+    hasProxy ? "pass" : "fail",
+    hasProxy
       ? "per-request nonce, script-src 'strict-dynamic'"
-      : "src/middleware.ts is missing, so no CSP is being sent",
-    "restore src/middleware.ts",
+      : "src/proxy.ts is missing, so no CSP is being sent",
+    "restore src/proxy.ts",
   );
 
   return checks;

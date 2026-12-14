@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
  * Security headers.
  *
  * The Content-Security-Policy is *not* here: it carries a per-request nonce, so it
- * is built in src/middleware.ts where a request exists. These are the headers whose
+ * is built in src/proxy.ts where a request exists. These are the headers whose
  * value never varies. X-Frame-Options stays as the fallback for browsers that
  * predate CSP's frame-ancestors, which supersedes it where both are understood.
  *
@@ -40,7 +40,10 @@ const nextConfig: NextConfig = {
     "/**": ["./src/lib/db/schema.sql"],
   },
   poweredByHeader: false,
+  // CLAUDE.md is this repo's agent file; without these two `next dev` writes an AGENTS.md.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     // Sightings can carry a user photo; keep the server action limit generous.
     serverActions: { bodySizeLimit: "8mb" },
   },
