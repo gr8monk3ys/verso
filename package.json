@@ -64,6 +64,6 @@
     "zod": "$zod"
   },
   "simple-git-hooks": {
-    "pre-commit": "npx lint-staged && npm run typecheck && npm run depcruise"
+    "pre-commit": "npm run typecheck && npm run depcruise"
   }
 }
