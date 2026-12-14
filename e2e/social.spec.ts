@@ -190,9 +190,12 @@ test.describe("blocking", () => {
     gretaPath = await logSighting(greta, "greta16", CENTRAL_PARK, { review: `Kept thinking about this ${RUN}.` });
 
     await expectNotFound(elena, gretaPath);
+    await expect(elena).toHaveTitle(/Not found/);
 
-    await elena.goto(`/work/${CENTRAL_PARK.slug}`);
-    await expect(elena.getByText(`Kept thinking about this ${RUN}.`)).toHaveCount(0);
+    for (const path of [`/work/${CENTRAL_PARK.slug}`, "/u/greta16", "/u/greta16/diary"]) {
+      await elena.goto(path);
+      await expect(elena.getByText(`Kept thinking about this ${RUN}.`)).toHaveCount(0);
+    }
 
     await elena.goto("/u/greta16");
     const refused = elena.waitForResponse((response) => response.request().method() === "POST");

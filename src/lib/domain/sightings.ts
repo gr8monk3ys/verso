@@ -176,14 +176,23 @@ export async function photoViewer(
   };
 }
 
-/** One sighting as this viewer may see it: whole for its owner, the public part for anyone else. */
+/**
+ * One sighting as this viewer may see it: whole for its owner, the public part
+ * for anyone else, nothing across a block. The page, its metadata and its share
+ * image all ask here, so none of them can answer differently.
+ */
 export async function sightingById(
   id: number,
   viewerId: number | null,
 ): Promise<SightingCard | undefined> {
   return (
     (await get<SightingCard>(`${cardsFrom("sightings")} WHERE s.id = ? AND s.user_id = ?`, id, viewerId)) ??
-    get<SightingCard>(`${cardsFrom(store.PUBLIC_SIGHTINGS)} WHERE s.id = ?`, id)
+    get<SightingCard>(
+      `${cardsFrom(store.PUBLIC_SIGHTINGS)} WHERE s.id = ? AND ${NOT_BLOCKED}`,
+      id,
+      viewerId,
+      viewerId,
+    )
   );
 }
 
@@ -192,12 +201,17 @@ export async function sightingsForUser(
   options: { limit?: number; offset?: number; workId?: number; viewerId?: number | null } = {},
 ): Promise<SightingCard[]> {
   const { limit = 40, offset = 0, workId, viewerId = null } = options;
+  const own = viewerId === userId;
   return all<SightingCard>(
-    `${cardsFrom(viewerId === userId ? "sightings" : store.PUBLIC_SIGHTINGS)}
-      WHERE s.user_id = ? ${workId ? "AND s.work_id = ?" : ""}
+    `${cardsFrom(own ? "sightings" : store.PUBLIC_SIGHTINGS)}
+      WHERE s.user_id = ? ${workId ? "AND s.work_id = ?" : ""} ${own ? "" : `AND ${NOT_BLOCKED}`}
       ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')) DESC, s.id DESC
       LIMIT ? OFFSET ?`,
-    ...(workId ? [userId, workId, limit, offset] : [userId, limit, offset]),
+    userId,
+    ...(workId ? [workId] : []),
+    ...(own ? [] : [viewerId, viewerId]),
+    limit,
+    offset,
   );
 }
 
@@ -207,7 +221,7 @@ export async function worksSeenByUser(
   options: { limit?: number; offset?: number; viewerId?: number | null } = {},
 ) {
   const { limit = 60, offset = 0, viewerId = null } = options;
-  const source = viewerId === userId ? "sightings" : store.PUBLIC_SIGHTINGS;
+  const own = viewerId === userId;
   return all<{
     work_id: number;
     slug: string;
@@ -222,12 +236,13 @@ export async function worksSeenByUser(
             COUNT(*) AS times_seen,
             MAX(COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))) AS last_seen,
             MAX(s.rating) AS best_rating
-       FROM ${source} s JOIN works w ON w.id = s.work_id
-      WHERE s.user_id = ?
+       FROM ${own ? "sightings" : store.PUBLIC_SIGHTINGS} s JOIN works w ON w.id = s.work_id
+      WHERE s.user_id = ? ${own ? "" : `AND ${NOT_BLOCKED}`}
       GROUP BY w.id
       ORDER BY last_seen DESC, MAX(s.id) DESC
       LIMIT ? OFFSET ?`,
     userId,
+    ...(own ? [] : [viewerId, viewerId]),
     limit,
     offset,
   );

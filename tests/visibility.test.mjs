@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { changePassword, createResetToken, verifyResetToken } from "../src/lib/auth/reset.mjs";
-import { hideSighting } from "../src/lib/domain/moderation.mjs";
+import { hideSighting, report, resolveReport } from "../src/lib/domain/moderation.mjs";
 import { PUBLIC_SIGHTINGS, canSeeSighting, createSighting } from "../src/lib/domain/sighting-store.mjs";
 import { addComment, toggleLike } from "../src/lib/domain/social-store.mjs";
 import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
@@ -49,6 +49,32 @@ test("a hidden review keeps its sighting and rating public and loses its text", 
   const row = await publicRow();
   assert.equal(row.rating, 8);
   assert.equal(row.review, null);
+});
+
+/** A stranger reports the review and staff decide; returns nothing. */
+async function reportAndResolve({ db, stranger, id }, status) {
+  const staff = await addUser(db, "staff");
+  await report(db, { reporterId: stranger, subjectType: "sighting", subjectId: id, reason: "spam" });
+  const filed = await db.prepare("SELECT id FROM reports WHERE subject_id = ?").get(id);
+  if (status === "actioned") await hideSighting(db, id);
+  await resolveReport(db, filed.id, staff, status);
+}
+
+test("a review staff hid stays hidden when its owner switches it back on", async () => {
+  const world = await reviewed();
+  await reportAndResolve(world, "actioned");
+  await world.db
+    .prepare("UPDATE sightings SET review_public = 1 WHERE id = ? AND user_id = ?")
+    .run(world.id, world.owner);
+  const row = await world.publicRow();
+  assert.equal(row.rating, 8);
+  assert.equal(row.review, null);
+});
+
+test("a report staff dismissed hides nothing", async () => {
+  const world = await reviewed();
+  await reportAndResolve(world, "dismissed");
+  assert.equal((await world.publicRow()).review, "The text nobody else should read.");
 });
 
 test("a private note is never public", async () => {

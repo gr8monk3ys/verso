@@ -134,15 +134,21 @@ export async function createSighting(db, input) {
 
 /**
  * What anyone other than the owner may see of a sighting: nothing when it or
- * its owner's diary is private, no review text when the review is hidden (by
- * the owner, or by staff), and never the private note. Read other people's
+ * its owner's diary is private, no review text when the owner keeps the review
+ * to themselves or staff upheld a report on it, and never the private note.
+ * The staff decision is read from the report and not from review_public,
+ * because review_public is the owner's own switch and they can turn it back on. Read other people's
  * sightings with `FROM ${PUBLIC_SIGHTINGS} s` and not from the table, so none
  * of those rules can be forgotten one query at a time.
  */
 export const PUBLIC_SIGHTINGS = `(
   SELECT ps.id, ps.client_uuid, ps.user_id, ps.work_id, ps.venue_id, ps.exhibition_id,
          ps.seen_on, ps.date_precision, ps.rating,
-         CASE WHEN ps.review_public = 1 THEN ps.review END AS review,
+         CASE WHEN ps.review_public = 1 AND NOT EXISTS (
+                SELECT 1 FROM reports pr
+                 WHERE pr.subject_type = 'sighting' AND pr.subject_id = ps.id
+                   AND pr.status = 'actioned')
+              THEN ps.review END AS review,
          ps.review_public, NULL::text AS private_note, ps.photo_path, ps.source,
          ps.encounter, ps.is_private, ps.created_at, ps.updated_at
     FROM sightings ps JOIN users pu ON pu.id = ps.user_id

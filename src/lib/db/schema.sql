@@ -401,6 +401,8 @@ CREATE TABLE IF NOT EXISTS reports (
   UNIQUE (reporter_id, subject_type, subject_id)
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at DESC);
+-- "Was a report on this one upheld" is asked for every review shown to a stranger.
+CREATE INDEX IF NOT EXISTS idx_reports_subject ON reports(subject_type, subject_id);
 
 -- "It's on the wall in front of me and it isn't in your catalogue." Without
 -- this the capture screen has a dead end, which is the one place the product

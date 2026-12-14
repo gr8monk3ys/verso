@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
 import { sightingById } from "@/lib/domain/sightings";
 import { commentsFor, likedByUser } from "@/lib/domain/social";
-import { isBlockedEitherWay, REPORT_REASONS } from "@/lib/domain/moderation.mjs";
-import { db } from "@/lib/db";
+import { REPORT_REASONS } from "@/lib/domain/moderation.mjs";
 import { Plate } from "@/components/Plate";
 import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
@@ -67,13 +66,12 @@ export default async function SightingPage({
   const viewer = await currentUser();
   // Private sightings belong to one person, and a sighting on a private
   // account is private however it is flagged — the same rule the photograph
-  // route enforces. Anyone but the owner gets nothing back for one.
+  // route enforces. Anyone but the owner gets nothing back for one, and
+  // neither side of a block gets anything back at all.
   const sighting = await sightingById(Number(id), viewer?.id ?? null);
   if (!sighting) notFound();
 
   const isOwner = viewer?.id === sighting.user_id;
-  // Blocked users see nothing.
-  if (viewer && !isOwner && (await isBlockedEitherWay(await db(), viewer.id, sighting.user_id))) notFound();
 
   const comments = await commentsFor(sighting.id, viewer?.id ?? null);
   const liked = viewer ? (await likedByUser(viewer.id, [sighting.id])).has(sighting.id) : false;
