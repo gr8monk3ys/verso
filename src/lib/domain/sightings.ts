@@ -111,6 +111,11 @@ export async function updateSighting(
   return (await store.updateSighting(await db(), id, userId, patch)) as Sighting | undefined;
 }
 
+/** Put a sighting on another work; undefined when it is not theirs or there is no such work. */
+export async function changeSightingWork(id: number, userId: number, workId: number) {
+  return (await store.changeSightingWork(await db(), id, userId, workId)) as Sighting | undefined;
+}
+
 export type SightingPatch = Partial<
   Pick<
     SightingInput,

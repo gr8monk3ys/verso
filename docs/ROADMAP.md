@@ -103,8 +103,6 @@ went anywhere.
 
 ## Smaller, and genuinely missing
 
-- **Editing a sighting's work.** You can fix every field except *which work it
-  was* — a mis-tapped suggestion currently needs delete and re-log.
 - **Followed-only feed filters** (reviews only, venue only).
 - **Import** from a spreadsheet or another app. Export exists; the door only
   opens one way.

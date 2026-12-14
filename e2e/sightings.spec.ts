@@ -231,6 +231,34 @@ test("editing a sighting changes every field the form offers", async ({ page }) 
   await expect(entry(page, edited)).toBeHidden();
 });
 
+test("changing the work moves a sighting: its page, the diary and both work pages follow", async ({ page }) => {
+  const review = marker("Logged on the wrong work");
+  const right = "Fragmentary marble grave stele";
+  await signIn(page, "caro12");
+  await logWork(page, DATES_WORK, { review, rating: "4 stars", tags: `moved-${run}` });
+  await openPermalink(page, review);
+  const path = new URL(page.url()).pathname;
+
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "Not the work you saw? Change it" }).click();
+  await page.getByLabel("Find the work").fill(right.toLowerCase());
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: `It was ${right}`, exact: true }).click();
+
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole("link", { name: right, exact: true })).toBeVisible();
+  await expect(page.getByText(review)).toBeVisible();
+  await expect(page.getByLabel("4 out of 5")).toBeVisible();
+  await expect(page.getByRole("link", { name: `moved-${run}` })).toBeVisible();
+
+  await page.goto(DIARY_WORK);
+  await expect(entry(page, review)).toBeVisible();
+  await page.goto(DATES_WORK);
+  await expect(entry(page, review)).toBeHidden();
+  await page.goto("/u/caro12/diary");
+  await expect(entry(page, review)).toContainText(right);
+});
+
 test("making a sighting private in an edit hides it from everyone else", async ({
   page,
   request,

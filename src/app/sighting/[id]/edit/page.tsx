@@ -37,6 +37,11 @@ export default async function EditSightingPage({
       <p className="text-sm text-[var(--color-muted)]">
         {displayArtist(sighting.work_artist)}
       </p>
+      <p className="mt-2 text-sm">
+        <Link href={`/sighting/${sighting.id}/edit/work`} className="underline">
+          Not the work you saw? Change it
+        </Link>
+      </p>
 
       {typeof error === "string" && (
         <p className="mt-4 border border-[var(--color-accent)] px-3 py-2 text-sm">{error}</p>

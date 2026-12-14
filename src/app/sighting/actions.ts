@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, get, run } from "@/lib/db";
 import { currentUser } from "@/lib/auth/session";
-import { deleteSighting, updateSighting } from "@/lib/domain/sightings";
+import { changeSightingWork, deleteSighting, updateSighting } from "@/lib/domain/sightings";
 import { deleteMedia, saveSightingPhoto } from "@/lib/media";
 import { report } from "@/lib/domain/moderation.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
@@ -99,6 +99,20 @@ export async function editSightingAction(formData: FormData) {
     id,
     user.id,
   );
+
+  revalidatePath(`/sighting/${id}`);
+  revalidatePath(`/u/${user.handle}/diary`);
+  redirect(`/sighting/${id}`);
+}
+
+/** The work itself was the mistake: put the sighting on the one that was meant. */
+export async function changeSightingWorkAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/sign-in");
+
+  const id = Number(formData.get("sighting_id"));
+  const changed = await changeSightingWork(id, user.id, Number(formData.get("work_id")));
+  if (!changed) redirect("/");
 
   revalidatePath(`/sighting/${id}`);
   revalidatePath(`/u/${user.handle}/diary`);

@@ -11,6 +11,7 @@
  */
 
 import { assertDisplay } from "./display.mjs";
+import { pruneUnseenFavourites } from "./favourites-store.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
@@ -119,26 +120,73 @@ export async function createSighting(db, input) {
   const id = created.id;
   await setTags(db, id, input.tags ?? []);
 
-  // A sighting of the original is evidence about where the work is. A sighting
-  // of a reproduction is evidence about nothing (R2).
-  if (encounter === "original" && input.venueId && seenOn) {
-    const hadOpenDisplay = Boolean(
-      await db
-        .prepare("SELECT 1 FROM displays WHERE work_id = ? AND venue_id = ? AND ended_on IS NULL")
-        .get(workId, input.venueId),
-    );
-    await assertDisplay(db, {
-      workId,
-      venueId: input.venueId,
-      seenOn,
-      exhibitionId: input.exhibitionId ?? null,
-    });
-    if (!hadOpenDisplay) {
-      await notifyWatchers(db, workId, input.venueId, input.userId);
-    }
-  }
+  const sighting = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  await recordWhereSeen(db, sighting);
+  return sighting;
+}
 
-  return db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+/**
+ * A sighting of the original is evidence about where the work is, and watchers
+ * hear when it puts the work on display. A sighting of a reproduction is
+ * evidence about nothing (R2).
+ */
+async function recordWhereSeen(db, sighting) {
+  if (sighting.encounter !== "original" || !sighting.venue_id || !sighting.seen_on) return;
+  const hadOpenDisplay = Boolean(
+    await db
+      .prepare("SELECT 1 FROM displays WHERE work_id = ? AND venue_id = ? AND ended_on IS NULL")
+      .get(sighting.work_id, sighting.venue_id),
+  );
+  await assertDisplay(db, {
+    workId: sighting.work_id,
+    venueId: sighting.venue_id,
+    seenOn: sighting.seen_on,
+    exhibitionId: sighting.exhibition_id,
+  });
+  if (!hadOpenDisplay) {
+    await notifyWatchers(db, sighting.work_id, sighting.venue_id, sighting.user_id);
+  }
+}
+
+/**
+ * Put a sighting on another work: capture is one tap, so the work itself can
+ * be the mistake. Everything written on the sighting stays. It becomes
+ * evidence of where the new work hangs, exactly as if it had been logged
+ * there; the exhibition is kept only if the new work is in it; and a favourite
+ * of the old work goes if this was the owner's last sighting of it.
+ * shortcut: the old work's display keeps the count this sighting gave it, as it does when a sighting is deleted; rebuildDisplaysFromSightings recounts.
+ *
+ * @param {any} db
+ * @param {number} id the sighting
+ * @param {number} userId its owner
+ * @param {number} toWorkId
+ * @returns {Promise<any | undefined>} the sighting, or undefined when it is not
+ *   theirs or there is no such work
+ */
+export async function changeSightingWork(db, id, userId, toWorkId) {
+  return db.transaction(async (tx) => {
+    const sighting = await tx
+      .prepare("SELECT * FROM sightings WHERE id = ? AND user_id = ?")
+      .get(id, userId);
+    const work = await tx.prepare(`SELECT id FROM works WHERE id = ${CURRENT_WORK_ID}`).get(toWorkId);
+    if (!sighting || !work) return undefined;
+    if (work.id === sighting.work_id) return sighting;
+
+    await tx
+      .prepare(
+        `UPDATE sightings
+            SET work_id = ?,
+                exhibition_id = (SELECT i.exhibition_id FROM inclusions i
+                                  WHERE i.exhibition_id = sightings.exhibition_id AND i.work_id = ?),
+                updated_at = ${NOW}
+          WHERE id = ?`,
+      )
+      .run(work.id, work.id, id);
+    const moved = await tx.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+    await recordWhereSeen(tx, moved);
+    await pruneUnseenFavourites(tx, userId);
+    return moved;
+  });
 }
 
 /**
