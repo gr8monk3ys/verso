@@ -1,0 +1,134 @@
+import { expect, signIn, test } from "./helpers";
+import {
+  arriveAtVenue,
+  diaryEntries,
+  logFromSearch,
+  pickWork,
+  pickWorks,
+  queuedOnDevice,
+} from "./offline-support";
+
+test("with no signal a work found in the cached venue list is logged to the device and the app says so", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await logFromSearch(page, work.title);
+
+  await expect(page.getByText("Offline · 1 saved here, will sync")).toBeVisible();
+  await expect(page.getByText("Saved on this device and synced when there's signal.")).toBeVisible();
+  expect(await queuedOnDevice(page)).toEqual([work.title]);
+});
+
+test("sightings logged with no signal all sync when it returns and each lands in the diary once", async ({
+  page,
+  context,
+}) => {
+  const works = await pickWorks(page.request, 3);
+  await signIn(page, "emeka14");
+  const before: number[] = [];
+  for (const work of works) before.push((await diaryEntries(page, "emeka14", work.title)).count);
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  for (const work of works) await logFromSearch(page, work.title);
+  await expect(page.getByText("Offline · 3 saved here, will sync")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
+  expect(await queuedOnDevice(page)).toEqual([]);
+
+  for (const [index, work] of works.entries()) {
+    const { entries } = await diaryEntries(page, "emeka14", work.title);
+    await expect(entries).toHaveCount(before[index]! + 1);
+  }
+});
+
+test("reloading the page with no signal keeps what was queued", async ({ page, context }) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  const before = (await diaryEntries(page, "emeka14", work.title)).count;
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await logFromSearch(page, work.title);
+  await page.reload();
+
+  await expect(page.getByText("Offline · 1 saved here, will sync")).toBeVisible();
+  expect(await queuedOnDevice(page)).toEqual([work.title]);
+
+  await context.setOffline(false);
+  await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
+  await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(before + 1);
+});
+
+test("opening a page that was never visited with no signal shows the offline page, which leads back to logging", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "emeka14");
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await page.goto("/popular");
+  await expect(page.getByRole("heading", { name: "No signal." })).toBeVisible();
+
+  await page.getByRole("link", { name: "Keep logging" }).click();
+  await expect(page.getByPlaceholder("Search this venue")).toBeVisible();
+});
+
+test("a sync with no session keeps the queued sightings until the user signs in again", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  const before = (await diaryEntries(page, "emeka14", work.title)).count;
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await logFromSearch(page, work.title);
+
+  await context.clearCookies();
+  const rejected = page.waitForResponse(
+    (response) => response.url().endsWith("/api/sightings") && response.status() === 401,
+  );
+  await context.setOffline(false);
+  await rejected;
+
+  await expect(page.getByText("Syncing 1 sighting…")).toBeVisible();
+  expect(await queuedOnDevice(page)).toEqual([work.title]);
+
+  await signIn(page, "emeka14");
+  await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
+  await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(before + 1);
+});
+
+test("a rating given to a sighting while it is still queued goes with it when it syncs", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  const before = await diaryEntries(page, "emeka14", work.title);
+  const ratedBefore = await before.entries.filter({ has: page.getByLabel("4 out of 5", { exact: true }) }).count();
+  await arriveAtVenue(page);
+
+  await context.setOffline(true);
+  await logFromSearch(page, work.title);
+  await page.getByRole("button", { name: "4 stars", exact: true }).click();
+  await expect(page.getByText("Offline · 1 saved here, will sync")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
+
+  const { entries } = await diaryEntries(page, "emeka14", work.title);
+  await expect(entries).toHaveCount(before.count + 1);
+  await expect(
+    entries.filter({ has: page.getByLabel("4 out of 5", { exact: true }) }),
+  ).toHaveCount(ratedBefore + 1);
+});
