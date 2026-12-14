@@ -58,3 +58,10 @@ jobs:
       # scorer or threshold change that moves the guardrail cannot land unnoticed.
       - name: Catalogue accuracy (replay, no network)
         run: npm run eval:catalogue:replay
+
+      # The user journeys in a real browser, against a production build on its
+      # own seeded database (playwright.config.ts starts both).
+      - name: End-to-end (Playwright)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e

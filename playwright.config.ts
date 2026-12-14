@@ -1,14 +1,33 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// Runs against a production build: the service worker, the Secure session
+// cookie and the production CSP only exist under `next start`.
+// Not 3000 or 3100: other repos on the same machine serve there, and a reused
+// foreign server fails every test in a confusing way.
+const PORT = Number(process.env.E2E_PORT ?? 3187);
+const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
-  use: { baseURL: `http://localhost:${PORT}` },
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
+  use: { baseURL, trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts$/ },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts$/ },
+  ],
   webServer: {
-    command: `npm run dev -- -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    command: "npm run e2e:server",
+    url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
+    // Its own database and media directory, rebuilt on every start, so a run
+    // never touches data/pgdata.
+    env: {
+      PORT: String(PORT),
+      VERSO_PGLITE_PATH: "data/e2e/pgdata",
+      VERSO_MEDIA_DIR: "data/e2e/media",
+      VERSO_BASE_URL: baseURL,
+    },
   },
 });

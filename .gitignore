@@ -31,3 +31,6 @@ data/backups/
 test-results/
 playwright-report/
 CLAUDE.local.md
+
+# The e2e suite builds its own database and media directory here.
+data/e2e/
