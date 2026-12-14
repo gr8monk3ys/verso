@@ -56,9 +56,9 @@ export interface RecognitionProvider {
 }
 
 const CANDIDATE_COLUMNS = `
-  w.id AS workId, w.slug, w.title, w.artist_display AS artist,
-  w.date_display AS dateDisplay, w.image_url AS imageUrl,
-  d.location_label AS locationLabel
+  w.id AS "workId", w.slug, w.title, w.artist_display AS artist,
+  w.date_display AS "dateDisplay", w.image_url AS "imageUrl",
+  d.location_label AS "locationLabel"
 `;
 
 /**
@@ -95,7 +95,7 @@ export const galleryPriorProvider: RecognitionProvider = {
               (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id) AS popularity
          FROM displays d JOIN works w ON w.id = d.work_id
         WHERE d.venue_id = ? AND d.ended_on IS NULL
-          AND (? IS NULL OR d.location_label = ?)
+          AND (?::text IS NULL OR d.location_label = ?)
         ORDER BY popularity DESC
         LIMIT 60`,
       userId ?? 0,

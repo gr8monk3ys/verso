@@ -103,15 +103,18 @@ export function EditSightingForm({
           </select>
         </label>
 
-        <label className="block">
-          <span className="label-caps">Review</span>
+        <div>
+          <label htmlFor="review" className="label-caps block">
+            Review
+          </label>
           <textarea
+            id="review"
             name="review"
             rows={6}
             defaultValue={sighting.review ?? ""}
             className="field mt-1"
           />
-        </label>
+        </div>
 
         <label className="block">
           <span className="label-caps">Tags</span>
