@@ -62,6 +62,12 @@ export default async function SettingsPage() {
               Sent to {user.email}. Both are off until you turn them on, and every message has a
               link that turns them off again.
             </p>
+            {(mail.alerts || mail.digest) && !mail.confirmed && (
+              <p role="status">
+                Not started yet. A message went to {user.email}: open it and press the button on
+                the page it links to. Save again to send another.
+              </p>
+            )}
             <label className="flex items-center gap-2 py-1">
               <input type="checkbox" name="mail_alerts" defaultChecked={mail.alerts} />
               When a work on my watchlist goes on display

@@ -28,6 +28,8 @@
 const REDACTIONS = [
   // A live, single-use password reset token.
   [/^\/reset\/[^/]+/, "/reset/[redacted]"],
+  // The token in mailed links: whoever holds it can turn a member's mail on or off.
+  [/^\/(unsubscribe|confirm-mail)\/[^/]+/, "/$1/[redacted]"],
   // Photo paths are authorised per sighting; the filename is still not useful here.
   [/^\/api\/media\/.+/, "/api/media/[path]"],
 ];

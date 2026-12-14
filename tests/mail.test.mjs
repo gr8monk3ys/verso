@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  confirmMail,
   mailPreferences,
   sendAlerts,
   sendDigests,
@@ -12,13 +13,23 @@ import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
 
 const BASE = "https://verso.test";
 
-/** A member with an address, and what they asked to be mailed. */
-async function member(db, handle, { alerts = false, digest = false, email = `${handle}@example.test` } = {}) {
+/** A member with an address, what they asked to be mailed, and the address confirmed unless told otherwise. */
+async function member(
+  db,
+  handle,
+  { alerts = false, digest = false, email = `${handle}@example.test`, confirmed = true } = {},
+) {
   const id = await addUser(db, handle);
   await db.prepare("UPDATE users SET email = ? WHERE id = ?").run(email, id);
-  if (alerts || digest) await setMailPreferences(db, id, { alerts, digest });
+  if (alerts || digest) {
+    const token = await setMailPreferences(db, id, { alerts, digest });
+    if (confirmed) assert.equal(await confirmMail(db, token), true);
+  }
   return id;
 }
+
+const tokenOf = async (db, userId) =>
+  (await db.prepare("SELECT token FROM mail_settings WHERE user_id = ?").get(userId)).token;
 
 const tell = async (db, userId, body, kind = "like", href = "/work/x") =>
   (
@@ -93,10 +104,11 @@ test("nobody is mailed who did not ask, has no address, or has already read it",
 
 test("what was already in Alerts when mail was turned on is never mailed", async () => {
   const db = await testDb();
-  const ada = await member(db, "ada");
+  const ada = await member(db, "ada", { alerts: true });
+  await setMailPreferences(db, ada, { alerts: false, digest: false });
   await tell(db, ada, "old alert", "watchlist_on_display");
   await tell(db, ada, "old like");
-  await setMailPreferences(db, ada, { alerts: true, digest: true });
+  assert.equal(await setMailPreferences(db, ada, { alerts: true, digest: true }), null);
   const { sent, send } = outbox();
 
   await sendAlerts(db, send, BASE);
@@ -223,11 +235,11 @@ test("the link in a message turns all mail off without a session, and a guessed 
   const token = sent[0].text.match(/\/unsubscribe\/([\w-]+)/)[1];
 
   assert.equal(await unsubscribe(db, "not-a-token"), false);
-  assert.deepEqual(await mailPreferences(db, ada), { alerts: true, digest: true });
+  assert.deepEqual(await mailPreferences(db, ada), { alerts: true, digest: true, confirmed: true });
 
   assert.equal(await unsubscribe(db, token), true);
-  assert.deepEqual(await mailPreferences(db, ada), { alerts: false, digest: false });
-  assert.deepEqual(await mailPreferences(db, bo), { alerts: true, digest: false });
+  assert.deepEqual(await mailPreferences(db, ada), { alerts: false, digest: false, confirmed: false });
+  assert.deepEqual(await mailPreferences(db, bo), { alerts: true, digest: false, confirmed: true });
 
   await tell(db, ada, "second", "watchlist_on_display");
   await tell(db, ada, "a like");
@@ -235,12 +247,83 @@ test("the link in a message turns all mail off without a session, and a guessed 
   await sendDigests(db, send, BASE);
   assert.equal(sent.length, 1);
 
-  // Turning mail back on keeps the same link working, and sends nothing from the gap.
-  await setMailPreferences(db, ada, { alerts: true, digest: false });
+  // Whoever holds the account cannot undo that alone: the address has to confirm again.
+  assert.equal(await setMailPreferences(db, ada, { alerts: true, digest: false }), token);
   await tell(db, ada, "third", "watchlist_on_display");
   await sendAlerts(db, send, BASE);
+  assert.equal(sent.length, 1);
+
+  // Confirmed, the same link keeps working, and nothing from the gap is sent.
+  assert.equal(await confirmMail(db, token), true);
+  await sendAlerts(db, send, BASE);
+  assert.equal(sent.length, 1);
+  await tell(db, ada, "fourth", "watchlist_on_display");
+  await sendAlerts(db, send, BASE);
   assert.equal(sent.length, 2);
+  assert.match(sent[1].text, /fourth/);
   assert.match(sent[1].text, new RegExp(`/unsubscribe/${token}`));
+  await db.close();
+});
+
+test("nothing is mailed until the address has confirmed, and only what comes after", async () => {
+  const db = await testDb();
+  const ada = await member(db, "ada");
+  const { sent, send } = outbox();
+
+  const token = await setMailPreferences(db, ada, { alerts: true, digest: true });
+  assert.match(token, /^[\w-]{20,}$/);
+  assert.deepEqual(await mailPreferences(db, ada), { alerts: true, digest: true, confirmed: false });
+  await tell(db, ada, "before confirming", "watchlist_on_display");
+  await tell(db, ada, "a like before confirming");
+  assert.equal(await sendAlerts(db, send, BASE), 0);
+  assert.equal(await sendDigests(db, send, BASE), 0);
+
+  // Saving again asks again, with the same link; a guessed link confirms nothing.
+  assert.equal(await setMailPreferences(db, ada, { alerts: true, digest: true }), token);
+  assert.equal(await confirmMail(db, "not-a-token"), false);
+  assert.equal((await mailPreferences(db, ada)).confirmed, false);
+
+  assert.equal(await confirmMail(db, token), true);
+  assert.equal(await sendAlerts(db, send, BASE), 0);
+  assert.equal(await sendDigests(db, send, BASE), 0);
+  await tell(db, ada, "after confirming", "watchlist_on_display");
+  assert.equal(await sendAlerts(db, send, BASE), 1);
+  assert.match(sent[0].text, /after confirming/);
+
+  // Once confirmed, changing the choices needs no second confirmation, even through "all off".
+  assert.equal(await setMailPreferences(db, ada, { alerts: false, digest: false }), null);
+  assert.equal(await setMailPreferences(db, ada, { alerts: true, digest: false }), null);
+  assert.equal((await mailPreferences(db, ada)).confirmed, true);
+  await db.close();
+});
+
+test("pressing the confirmation link again changes nothing", async () => {
+  const db = await testDb();
+  const ada = await member(db, "ada", { alerts: true, digest: true });
+  const token = await tokenOf(db, ada);
+  const { sent, send } = outbox();
+  await tell(db, ada, "a like");
+  assert.equal(await sendDigests(db, send, BASE), 1);
+  await tell(db, ada, "waiting alert", "watchlist_on_display");
+  await tell(db, ada, "another like");
+
+  assert.equal(await confirmMail(db, token), true);
+
+  // The alert is still to be mailed, and the week is still spent.
+  assert.equal(await sendDigests(db, send, BASE), 0);
+  assert.equal(await sendAlerts(db, send, BASE), 1);
+  assert.match(sent[1].text, /waiting alert/);
+  await db.close();
+});
+
+test("a link pressed after mail was turned off again confirms nothing", async () => {
+  const db = await testDb();
+  const ada = await member(db, "ada");
+  const token = await setMailPreferences(db, ada, { alerts: true, digest: false });
+  assert.equal(await setMailPreferences(db, ada, { alerts: false, digest: false }), null);
+
+  assert.equal(await confirmMail(db, token), false);
+  assert.equal(await setMailPreferences(db, ada, { alerts: true, digest: false }), token);
   await db.close();
 });
 
@@ -253,28 +336,47 @@ test("whatever happens in whatever order, no alert is mailed twice or to someone
   const db = await testDb();
   const random = seeded(11);
   const members = [];
-  for (const handle of ["ada", "bo", "cy"]) members.push({ id: await member(db, handle), handle, alerts: false, digest: false });
+  for (const handle of ["ada", "bo", "cy"]) {
+    members.push({ id: await member(db, handle), handle, alerts: false, digest: false, confirmed: false });
+  }
   const delivered = new Map(); // notification body -> times mailed
   let serial = 0;
+  let refusals = 0;
   let up = true;
   const send = async (mail) => {
     if (!up) return false;
     const owner = members.find((who) => mail.to === `${who.handle}@example.test`);
     assert.ok(owner.alerts || owner.digest, `${owner.handle} has mail off`);
+    assert.ok(owner.confirmed, `${owner.handle} has not confirmed`);
     for (const body of mail.text.match(/n\d+\./g) ?? []) delivered.set(body, (delivered.get(body) ?? 0) + 1);
     return true;
   };
 
-  for (let step = 0; step < 150; step++) {
+  for (let step = 0; step < 300; step++) {
     const who = random.pick(members);
-    const act = random.pick(["tell", "tell", "tell", "set", "read", "alerts", "digests", "both", "week", "outage"]);
+    const act = random.pick([
+      ...Array(8).fill("tell"),
+      ...["set", "set", "set", "confirm", "confirm", "confirm", "unsubscribe", "read"],
+      ...["alerts", "alerts", "alerts", "digests", "digests", "both", "both", "week", "week", "outage"],
+    ]);
     if (act === "tell") await tell(db, who.id, `n${++serial}.`, random.chance(0.5) ? "watchlist_on_display" : "like");
     if (act === "set") {
-      who.alerts = random.chance(0.6);
-      who.digest = random.chance(0.6);
+      who.alerts = random.chance(0.8);
+      who.digest = random.chance(0.8);
       await setMailPreferences(db, who.id, who);
     }
+    if (act === "confirm" && (who.alerts || who.digest)) {
+      who.confirmed = await confirmMail(db, await tokenOf(db, who.id));
+      assert.equal(who.confirmed, true);
+    }
+    if (act === "unsubscribe" && (who.alerts || who.digest)) {
+      await unsubscribe(db, await tokenOf(db, who.id));
+      Object.assign(who, { alerts: false, digest: false, confirmed: false });
+    }
     if (act === "read") await db.prepare("UPDATE notifications SET read_at = created_at WHERE user_id = ?").run(who.id);
+    if (["alerts", "digests", "both"].includes(act) && members.some((m) => (m.alerts || m.digest) && !m.confirmed)) {
+      refusals++;
+    }
     if (act === "alerts") await sendAlerts(db, send, BASE);
     if (act === "digests") await sendDigests(db, send, BASE);
     if (act === "both") await Promise.all([sendAlerts(db, send, BASE), sendDigests(db, send, BASE), sendAlerts(db, send, BASE)]);
@@ -285,6 +387,7 @@ test("whatever happens in whatever order, no alert is mailed twice or to someone
   await sendAlerts(db, send, BASE);
 
   assert.ok(delivered.size > 10, `only ${delivered.size} delivered: the run proves little`);
+  assert.ok(refusals > 3, `only ${refusals} runs with someone unconfirmed: the run proves little`);
   for (const [body, times] of delivered) assert.equal(times, 1, `${body} mailed ${times} times`);
   await db.close();
 });

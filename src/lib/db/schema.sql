@@ -340,12 +340,15 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
 
 -- Mail a member asked for. No row means no mail: both kinds are off until they
--- are turned on in settings. `token` is the unsubscribe link in every message;
--- it is random, never changes, and works without a session.
+-- are turned on in settings, and nothing is sent until `confirmed`, which only
+-- someone reading mail at the address can set. `token` is the link in every
+-- message, to confirm and to unsubscribe; it is random, never changes, is never
+-- shown in the app, and works without a session.
 CREATE TABLE IF NOT EXISTS mail_settings (
   user_id   INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   alerts    INTEGER NOT NULL DEFAULT 0,
   digest    INTEGER NOT NULL DEFAULT 0,
+  confirmed INTEGER NOT NULL DEFAULT 0,
   token     TEXT NOT NULL UNIQUE,
   digest_at TEXT
 );

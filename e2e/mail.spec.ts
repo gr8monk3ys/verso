@@ -75,7 +75,7 @@ test("the mail run does not exist for anyone without the token, or arriving thro
   }
 });
 
-test("a member who asks is mailed a watchlist alert and a summary, and the link in the mail stops both", async ({
+test("a member who asks and confirms is mailed a watchlist alert and a summary, and the link in the mail stops both", async ({
   browser,
   baseURL,
   request,
@@ -84,7 +84,25 @@ test("a member who asks is mailed a watchlist alert and a summary, and the link 
   const review = `Worth the stairs ${RUN}.`;
   // Off and on again: a run against a database that has seen this test starts a new week.
   await chooseMail(orla, { alerts: false, digest: false });
+  const asked = (await mailTo(request, ORLA)).length;
   await chooseMail(orla, { alerts: true, digest: true });
+
+  // Asking is not enough: the address is sent one message, and mail starts when its button is pressed.
+  const notStarted = orla.getByText("Not started yet.");
+  await expect(notStarted).toBeVisible();
+  await expect.poll(async () => (await mailTo(request, ORLA)).length).toBe(asked + 1);
+  const confirmation = (await mailTo(request, ORLA)).at(-1)!;
+  expect(confirmation.subject).toBe("Confirm email from Verso");
+  const reader = await openSession(browser, baseURL, null, errors);
+  await reader.goto(confirmation.text.match(/\S+\/confirm-mail\/\S+/)![0]);
+  await expect(reader.getByRole("heading", { name: "Start email from Verso?" })).toBeVisible();
+  await orla.reload();
+  await expect(notStarted).toBeVisible();
+  await reader.getByRole("button", { name: "Start email" }).click();
+  await expect(reader.getByRole("heading", { name: "Email from Verso is on." })).toBeVisible();
+  await orla.reload();
+  await expect(orla.getByLabel("When a work on my watchlist goes on display")).toBeChecked();
+  await expect(notStarted).toHaveCount(0);
   const before = (await mailTo(request, ORLA)).length;
 
   await watch(orla, first!);
@@ -113,7 +131,6 @@ test("a member who asks is mailed a watchlist alert and a summary, and the link 
   expect((await mailTo(request, ORLA)).length).toBe(before + 2);
 
   // The link works for someone who is not signed in, and only when they press the button.
-  const reader = await openSession(browser, baseURL, null, errors);
   await reader.goto(link);
   await expect(reader.getByRole("heading", { name: "Stop email from Verso?" })).toBeVisible();
   await orla.goto("/me/settings");

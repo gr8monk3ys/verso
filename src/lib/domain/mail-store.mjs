@@ -16,43 +16,76 @@ import { alertEmail, digestEmail } from "../mailer.mjs";
 
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
 
-/** What a member has asked to be mailed. */
+/** What a member has asked to be mailed, and whether their address has agreed to it. */
 export async function mailPreferences(db, userId) {
-  const row = await db.prepare("SELECT alerts, digest FROM mail_settings WHERE user_id = ?").get(userId);
-  return { alerts: Boolean(row?.alerts), digest: Boolean(row?.digest) };
+  const row = await db
+    .prepare("SELECT alerts, digest, confirmed FROM mail_settings WHERE user_id = ?")
+    .get(userId);
+  return { alerts: Boolean(row?.alerts), digest: Boolean(row?.digest), confirmed: Boolean(row?.confirmed) };
 }
 
+/** What is in Alerts now is never mailed: mail starts from the moment it is asked for or agreed to. */
+const startFromNow = (db, userId) =>
+  db
+    .prepare(
+      `INSERT INTO mailed_notifications (notification_id)
+       SELECT id FROM notifications WHERE user_id = ? ON CONFLICT DO NOTHING`,
+    )
+    .run(userId);
+
 /**
- * Turn each kind of mail on or off. Turning one on starts from now: what is
- * already in Alerts is never mailed, so the first message is not a backlog,
- * and a summary turned on again does not wait out the old week.
+ * Turn each kind of mail on or off. Turning one on starts from now, so the
+ * first message is not a backlog and a summary turned on again does not wait
+ * out the old week.
+ *
+ * Whoever is signed in can ask; only the address can agree. Returns the token
+ * to send to the address in a confirmation link while mail is wanted and the
+ * address has not confirmed, and null otherwise.
+ *
+ * @returns {Promise<string | null>}
  */
 export async function setMailPreferences(db, userId, { alerts, digest }) {
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const before = await mailPreferences(tx, userId);
-    await tx
+    const row = await tx
       .prepare(
         `INSERT INTO mail_settings (user_id, alerts, digest, token) VALUES (?,?,?,?)
          ON CONFLICT (user_id) DO UPDATE
            SET alerts = excluded.alerts, digest = excluded.digest,
-               digest_at = CASE WHEN mail_settings.digest = 0 THEN NULL ELSE mail_settings.digest_at END`,
+               digest_at = CASE WHEN mail_settings.digest = 0 THEN NULL ELSE mail_settings.digest_at END
+         RETURNING token, confirmed`,
       )
-      .run(userId, alerts ? 1 : 0, digest ? 1 : 0, randomBytes(24).toString("base64url"));
-    if ((alerts && !before.alerts) || (digest && !before.digest)) {
-      await tx
-        .prepare(
-          `INSERT INTO mailed_notifications (notification_id)
-           SELECT id FROM notifications WHERE user_id = ? ON CONFLICT DO NOTHING`,
-        )
-        .run(userId);
-    }
+      .get(userId, alerts ? 1 : 0, digest ? 1 : 0, randomBytes(24).toString("base64url"));
+    if ((alerts && !before.alerts) || (digest && !before.digest)) await startFromNow(tx, userId);
+    return (alerts || digest) && !row.confirmed ? row.token : null;
   });
 }
 
-/** The link in a message: all mail off for whoever holds the token. False when nobody does. */
+/**
+ * The link in a confirmation message, pressed: mail may now be sent to this
+ * address. False when the token is nobody's or its member no longer wants mail.
+ */
+export async function confirmMail(db, token) {
+  return db.transaction(async (tx) => {
+    const wanted = await tx
+      .prepare("SELECT user_id, confirmed FROM mail_settings WHERE token = ? AND (alerts = 1 OR digest = 1)")
+      .get(token);
+    if (!wanted) return false;
+    // Pressed a second time, it must not start over: that would drop what is waiting and send a second summary this week.
+    if (wanted.confirmed) return true;
+    await tx.prepare("UPDATE mail_settings SET confirmed = 1, digest_at = NULL WHERE user_id = ?").run(wanted.user_id);
+    await startFromNow(tx, wanted.user_id);
+    return true;
+  });
+}
+
+/**
+ * The link in a message: all mail off for whoever holds the token, until the
+ * address confirms again. False when nobody holds it.
+ */
 export async function unsubscribe(db, token) {
   const rows = await db
-    .prepare("UPDATE mail_settings SET alerts = 0, digest = 0 WHERE token = ? RETURNING user_id")
+    .prepare("UPDATE mail_settings SET alerts = 0, digest = 0, confirmed = 0 WHERE token = ? RETURNING user_id")
     .all(token);
   return rows.length > 0;
 }
@@ -76,7 +109,7 @@ export async function sendAlerts(db, send, baseUrl) {
       `WITH claimed AS (
          INSERT INTO mailed_notifications (notification_id)
          SELECT n.id FROM notifications n
-           JOIN mail_settings m ON m.user_id = n.user_id AND m.alerts = 1
+           JOIN mail_settings m ON m.user_id = n.user_id AND m.alerts = 1 AND m.confirmed = 1
            JOIN users u ON u.id = n.user_id AND u.email IS NOT NULL
           WHERE n.kind = 'watchlist_on_display' AND n.read_at IS NULL
          ON CONFLICT DO NOTHING
@@ -114,7 +147,7 @@ export async function sendDigests(db, send, baseUrl) {
     .prepare(
       `SELECT m.user_id, m.token, m.digest_at, u.email
          FROM mail_settings m JOIN users u ON u.id = m.user_id AND u.email IS NOT NULL
-        WHERE m.digest = 1
+        WHERE m.digest = 1 AND m.confirmed = 1
           AND (m.digest_at IS NULL OR m.digest_at::timestamp <= (now() AT TIME ZONE 'utc') - interval '7 days')`,
     )
     .all();
@@ -125,7 +158,7 @@ export async function sendDigests(db, send, baseUrl) {
     const mine = await db
       .prepare(
         `UPDATE mail_settings SET digest_at = ${NOW}
-          WHERE user_id = ? AND digest = 1 AND digest_at IS NOT DISTINCT FROM ? RETURNING user_id`,
+          WHERE user_id = ? AND digest = 1 AND confirmed = 1 AND digest_at IS NOT DISTINCT FROM ? RETURNING user_id`,
       )
       .all(member.user_id, member.digest_at);
     if (mine.length === 0) continue;

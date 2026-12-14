@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/internal/", "/me/", "/api/", "/reset/", "/forgot", "/unsubscribe/"],
+      disallow: ["/internal/", "/me/", "/api/", "/reset/", "/forgot", "/unsubscribe/", "/confirm-mail/"],
     },
     sitemap: `${base}/sitemap.xml`,
   };

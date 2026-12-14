@@ -61,7 +61,7 @@ Works a user wants to see (`watchlist`); drives on-display notifications.
 A notification shown under Alerts (`notifications`); a watchlist alert is the kind that says a watched Work went on display.
 
 **Mail run**:
-One pass that turns unread Alerts into email for members who asked: each watchlist alert as its own message, and at most one **Summary** a week of everything else new (`mail_settings`, `mailed_notifications`).
+One pass that turns unread Alerts into email for members who asked and whose address confirmed: each watchlist alert as its own message, and at most one **Summary** a week of everything else new (`mail_settings`, `mailed_notifications`).
 
 **Favourite**:
 One of up to four Works at the top of a profile (`favourites`), restricted to works the owner has logged.

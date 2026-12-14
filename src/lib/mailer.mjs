@@ -1,8 +1,9 @@
 /**
  * Outbound mail.
  *
- * Verso sends a password reset, and to members who asked for it a watchlist
- * alert and a weekly summary (domain/mail-store.mjs decides who and when). It
+ * Verso sends a password reset, and to members who asked for it and confirmed
+ * the address a watchlist alert and a weekly summary (domain/mail-store.mjs
+ * decides who and when). It
  * has no marketing list, so this is deliberately not an email-service
  * integration. It is a seam.
  *
@@ -91,6 +92,21 @@ export function resetEmail(handle, url) {
       "",
       "If that wasn't you, ignore this. Nothing has changed, and the link",
       "expires on its own.",
+    ].join("\n"),
+  };
+}
+
+/** Sent to an address when its member asks for mail: nothing else goes there until its button is pressed. */
+export function confirmEmail(handle, url) {
+  return {
+    subject: "Confirm email from Verso",
+    text: [
+      `Someone signed in to Verso as @${handle} asked for email at this address.`,
+      "",
+      "To start it, open this page and press the button:",
+      url,
+      "",
+      "If that was not you, do nothing. Nothing else is sent to this address unless it is confirmed.",
     ].join("\n"),
   };
 }
