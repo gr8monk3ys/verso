@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
 import {
   feedForUser,
@@ -14,6 +15,8 @@ import { SightingItem } from "@/components/SightingItem";
 import { Plate } from "@/components/Plate";
 import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 import { toggleFollowAction } from "@/app/actions";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic";
 
