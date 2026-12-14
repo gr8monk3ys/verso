@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * between sibling routes, so a layout-only check is a check with a hole in it.
  */
 export default async function InternalLayout({ children }: { children: React.ReactNode }) {
-  applyStaffBootstrap();
+  await applyStaffBootstrap();
   const staff = await requireStaff();
 
   return (
@@ -19,6 +19,9 @@ export default async function InternalLayout({ children }: { children: React.Rea
           <Link href="/internal">Internal</Link>
           <Link href="/internal/metrics" className="text-[var(--color-muted)]">
             Gates
+          </Link>
+          <Link href="/internal/moderation" className="text-[var(--color-muted)]">
+            Moderation
           </Link>
           <Link href="/internal/reconciliation" className="text-[var(--color-muted)]">
             Reconciliation

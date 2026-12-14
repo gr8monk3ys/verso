@@ -16,7 +16,7 @@ export async function requestWorkAction(formData: FormData) {
   if (!title) redirect("/capture/report");
 
   const venueId = String(formData.get("venue_id") ?? "").trim();
-  run(
+  await run(
     `INSERT INTO work_requests (user_id, venue_id, title, artist, location, note)
      VALUES (?,?,?,?,?,?)`,
     user.id,
