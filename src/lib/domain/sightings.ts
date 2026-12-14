@@ -266,7 +266,7 @@ export async function popularReviews(
   return all<SightingCard>(
     `${CARD_SELECT}
       WHERE s.work_id = ? AND s.review IS NOT NULL AND trim(s.review) <> ''
-        AND s.review_public = 1 AND s.is_private = 0
+        AND s.review_public = 1 AND s.is_private = 0 AND u.is_private = 0
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
            WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
@@ -286,7 +286,7 @@ export async function recentSightingsForWork(
 ): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
-      WHERE s.work_id = ? AND s.is_private = 0
+      WHERE s.work_id = ? AND s.is_private = 0 AND u.is_private = 0
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
            WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
@@ -302,7 +302,7 @@ export async function recentSightingsForWork(
 export async function sightingsForExhibition(exhibitionId: number, limit = 30): Promise<SightingCard[]> {
   return all<SightingCard>(
     `${CARD_SELECT}
-      WHERE s.exhibition_id = ? AND s.is_private = 0
+      WHERE s.exhibition_id = ? AND s.is_private = 0 AND u.is_private = 0
       ORDER BY s.created_at DESC LIMIT ?`,
     exhibitionId,
     limit,

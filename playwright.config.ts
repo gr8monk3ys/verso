@@ -30,6 +30,9 @@ export default defineConfig({
       VERSO_PGLITE_PATH: "data/e2e/pgdata",
       VERSO_MEDIA_DIR: "data/e2e/media",
       VERSO_BASE_URL: baseURL,
+      // auth.spec.ts listens here to read the password-reset message.
+      VERSO_MAIL: "webhook",
+      VERSO_MAIL_WEBHOOK: `http://localhost:${PORT + 100}/`,
     },
   },
 });

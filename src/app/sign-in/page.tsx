@@ -35,7 +35,8 @@ export default async function SignInPage({
       </AuthForm>
 
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        No account? <Link href="/sign-up" className="underline">Start a diary</Link>.
+        No account? <Link href="/sign-up" className="underline">Start a diary</Link>.{" "}
+        <Link href="/forgot" className="underline">Forgot your password?</Link>
       </p>
 
       {demoUsers.length > 0 && (

@@ -13,7 +13,7 @@ export default async function ResetPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const valid = verifyResetToken(db(), token);
+  const valid = await verifyResetToken(await db(), token);
 
   if (!valid) {
     return (

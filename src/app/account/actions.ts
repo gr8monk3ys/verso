@@ -38,10 +38,10 @@ export async function changePasswordAction(
   }
   if (next.length < 8) return { error: "Use at least 8 characters." };
 
-  run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(next), user.id);
+  await run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(next), user.id);
   // Every other device is signed out; the one changing the password keeps a
   // fresh session so this doesn't read as being kicked out of your own account.
-  run("DELETE FROM sessions WHERE user_id = ?", user.id);
+  await run("DELETE FROM sessions WHERE user_id = ?", user.id);
   await setSessionCookie(await createSession(user.id));
 
   return { done: "Password changed. Any other devices have been signed out." };
@@ -131,7 +131,7 @@ export async function deleteAccountAction(
     user.id,
   );
 
-  run("DELETE FROM users WHERE id = ?", user.id);
+  await run("DELETE FROM users WHERE id = ?", user.id);
   await Promise.all(photos.map((row) => deleteMedia(row.photo_path)));
 
   await endSession();

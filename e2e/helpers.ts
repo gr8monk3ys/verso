@@ -28,6 +28,14 @@ export async function signIn(page: Page, handle: string, password = DEMO_PASSWOR
   await expect(page.getByRole("link", { name: "Alerts" })).toBeVisible();
 }
 
+export async function signOut(page: Page) {
+  await page.goto("/me/settings");
+  const done = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await done;
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+}
+
 /**
  * What the browser and Next.js log when a request fails because the test
  * switched the context offline. Ignored only while it is offline; the same
