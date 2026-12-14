@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { expect as baseExpect, signIn, test } from "./helpers";
+import { expect, signIn, test } from "./helpers";
 
 // This file spends 1 of the server's 10 sign-ups per 15 minutes (auth.spec.ts spends 3).
 const run = Date.now().toString(36);
@@ -8,10 +8,7 @@ const password = "first-password-1";
 const newPassword = "second-password-2";
 const work = "/work/still-life-with-cake-peale";
 
-// Pages like / and the post-delete redirect take several seconds on a
-// production build of the full catalogue, so the 5 s default is too tight.
-const expect = baseExpect.configure({ timeout: 20_000 });
-test.describe.configure({ mode: "serial", timeout: 90_000 });
+test.describe.configure({ mode: "serial" });
 
 async function saveSettings(page: Page) {
   const saved = page.waitForResponse(

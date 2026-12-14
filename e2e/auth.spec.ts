@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { type Page } from "@playwright/test";
-import { DEMO_PASSWORD, expect as baseExpect, signIn, test } from "./helpers";
+import { DEMO_PASSWORD, expect, signIn, test } from "./helpers";
 
 // Sign-up is limited to 10 per 15 minutes for the whole server and every
 // submission counts, so this file spends 3 (taken, malformed, real) and
@@ -11,10 +11,7 @@ const email = `${handle}@example.test`;
 const password = "first-password-1";
 const newPassword = "second-password-2";
 
-// Pages like / and the post-delete redirect take several seconds on a
-// production build of the full catalogue, so the 5 s default is too tight.
-const expect = baseExpect.configure({ timeout: 20_000 });
-test.describe.configure({ mode: "serial", timeout: 90_000 });
+test.describe.configure({ mode: "serial" });
 
 // The server posts its outgoing mail here (VERSO_MAIL=webhook in playwright.config.ts).
 const mailPort = Number(process.env.E2E_PORT ?? 3187) + 100;
