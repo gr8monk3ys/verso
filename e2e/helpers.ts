@@ -18,6 +18,7 @@ import { expect, test as base, type ConsoleMessage, type Page } from "@playwrigh
  *   staff, export           priya (staff writes), ines, ivo18
  *   search                  juno19
  *   import                  kit20, lena21
+ *   follows                 mo22, nils23
  *   browse, smoke, nav      read-only: priya, jo
  */
 export const DEMO_PASSWORD = "verso-demo";

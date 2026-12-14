@@ -68,8 +68,12 @@ export const rowFor = (page: Page, sightingPath: string) =>
   page.getByRole("article").filter({ has: page.locator(`a[href="${sightingPath}"]`) });
 
 /** Put the viewer in the wanted follow state using the profile's own button. */
-export async function setFollowing(page: Page, handle: string, wanted: boolean) {
-  await page.goto(`/u/${handle}`);
+export const setFollowing = (page: Page, handle: string, wanted: boolean) =>
+  setFollowingAt(page, `/u/${handle}`, wanted);
+
+/** The same for anything with a follow button on its page: a person, an artist, a venue, a tag. */
+export async function setFollowingAt(page: Page, path: string, wanted: boolean) {
+  await page.goto(path);
   const toggle = page.getByRole("button", { name: /^(Follow|Following)$/ });
   const label = wanted ? "Following" : "Follow";
   if ((await toggle.textContent()) !== label) await toggle.click();

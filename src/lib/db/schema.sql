@@ -54,6 +54,17 @@ CREATE TABLE IF NOT EXISTS follows (
   PRIMARY KEY (follower_id, followee_id),
   CHECK (follower_id <> followee_id)
 );
+
+-- What a member follows besides people. An artist or venue is named by slug and
+-- a tag by its text: the artists table is rebuilt from the catalogue and gives
+-- out new ids each time, and a slug is what survives the rebuild.
+CREATE TABLE IF NOT EXISTS interests (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('artist', 'venue', 'tag')),
+  key        TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
+  PRIMARY KEY (user_id, kind, key)
+);
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 
 -- --------------------------------------------------------------- places ----

@@ -10,6 +10,9 @@ import {
   venueBySlug,
 } from "@/lib/domain/venues";
 import { get } from "@/lib/db";
+import { currentUser } from "@/lib/auth/session";
+import { isInterested } from "@/lib/domain/social";
+import { FollowInterest } from "@/components/FollowInterest";
 import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
@@ -46,6 +49,7 @@ export default async function VenuePage({
   const venue = await venueBySlug(slug);
   if (!venue) notFound();
 
+  const viewer = await currentUser();
   const works = await onViewAt(venue.id, { limit: 48, offset: page * 48 });
   const galleries = await galleriesAt(venue.id);
   const topRated = await topRatedAtVenue(venue.id);
@@ -63,7 +67,17 @@ export default async function VenuePage({
   return (
     <div className="pb-10">
       <header className="border-b rule pb-4">
-        <h1 className="display text-3xl">{venue.name}</h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="display text-3xl">{venue.name}</h1>
+          {viewer && (
+            <FollowInterest
+              kind="venue"
+              id={venue.slug}
+              followed={await isInterested(viewer.id, "venue", venue.slug)}
+              next={`/venue/${venue.slug}`}
+            />
+          )}
+        </div>
         <p className="text-sm text-[var(--color-muted)]">
           {venue.city}, {venue.country}
           {venue.url && (

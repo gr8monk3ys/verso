@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
 import {
   feedForUser,
+  interestsOf,
   likedByUser,
   recordEventOncePerWindow,
   suggestedUsers,
@@ -25,8 +26,10 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, reviews, venue: venueParam } = await searchParams;
   const page = Math.max(0, Number(pageParam ?? 0) || 0);
+  const reviewsOnly = reviews === "1";
+  const venue = typeof venueParam === "string" && venueParam ? venueParam : undefined;
   const user = await currentUser();
   if (!user) return <Landing />;
 
@@ -36,13 +39,26 @@ export default async function HomePage({
   await recordEventOncePerWindow(user.id, "feed_open");
 
   const PAGE = 30;
-  const feed = await feedForUser(user.id, { limit: PAGE, offset: page * PAGE });
+  const feed = await feedForUser(user.id, { limit: PAGE, offset: page * PAGE, reviewsOnly, venue });
+  const followedVenues = (await interestsOf(user.id)).filter((item) => item.kind === "venue");
+  const narrowed = reviewsOnly || venue !== undefined;
+  /** This feed with one thing changed; an undefined value drops that part of the address. */
+  const feedHref = (change: { reviews?: boolean; venue?: string; page?: number }) => {
+    const next = { reviews: reviewsOnly, venue, page: 0, ...change };
+    const query = new URLSearchParams();
+    if (next.reviews) query.set("reviews", "1");
+    if (next.venue) query.set("venue", next.venue);
+    if (next.page) query.set("page", String(next.page));
+    return query.size ? `/?${query}` : "/";
+  };
+  const chip = (on: boolean) =>
+    `py-1.5 ${on ? "text-[var(--color-paper)]" : "text-[var(--color-muted)]"}`;
   const liked = await likedByUser(
     user.id,
     feed.map((item) => item.id),
   );
   const unrated = await unratedCount(user.id);
-  const suggestions = feed.length < 5 ? await suggestedUsers(user.id, 5) : [];
+  const suggestions = feed.length < 5 && !narrowed ? await suggestedUsers(user.id, 5) : [];
 
   return (
     <div>
@@ -63,12 +79,63 @@ export default async function HomePage({
 
       <h1 className="label-caps mb-2">Recent</h1>
 
-      {feed.length === 0 ? (
+      <nav aria-label="Narrow the feed" className="mb-2 flex flex-wrap items-center gap-x-4 text-xs">
+        <Link
+          href={feedHref({ reviews: false })}
+          aria-current={reviewsOnly ? undefined : "true"}
+          className={chip(!reviewsOnly)}
+        >
+          Everything
+        </Link>
+        <Link
+          href={feedHref({ reviews: true })}
+          aria-current={reviewsOnly ? "true" : undefined}
+          className={chip(reviewsOnly)}
+        >
+          Reviews only
+        </Link>
+        {followedVenues.length > 0 && (
+          <>
+            <span aria-hidden className="text-[var(--color-line)]">
+              |
+            </span>
+            <Link
+              href={feedHref({ venue: undefined })}
+              aria-current={venue ? undefined : "true"}
+              className={chip(!venue)}
+            >
+              Anywhere
+            </Link>
+            {followedVenues.map((item) => (
+              <Link
+                key={item.key}
+                href={feedHref({ venue: item.key })}
+                aria-current={venue === item.key ? "true" : undefined}
+                className={chip(venue === item.key)}
+              >
+                {item.name}
+              </Link>
+            ))}
+          </>
+        )}
+      </nav>
+
+      {feed.length === 0 && narrowed ? (
+        <div className="border rule p-6 text-center">
+          <p className="display text-xl">Nothing here yet.</p>
+          <p className="mt-2 text-sm text-[var(--color-muted)]">
+            No sighting in your feed fits what you narrowed it to.
+          </p>
+          <Link href="/" className="btn mt-4 inline-flex">
+            Show everything
+          </Link>
+        </div>
+      ) : feed.length === 0 ? (
         <div className="border rule p-6 text-center">
           <p className="display text-xl">Your feed is empty.</p>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
-            Follow a few people, or log something — a feed is downstream of a habit,
-            not the other way round.
+            Follow a few people, an artist or a museum, or log something — a feed is
+            downstream of a habit, not the other way round.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link href="/capture" className="btn btn-primary">
@@ -96,8 +163,8 @@ export default async function HomePage({
 
       {(page > 0 || feed.length === PAGE) && (
         <nav className="mt-6 flex justify-between text-sm">
-          {page > 0 ? <Link href={`/?page=${page - 1}`}>← Newer</Link> : <span />}
-          {feed.length === PAGE && <Link href={`/?page=${page + 1}`}>Older →</Link>}
+          {page > 0 ? <Link href={feedHref({ page: page - 1 })}>← Newer</Link> : <span />}
+          {feed.length === PAGE && <Link href={feedHref({ page: page + 1 })}>Older →</Link>}
         </nav>
       )}
 

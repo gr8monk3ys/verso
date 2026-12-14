@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
+import { isInterested } from "@/lib/domain/social";
+import { FollowInterest } from "@/components/FollowInterest";
 import {
   artistBySlug,
   artistProgress,
@@ -66,7 +68,17 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
   return (
     <article className="pb-10">
       <header>
-        <h1 className="display text-3xl leading-tight">{artist.display_name}</h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="display text-3xl leading-tight">{artist.display_name}</h1>
+          {viewer && (
+            <FollowInterest
+              kind="artist"
+              id={artist.slug}
+              followed={await isInterested(viewer.id, "artist", artist.slug)}
+              next={`/artist/${artist.slug}`}
+            />
+          )}
+        </div>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
           {lifeDates(artist.birth_year, artist.death_year) && (
             <>{lifeDates(artist.birth_year, artist.death_year)} · </>

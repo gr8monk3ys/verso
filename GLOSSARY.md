@@ -63,6 +63,9 @@ One of up to four Works at the top of a profile (`favourites`), restricted to wo
 **Follow**:
 A one-way link from one user to another (`follows`).
 
+**Interest**:
+An artist, venue or tag a user follows (`interests`). Public sightings of that artist's works, at that venue or with that tag reach the follower's feed, whoever logged them. On screen it is also "follow".
+
 **Block**:
 A one-directional, silent relationship where the blocker stops seeing the blocked (`blocks`).
 

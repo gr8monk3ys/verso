@@ -1,7 +1,8 @@
 import "server-only";
 import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, db, get, run } from "@/lib/db";
-import { hiddenUserIds, isBlockedEitherWay } from "@/lib/domain/moderation.mjs";
+import { isBlockedEitherWay } from "@/lib/domain/moderation.mjs";
+import * as feedStore from "@/lib/domain/feed-store.mjs";
 import * as store from "@/lib/domain/social-store.mjs";
 import type { SightingCard } from "@/lib/domain/sightings";
 
@@ -59,48 +60,26 @@ export async function followers(userId: number) {
   );
 }
 
-/**
- * The activity feed.
- *
- * Sightings from people you follow, newest first. Rated or reviewed sightings
- * float above bare logs from the same visit: twelve "logged a work" rows in a
- * row is what an empty-feeling feed looks like even when the feed is full.
- */
+/** The activity feed; the rules are in feed-store.mjs. */
 export async function feedForUser(
   userId: number,
-  options: { limit?: number; offset?: number } = {},
+  options: { limit?: number; offset?: number; reviewsOnly?: boolean; venue?: string } = {},
 ): Promise<SightingCard[]> {
-  const { limit = 30, offset = 0 } = options;
-  // Blocking that leaves the blocked person in your feed is not blocking.
-  const hidden = (await hiddenUserIds(await db(), userId)) as number[];
-  const blockFilter = hidden.length
-    ? `AND s.user_id NOT IN (${hidden.map(() => "?").join(",")})`
-    : "";
-  return all<SightingCard>(
-    `SELECT s.*,
-            w.slug AS work_slug, w.title AS work_title, w.artist_display AS work_artist,
-            w.date_display AS work_date, w.image_url AS work_image,
-            v.name AS venue_name, v.slug AS venue_slug,
-            u.handle, u.display_name,
-            (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
-            (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
-            (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
-       FROM ${PUBLIC_SIGHTINGS} s
-       JOIN follows f ON f.followee_id = s.user_id AND f.follower_id = ?
-       JOIN users u ON u.id = s.user_id
-       JOIN works w ON w.id = s.work_id
-       LEFT JOIN venues v ON v.id = s.venue_id
-      WHERE TRUE ${blockFilter}
-      ORDER BY s.created_at::date DESC,
-               (s.review IS NOT NULL AND trim(s.review) <> '') DESC,
-               (s.rating IS NOT NULL) DESC,
-               s.created_at DESC
-      LIMIT ? OFFSET ?`,
-    userId,
-    ...hidden,
-    limit,
-    offset,
-  );
+  return (await feedStore.feed(await db(), userId, options)) as SightingCard[];
+}
+
+export type Interest = { kind: "artist" | "venue" | "tag"; key: string; name: string };
+
+export async function toggleInterest(userId: number, kind: string, key: string) {
+  return feedStore.toggleInterest(await db(), userId, kind, key);
+}
+
+export async function isInterested(userId: number, kind: Interest["kind"], key: string) {
+  return feedStore.isInterested(await db(), userId, kind, key);
+}
+
+export async function interestsOf(userId: number): Promise<Interest[]> {
+  return (await feedStore.interestsOf(await db(), userId)) as Interest[];
 }
 
 /** Who to follow: people who log the works you log. */

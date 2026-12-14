@@ -24,6 +24,7 @@ import {
   isFollowing,
   markNotificationsRead,
   recordEvent,
+  toggleInterest,
   toggleLike,
   unfollow,
 } from "@/lib/domain/social";
@@ -219,6 +220,15 @@ export async function toggleFollowAction(formData: FormData) {
   const targetId = Number(formData.get("user_id"));
   if (await isFollowing(user.id, targetId)) await unfollow(user.id, targetId);
   else await follow(user.id, targetId);
+  revalidatePath(String(formData.get("next") ?? "/"));
+}
+
+/** Follow or stop following an artist, venue or tag. Counts against the same limit as following people. */
+export async function toggleInterestAction(formData: FormData) {
+  const user = await actor();
+  if ((await checkRateLimit(await db(), `follow:${user.id}`, WRITE_LIMITS.follow)).ok) {
+    await toggleInterest(user.id, String(formData.get("kind")), String(formData.get("key")));
+  }
   revalidatePath(String(formData.get("next") ?? "/"));
 }
 

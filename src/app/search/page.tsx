@@ -5,6 +5,9 @@ import { searchArtists } from "@/lib/domain/artists";
 import { searchLists, searchPeople, searchReviews } from "@/lib/domain/search-store.mjs";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { isInterested } from "@/lib/domain/social";
+import { normalizeTag } from "@/lib/domain/sighting-store.mjs";
+import { FollowInterest } from "@/components/FollowInterest";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
 import { displayArtist, displayTitle, pluralize } from "@/lib/format";
@@ -32,6 +35,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
   const people = store ? await searchPeople(store, viewerId, query) : [];
   const lists = store ? await searchLists(store, viewerId, query) : [];
   const reviews = store ? await searchReviews(store, viewerId, query) : [];
+  const tagKey = normalizeTag(tag);
+  const tagViewer = tagKey ? await currentUser() : null;
   const results: WorkCard[] = tag
     ? await worksByTag(tag)
     : await searchWorks(query, { limit: 60, venueId: venue?.id ?? null, onViewOnly: onView });
@@ -72,9 +77,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       </div>
 
       {tag && (
-        <p className="mt-4 text-sm text-[var(--color-muted)]">
-          Works tagged <span className="text-[var(--color-paper)]">{tag}</span>.
-        </p>
+        <div className="mt-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-[var(--color-muted)]">
+            Works tagged <span className="text-[var(--color-paper)]">{tag}</span>.
+          </p>
+          {tagViewer && tagKey && (
+            <FollowInterest
+              kind="tag"
+              id={tagKey}
+              followed={await isInterested(tagViewer.id, "tag", tagKey)}
+              next="/search"
+            />
+          )}
+        </div>
       )}
 
       {/* Artists first when the query looks like a person: searching "degas"

@@ -94,16 +94,10 @@ doesn't). See [`DECISIONS.md`](DECISIONS.md) on why New York.
 Outdoor, geolocated, free, and almost entirely uncatalogued. Low competition and
 a near-total cold start.
 
-### Following artists, venues and tags
-You can follow people. Following *Bruegel*, or *the Cloisters*, or `#bronze`
-would give the feed something to say on the many days when nobody you follow
-went anywhere.
-
 ---
 
 ## Smaller, and genuinely missing
 
-- **Followed-only feed filters** (reviews only, venue only).
 - **Import** from a spreadsheet or another app. A Verso JSON export imports
   at `/me/import` (sightings only); nothing else does yet.
 - **Accessibility audit.** Semantics and contrast are considered throughout but
