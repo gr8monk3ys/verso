@@ -6,7 +6,6 @@ const MARBLE = { slug: "marble-akroterion", title: "Marble akroterion" };
 const STEPHEN = { slug: "saint-stephen-leinberger", title: "Saint Stephen" };
 const FLIGHT = { slug: "flight-into-egypt-tanner", title: "Flight Into Egypt" };
 const VISITATION = { slug: "the-visitation-constance", title: "The Visitation" };
-const ROTHSCHILD = { slug: "rothschild-lamp-riccio", title: "Rothschild lamp" };
 const CASSATT = { slug: "young-mother-sewing-cassatt", title: "Young Mother Sewing" };
 
 const errors: string[] = [];
@@ -119,19 +118,27 @@ test.describe("watchlist", () => {
     await expect(tom.getByRole("link", { name: VISITATION.title })).toHaveCount(0);
   });
 
-  // The alert fires when a work gets its first display at a venue, so this
-  // needs a fresh database: a second run finds the Cloisters display already open.
+  // The alert fires once per work and venue, so each run picks a work the
+  // Cloisters does not show yet; RUN spreads runs across the catalogue.
   test("a watcher is told when someone logs the work at a venue that did not show it", async () => {
-    await setWatching(tom, ROTHSCHILD, true);
+    type Listed = { slug: string; title: string; haystack: string };
+    const onView = async (venue: string) =>
+      ((await (await tom.request.get(`/api/catalogue?venue=${venue}&full`)).json()) as { works: Listed[] }).works;
+    const shownAtCloisters = new Set((await onView("met-cloisters")).map((work) => work.slug));
+    const candidates = (await onView("met-fifth-avenue")).filter(
+      (work) => !shownAtCloisters.has(work.slug) && work.haystack.startsWith(work.title.toLowerCase()),
+    );
+    const work = candidates[parseInt(RUN, 36) % candidates.length]!;
 
-    await logSighting(hana, "hana17", ROTHSCHILD, { venue: "The Met Cloisters" });
+    await setWatching(tom, work, true);
+    await logSighting(hana, "hana17", work, { venue: "The Met Cloisters" });
 
     await tom.goto("/");
     await expect(alertsBadge(tom)).toBeVisible();
     await tom.getByRole("link", { name: /^Alerts/ }).click();
-    await expect(tom.getByRole("link", { name: "Rothschild lamp is on display at The Met Cloisters." })).toBeVisible();
+    await expect(tom.getByRole("link", { name: `${work.title} is on display at The Met Cloisters.` })).toBeVisible();
 
-    await setWatching(tom, ROTHSCHILD, false);
+    await setWatching(tom, work, false);
   });
 });
 
