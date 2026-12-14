@@ -74,15 +74,14 @@ test.describe("a public profile, signed out", () => {
     await expect(page.getByText("works seen")).toBeHidden();
   });
 
+  // priya's list is seeded and no spec edits it; tom's lists are made and deleted by lists.spec.ts as this runs.
   test("another user's public lists can be opened from their lists page", async ({ page }) => {
-    await page.goto("/u/tom/lists");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Tom Íñiguez\s*· lists/);
-    const first = page.locator('main a[href^="/u/tom/list/"]').first();
-    const title = (await first.innerText()).split("\n")[0]!.trim();
-    await first.click();
-    await expect(page).toHaveURL(/\/u\/tom\/list\//);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    await expect(page.getByRole("link", { name: "@tom" })).toBeVisible();
+    await page.goto("/u/priya/lists");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Priya Raghunathan\s*· lists/);
+    await page.locator('main a[href^="/u/priya/list/"]').filter({ hasText: "The ten-minute Met" }).click();
+    await expect(page).toHaveURL("/u/priya/list/the-ten-minute-met");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The ten-minute Met");
+    await expect(page.getByRole("link", { name: "@priya" })).toBeVisible();
     await expect(page.getByRole("button", { name: /delete/i })).toBeHidden();
   });
 });
