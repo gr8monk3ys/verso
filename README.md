@@ -299,6 +299,7 @@ Verso preflight · NODE_ENV=production
 | `VERSO_PGLITE_PATH` | Local PGlite store — a directory, not a file — when no `DATABASE_URL` is set (default `data/pgdata`) |
 | `VERSO_MEDIA_DIR` | Uploaded sighting photos on disk; Vercel Blob replaces it when `BLOB_READ_WRITE_TOKEN` is present |
 | `VERSO_BASE_URL` | Absolute origin — used in sitemaps, share cards, reset links |
+| `VERSO_TRUST_PROXY` | Set to `1` only behind exactly one proxy that sets `X-Forwarded-For` itself (Vercel, or Caddy/nginx on one box). Sign-ups are then also limited per client address; unset, only the shared ceiling applies, because the header would be the client's to forge |
 | `VERSO_STAFF_BOOTSTRAP` | Handle promoted to staff on boot; the only way to reach `/internal` on a fresh deploy |
 | `VERSO_MAIL` | `log` (default), `webhook`, or `none` |
 | `VERSO_MAIL_WEBHOOK` | POST target for outbound mail — Postmark, Resend, an SMTP bridge |

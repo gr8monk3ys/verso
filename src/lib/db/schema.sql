@@ -362,6 +362,15 @@ CREATE INDEX IF NOT EXISTS idx_recon_status ON reconciliation_candidates(status,
 -- Account lifecycle, moderation and catalogue requests.
 -- ======================================================================
 
+-- Attempt counters for the rate limiter (src/lib/rate-limit.mjs). In the
+-- database so every instance and every restart shares one count.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key      TEXT PRIMARY KEY,
+  count    INTEGER NOT NULL,
+  reset_at BIGINT NOT NULL              -- epoch milliseconds
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
+
 -- Single-use password reset tokens. Stored hashed: a leaked database should
 -- not hand over working reset links the way a leaked plaintext table would.
 CREATE TABLE IF NOT EXISTS password_resets (

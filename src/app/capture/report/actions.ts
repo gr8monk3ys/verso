@@ -2,14 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
-import { run } from "@/lib/db";
+import { db, run } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 
 export async function requestWorkAction(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/sign-in");
 
-  const limit = checkRateLimit(`work-request:${user.id}`, { max: 30 });
+  const limit = await checkRateLimit(await db(), `work-request:${user.id}`, { max: 30 });
   if (!limit.ok) redirect("/capture");
 
   const title = String(formData.get("title") ?? "").trim().slice(0, 300);

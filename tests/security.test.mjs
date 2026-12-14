@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hashPassword, verifyPassword } from "../src/lib/auth/password.mjs";
-import { checkRateLimit, clearRateLimit, resetRateLimits } from "../src/lib/rate-limit.mjs";
+import { checkRateLimit, clearRateLimit } from "../src/lib/rate-limit.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
@@ -40,33 +40,33 @@ test("a malformed or truncated stored hash never verifies", () => {
 
 // ----------------------------------------------------------- rate limits ---
 
-test("sign-in attempts are capped and then recover", () => {
-  resetRateLimits();
+test("sign-in attempts are capped and then recover", async () => {
+  const db = await testDb();
   const key = "signin:priya";
   for (let i = 0; i < 10; i++) {
-    assert.ok(checkRateLimit(key).ok, `attempt ${i + 1} should be allowed`);
+    assert.ok((await checkRateLimit(db, key)).ok, `attempt ${i + 1} should be allowed`);
   }
-  const blocked = checkRateLimit(key);
+  const blocked = await checkRateLimit(db, key);
   assert.equal(blocked.ok, false);
   assert.match(blocked.error, /Too many attempts/);
 
   // The window expiring lets the account back in.
-  assert.ok(checkRateLimit(key, { now: Date.now() + 16 * 60 * 1000 }).ok);
+  assert.ok((await checkRateLimit(db, key, { now: Date.now() + 16 * 60 * 1000 })).ok);
 });
 
-test("a successful sign-in clears the counter", () => {
-  resetRateLimits();
-  for (let i = 0; i < 8; i++) checkRateLimit("signin:tom");
-  clearRateLimit("signin:tom");
+test("a successful sign-in clears the counter", async () => {
+  const db = await testDb();
+  for (let i = 0; i < 8; i++) await checkRateLimit(db, "signin:tom");
+  await clearRateLimit(db, "signin:tom");
   for (let i = 0; i < 10; i++) {
-    assert.ok(checkRateLimit("signin:tom").ok, "a user who mistyped twice isn't punished");
+    assert.ok((await checkRateLimit(db, "signin:tom")).ok, "a user who mistyped twice isn't punished");
   }
 });
 
-test("limits are per identifier, so one attacked account can't lock out another", () => {
-  resetRateLimits();
-  for (let i = 0; i < 12; i++) checkRateLimit("signin:priya");
-  assert.ok(checkRateLimit("signin:elena").ok);
+test("limits are per identifier, so one attacked account can't lock out another", async () => {
+  const db = await testDb();
+  for (let i = 0; i < 12; i++) await checkRateLimit(db, "signin:priya");
+  assert.ok((await checkRateLimit(db, "signin:elena")).ok);
 });
 
 // ---------------------------------------------------------------- staff ----
@@ -280,18 +280,18 @@ test("a replayed client_uuid of your own still carries a late rating", async () 
 
 // -------------------------------------------------------- write-path limits ---
 
-test("social writes are capped per user, and one spammer cannot silence another", () => {
+test("social writes are capped per user, and one spammer cannot silence another", async () => {
   // Auth was limited from the start; comments and follows were not, which left
   // spam with nothing in the way but a report queue nobody is staffing yet.
-  resetRateLimits();
+  const db = await testDb();
   const limit = { max: 30, windowMs: 60 * 60 * 1000 };
   for (let i = 0; i < 30; i++) {
-    assert.ok(checkRateLimit("comment:1", limit).ok, `comment ${i + 1} should pass`);
+    assert.ok((await checkRateLimit(db, "comment:1", limit)).ok, `comment ${i + 1} should pass`);
   }
-  assert.equal(checkRateLimit("comment:1", limit).ok, false, "the 31st is refused");
+  assert.equal((await checkRateLimit(db, "comment:1", limit)).ok, false, "the 31st is refused");
 
   // Keyed per user, so exhausting one account does not block anyone else.
-  assert.ok(checkRateLimit("comment:2", limit).ok);
+  assert.ok((await checkRateLimit(db, "comment:2", limit)).ok);
 });
 
 test("the sighting write path is deliberately not rate limited", () => {

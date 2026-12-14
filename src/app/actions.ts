@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   authenticate,
@@ -36,8 +37,8 @@ import {
 } from "@/lib/domain/lists";
 import { addFavouriteWork, removeFavouriteWork } from "@/lib/domain/favourites";
 import { recordRecognition } from "@/lib/recognition";
-import { get } from "@/lib/db";
-import { checkRateLimit, clearRateLimit } from "@/lib/rate-limit.mjs";
+import { db, get } from "@/lib/db";
+import { checkRateLimit, clearRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
 
 async function actor() {
   const user = await currentUser();
@@ -63,18 +64,35 @@ export async function signInAction(_state: AuthState, formData: FormData): Promi
   const identifier = String(formData.get("identifier") ?? "");
   const password = String(formData.get("password") ?? "");
 
-  const limit = checkRateLimit(`signin:${identifier.trim().toLowerCase()}`);
+  const key = `signin:${identifier.trim().toLowerCase()}`;
+  const limit = await checkRateLimit(await db(), key);
   if (!limit.ok) return { error: limit.error };
 
   const result = await authenticate(identifier, password);
   if (!result.ok) return { error: result.error };
-  clearRateLimit(`signin:${identifier.trim().toLowerCase()}`);
+  await clearRateLimit(await db(), key);
   await setSessionCookie(await createSession(result.userId));
   redirect(safeNext(formData.get("next")) ?? "/");
 }
 
+/**
+ * Everyone's sign-ups share this ceiling. It is high because it has to let a
+ * busy day through: set low, one person refreshing a form locks the door for
+ * everybody. The per-address limit below is the real brake, where it can run.
+ */
+const SIGNUP_CEILING = { max: 200 };
+
 export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
-  const limit = checkRateLimit("signup");
+  const store = await db();
+  // The header is the client's to write unless a proxy of ours overwrites it.
+  const address = process.env.VERSO_TRUST_PROXY === "1"
+    ? proxiedClientAddress((await headers()).get("x-forwarded-for"))
+    : null;
+  if (address) {
+    const perAddress = await checkRateLimit(store, `signup:${address}`);
+    if (!perAddress.ok) return { error: perAddress.error };
+  }
+  const limit = await checkRateLimit(store, "signup", SIGNUP_CEILING);
   if (!limit.ok) return { error: limit.error };
 
   const result = await registerUser({
@@ -174,7 +192,7 @@ const WRITE_LIMITS = {
 
 export async function toggleLikeAction(formData: FormData) {
   const user = await actor();
-  if (!checkRateLimit(`like:${user.id}`, WRITE_LIMITS.like).ok) {
+  if (!(await checkRateLimit(await db(), `like:${user.id}`, WRITE_LIMITS.like)).ok) {
     revalidatePath(String(formData.get("next") ?? "/"));
     return;
   }
@@ -185,7 +203,7 @@ export async function toggleLikeAction(formData: FormData) {
 
 export async function addCommentAction(formData: FormData) {
   const user = await actor();
-  if (!checkRateLimit(`comment:${user.id}`, WRITE_LIMITS.comment).ok) {
+  if (!(await checkRateLimit(await db(), `comment:${user.id}`, WRITE_LIMITS.comment)).ok) {
     redirect(String(formData.get("next") ?? "/"));
   }
   await addComment(user.id, Number(formData.get("sighting_id")), String(formData.get("body") ?? ""));
@@ -194,7 +212,7 @@ export async function addCommentAction(formData: FormData) {
 
 export async function toggleFollowAction(formData: FormData) {
   const user = await actor();
-  if (!checkRateLimit(`follow:${user.id}`, WRITE_LIMITS.follow).ok) {
+  if (!(await checkRateLimit(await db(), `follow:${user.id}`, WRITE_LIMITS.follow)).ok) {
     revalidatePath(String(formData.get("next") ?? "/"));
     return;
   }
@@ -247,7 +265,7 @@ export async function createListAction(formData: FormData) {
   const user = await actor();
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
-  if (!checkRateLimit(`list:${user.id}`, WRITE_LIMITS.list).ok) return;
+  if (!(await checkRateLimit(await db(), `list:${user.id}`, WRITE_LIMITS.list)).ok) return;
   const list = await createList({
     userId: user.id,
     title,

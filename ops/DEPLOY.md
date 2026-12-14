@@ -53,7 +53,8 @@ baked into the image.
 
 Reverse proxy: terminate TLS in whatever already fronts the host and forward
 to `:3000`. Verso sets its own CSP with per-request nonces; don't let the
-proxy inject headers over it.
+proxy inject headers over it. With the proxy in place set `VERSO_TRUST_PROXY=1`, so
+sign-ups are limited per client address and not only by the shared ceiling.
 
 ## Shape 3 — Vercel + Neon (serverless)
 
@@ -84,6 +85,7 @@ vercel env add VERSO_MAIL_WEBHOOK production          # https://api.resend.com/e
 vercel env add VERSO_MAIL_TOKEN production            # re_…
 vercel env add VERSO_MAIL_FROM production             # Verso <verso@your-domain>
 vercel env add VERSO_STAFF_BOOTSTRAP production       # your handle
+vercel env add VERSO_TRUST_PROXY production           # 1: limit sign-ups per client address
 
 # 4. Ship it.
 vercel --prod

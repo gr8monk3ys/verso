@@ -54,17 +54,6 @@ on the wall" — is only seen next time someone opens the app, which is precisel
 when it is least useful. Needs a real transactional sender behind the existing
 `VERSO_MAIL` seam, plus a digest and unsubscribe handling.
 
-### A shared rate-limit store
-The database moved to Postgres (2026-08) — PGlite in-process on one box,
-managed Neon on serverless — so the query layer, the session store and the
-media seam all run the same on Vercel as on a local box. What did **not** make
-the trip is the rate limiter: it is still an in-process fixed window, so on
-serverless the effective limit is the configured value times the number of
-live instances. Fluid Compute concentrating traffic plus scrypt's per-attempt
-cost make that a real brake at launch scale, but the honest fix is a
-`rate_limits` table on the same Postgres database, shared by every instance. The
-per-user write limits on comments, follows and likes share this.
-
 ### One-box backups, ported to Postgres
 On serverless this is Neon's job — managed backups and point-in-time restore.
 On one box it is unfinished: `scripts/backup.mjs` / `scripts/restore.mjs` and the

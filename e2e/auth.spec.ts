@@ -2,9 +2,6 @@ import { createServer, type Server } from "node:http";
 import { type Page } from "@playwright/test";
 import { DEMO_PASSWORD, expect, signIn, signOut, test } from "./helpers";
 
-// Sign-up is limited to 10 per 15 minutes for the whole server and every
-// submission counts, so this file spends 3 (taken, malformed, real) and
-// account.spec.ts spends 1.
 const run = Date.now().toString(36);
 const handle = `au${run}`;
 const email = `${handle}@example.test`;
@@ -105,6 +102,22 @@ test("a wrong password shows an error and does not sign in", async ({ page }) =>
   await expect(page).toHaveURL("/sign-in");
   await page.goto("/me");
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("ten wrong passwords in a row lock that name out, and only that name", async ({ page }) => {
+  // Nobody's account, so no other test's sign-in is caught by the lock.
+  const stranger = `nobody${run}`;
+  await page.goto("/sign-in");
+  for (let attempt = 0; attempt <= 10; attempt++) {
+    const answered = page.waitForResponse((response) => response.request().method() === "POST");
+    await submitSignIn(page, stranger, "not-the-password");
+    await answered;
+  }
+  await expect(page.getByText(/Too many attempts\. Try again in 15 minutes\./)).toBeVisible();
+
+  await submitSignIn(page, handle, password);
+  await expect(page).toHaveURL("/");
+  await signOut(page);
 });
 
 test("signing in works with the email address as well as the handle", async ({ page }) => {

@@ -143,7 +143,7 @@ export async function reportAction(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/sign-in");
 
-  const limit = checkRateLimit(`report:${user.id}`, { max: 20 });
+  const limit = await checkRateLimit(await db(), `report:${user.id}`, { max: 20 });
   if (!limit.ok) redirect(String(formData.get("next") ?? "/"));
 
   await report(await db(), {

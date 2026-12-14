@@ -63,7 +63,7 @@ export async function requestResetAction(
     done: "If that matches an account, a reset link is on its way. It expires in an hour.",
   };
 
-  const limit = checkRateLimit(`reset:${identifier.toLowerCase()}`, { max: 5 });
+  const limit = await checkRateLimit(await db(), `reset:${identifier.toLowerCase()}`, { max: 5 });
   if (!limit.ok) return { error: limit.error };
   if (!identifier) return generic;
 
