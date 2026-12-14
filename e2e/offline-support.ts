@@ -5,17 +5,22 @@ export const VENUE = { id: 1, slug: "met-fifth-avenue", name: "The Met Fifth Ave
 export type Work = { id: number; title: string };
 
 /**
- * Works whose title is unique in the venue and plain enough to display
- * unchanged, picked at random so neither a repeated run nor a parallel one
+ * Works whose title is unique in the venue however it is capitalised (the
+ * search does not tell "Virgin and child" from eight "Virgin and Child"s) and
+ * plain enough to display unchanged, picked at random so neither a repeated run nor a parallel one
  * finds another's sightings in the diary.
  */
 export async function pickWorks(request: APIRequestContext, count: number): Promise<Work[]> {
   const response = await request.get(`/api/catalogue?venue=${VENUE.slug}&full`);
   const { works } = (await response.json()) as { works: Work[] };
   const seen = new Map<string, number>();
-  for (const work of works) seen.set(work.title, (seen.get(work.title) ?? 0) + 1);
+  for (const work of works) {
+    const title = work.title.toLowerCase();
+    seen.set(title, (seen.get(title) ?? 0) + 1);
+  }
   const plain = works.filter(
-    (work) => /^[A-Za-z]+( [A-Za-z]+){1,4}$/.test(work.title) && seen.get(work.title) === 1,
+    (work) =>
+      /^[A-Za-z]+( [A-Za-z]+){1,4}$/.test(work.title) && seen.get(work.title.toLowerCase()) === 1,
   );
   const start = Math.floor(Math.random() * plain.length);
   const picked = Array.from({ length: count }, (_, index) => plain[(start + index * 101) % plain.length]);
@@ -62,12 +67,54 @@ export async function arriveAtVenue(page: Page) {
     .toBeGreaterThan(1000);
 }
 
-/** Finds a work in the capture search box and taps its Log button. */
+/** The capture screen's own list of what this visit has logged. */
+export function thisVisit(page: Page) {
+  return page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "This visit" }) })
+    .getByRole("listitem");
+}
+
+/** Finds a work in the capture search box, taps its Log button and waits for the screen to say it is logged. */
 export async function logFromSearch(page: Page, title: string) {
   await page.getByPlaceholder("Search this venue").fill(title);
   const row = page.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
   await row.getByRole("button", { name: "Log" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: title }).first()).toBeVisible();
+  await expect(thisVisit(page).filter({ hasText: title }).first()).toBeVisible();
+}
+
+/**
+ * Makes the device's storage slow to open, as on an old phone with a full
+ * disk, until the next page load.
+ */
+export async function slowStorage(page: Page, delayMs: number) {
+  await page.evaluate((delay) => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args: Parameters<IDBFactory["open"]>) {
+      const real = open.apply(this, args);
+      const late = { result: undefined as IDBDatabase | undefined, error: null as DOMException | null } as {
+        result: IDBDatabase | undefined;
+        error: DOMException | null;
+        onsuccess?: () => void;
+        onerror?: () => void;
+        onupgradeneeded?: () => void;
+      };
+      real.onupgradeneeded = () => {
+        late.result = real.result;
+        late.onupgradeneeded?.();
+      };
+      real.onerror = () => {
+        late.error = real.error;
+        late.onerror?.();
+      };
+      real.onsuccess = () =>
+        setTimeout(() => {
+          late.result = real.result;
+          late.onsuccess?.();
+        }, delay);
+      return late as unknown as IDBOpenDBRequest;
+    };
+  }, delayMs);
 }
 
 export function queuedOnDevice(page: Page) {

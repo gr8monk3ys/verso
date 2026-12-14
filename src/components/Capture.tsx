@@ -66,6 +66,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   const [pendingRating, setPendingRating] = useState<Logged | null>(null);
   const [offlineWorks, setOfflineWorks] = useState<OfflineWork[]>([]);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -259,27 +260,34 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
         artist: candidate.artist,
         rating: null,
       };
-      setLogged((current) => [entry, ...current]);
-      setPendingRating(entry);
       setQuery("");
       setResults([]);
+      setUnsaved(null);
 
-      await enqueue({
-        clientUuid,
-        workId: candidate.workId,
-        workTitle: displayTitle(candidate.title),
-        workArtist: candidate.artist,
-        venueId,
-        seenOn: today,
-        rating: null,
-        review: null,
-        tags: [],
-        source: "capture",
-        encounter: "original",
-        recognitionRank: rank,
-        recognitionTopWorkId: candidates[0]?.workId ?? null,
-        recognitionScore: candidates[0]?.score ?? null,
-      });
+      // Written to the device first: "Logged" is only shown once it is true.
+      try {
+        await enqueue({
+          clientUuid,
+          workId: candidate.workId,
+          workTitle: displayTitle(candidate.title),
+          workArtist: candidate.artist,
+          venueId,
+          seenOn: today,
+          rating: null,
+          review: null,
+          tags: [],
+          source: "capture",
+          encounter: "original",
+          recognitionRank: rank,
+          recognitionTopWorkId: candidates[0]?.workId ?? null,
+          recognitionScore: candidates[0]?.score ?? null,
+        });
+      } catch {
+        setUnsaved(entry.title);
+        return;
+      }
+      setLogged((current) => [entry, ...current]);
+      setPendingRating(entry);
 
       // Next work: re-shortlist so the same painting isn't offered twice.
       void identify();
@@ -290,27 +298,33 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   const rateLast = useCallback(
     async (value: number | null) => {
       if (!pendingRating) return;
+      setUnsaved(null);
+      // Re-queueing the same clientUuid replaces the queued copy while it is
+      // still local; once synced, the rating goes through the same path as any
+      // later edit.
+      try {
+        await enqueue({
+          clientUuid: pendingRating.clientUuid,
+          workId: pendingRating.workId,
+          workTitle: pendingRating.title,
+          workArtist: pendingRating.artist,
+          venueId,
+          seenOn: today,
+          rating: value,
+          review: null,
+          tags: [],
+          source: "capture",
+          encounter: "original",
+        });
+      } catch {
+        setUnsaved(`Your rating of ${pendingRating.title}`);
+        return;
+      }
       setLogged((current) =>
         current.map((item) =>
           item.clientUuid === pendingRating.clientUuid ? { ...item, rating: value } : item,
         ),
       );
-      // Re-queueing the same clientUuid replaces the queued copy while it is
-      // still local; once synced, the rating goes through the same path as any
-      // later edit.
-      await enqueue({
-        clientUuid: pendingRating.clientUuid,
-        workId: pendingRating.workId,
-        workTitle: pendingRating.title,
-        workArtist: pendingRating.artist,
-        venueId,
-        seenOn: today,
-        rating: value,
-        review: null,
-        tags: [],
-        source: "capture",
-        encounter: "original",
-      });
     },
     [pendingRating, venueId, today],
   );
@@ -445,6 +459,13 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           </ul>
         )}
       </section>
+
+      {unsaved && (
+        <p role="alert" className="border border-[var(--color-accent)] px-3 py-2 text-sm">
+          <strong>{unsaved}</strong> could not be saved on this device. Free some space or leave
+          private browsing, then try again.
+        </p>
+      )}
 
       {pendingRating && (
         <section className="border rule p-3">
