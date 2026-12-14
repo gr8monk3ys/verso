@@ -219,7 +219,7 @@ export async function exhibitionWorks(exhibitionId: number) {
             MIN(source.position) AS position
        FROM (SELECT work_id, position, 1 AS curated FROM inclusions WHERE exhibition_id = ?
              UNION ALL
-             SELECT DISTINCT work_id, NULL, 0 FROM sightings
+             SELECT DISTINCT work_id, NULL::integer, 0 FROM sightings
               WHERE exhibition_id = ? AND is_private = 0) source
        JOIN works w ON w.id = source.work_id
       GROUP BY w.id
