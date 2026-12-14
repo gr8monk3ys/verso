@@ -1,4 +1,5 @@
 import { expect, signIn, test } from "./helpers";
+import { setFollowing } from "./social-helpers";
 import { logSighting, sessionFor, stamp } from "./staff-support";
 
 const INTERNAL_PAGES = [
@@ -55,7 +56,7 @@ test("the gates page shows V0, V1 and the catalogue guardrail with a state each,
   await expect(page.getByText("GENERATED DATA")).toBeVisible();
 });
 
-test("a report is reviewed by staff: hiding removes the review from the work page, dismissing leaves it", async ({ browser, baseURL, page }) => {
+test("a report is reviewed by staff: hiding removes the review from the work page, the feed and its own page, dismissing leaves it", async ({ browser, baseURL, page }) => {
   const slug = "tiger-in-repose-barye";
   const hidden = `Hide me ${stamp}`;
   const kept = `Keep me ${stamp}`;
@@ -64,6 +65,10 @@ test("a report is reviewed by staff: hiding removes the review from the work pag
   const ivo = await sessionFor(browser, baseURL, "ivo18");
   const hiddenPath = await logSighting(ines.page, slug, { review: hidden });
   const keptPath = await logSighting(ivo.page, slug, { review: kept });
+
+  await setFollowing(ivo.page, "ines", true);
+  await ivo.page.goto("/");
+  await expect(ivo.page.getByText(hidden)).toBeVisible();
 
   for (const [reporter, path] of [[ivo.page, hiddenPath], [ines.page, keptPath]] as const) {
     await reporter.goto(path);
@@ -90,6 +95,15 @@ test("a report is reviewed by staff: hiding removes the review from the work pag
   await anon.goto(`/work/${slug}`);
   await expect(anon.getByText(kept)).toBeVisible();
   await expect(anon.getByText(hidden)).toHaveCount(0);
+
+  await anon.goto(hiddenPath);
+  await expect(anon.locator(`a[href="/work/${slug}"]`).first()).toBeVisible();
+  await expect(anon.getByText(hidden)).toHaveCount(0);
+  await ivo.page.goto("/");
+  await expect(ivo.page.locator(`a[href="${hiddenPath}"]`).first()).toBeVisible();
+  await expect(ivo.page.getByText(hidden)).toHaveCount(0);
+  await ines.page.goto(hiddenPath);
+  await expect(ines.page.getByText(hidden)).toBeVisible();
 
   await Promise.all([ines.context.close(), ivo.context.close(), visitor.close()]);
 });

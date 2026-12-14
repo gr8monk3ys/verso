@@ -89,19 +89,27 @@ export async function consumeResetToken(db, token, newPassword) {
     return { ok: false, error: "Use at least 8 characters." };
   }
 
-  await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
-    hashPassword(newPassword),
-    verified.userId,
-  );
-  await db.prepare(`UPDATE password_resets SET used_at = ${NOW} WHERE token_hash = ?`).run(
-    hashToken(token),
-  );
-  await db.prepare(
-    `UPDATE password_resets SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`,
-  ).run(verified.userId);
-  await db.prepare("DELETE FROM sessions WHERE user_id = ?").run(verified.userId);
+  // The token being used is one of the user's outstanding ones, so it goes too.
+  await changePassword(db, verified.userId, newPassword);
 
   return { ok: true, userId: verified.userId };
+}
+
+/**
+ * Set a new password for a signed-in user. A reset link asked for before the
+ * change dies with the old password, as does every session; the caller signs
+ * the current device back in.
+ *
+ * @param {any} db
+ * @param {number} userId
+ * @param {string} newPassword
+ */
+export async function changePassword(db, userId, newPassword) {
+  await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(newPassword), userId);
+  await db.prepare(
+    `UPDATE password_resets SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`,
+  ).run(userId);
+  await db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
 }
 
 /** Housekeeping. */

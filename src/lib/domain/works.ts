@@ -1,4 +1,5 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, get } from "@/lib/db";
 import { currentDisplay } from "@/lib/domain/display.mjs";
 import { db } from "@/lib/db";
@@ -48,9 +49,9 @@ const CARD_COLUMNS = `
   v.name AS venue_name,
   v.slug AS venue_slug,
   d.location_label AS location_label,
-  (SELECT AVG(rating) / 2.0 FROM sightings s
-    WHERE s.work_id = w.id AND s.rating IS NOT NULL AND s.is_private = 0) AS avg_rating,
-  (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id AND s.is_private = 0) AS sighting_count
+  (SELECT AVG(rating) / 2.0 FROM ${PUBLIC_SIGHTINGS} s
+    WHERE s.work_id = w.id AND s.rating IS NOT NULL) AS avg_rating,
+  (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s WHERE s.work_id = w.id) AS sighting_count
 `;
 
 const CARD_JOINS = `
@@ -156,8 +157,8 @@ export async function worksByTag(tag: string, limit = 60): Promise<WorkCard[]> {
     `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
       WHERE w.id IN (
         SELECT s.work_id FROM sighting_tags t
-          JOIN sightings s ON s.id = t.sighting_id
-         WHERE t.tag = ? AND s.is_private = 0)
+          JOIN ${PUBLIC_SIGHTINGS} s ON s.id = t.sighting_id
+         WHERE t.tag = ?)
       ORDER BY sighting_count DESC, w.id
       LIMIT ?`,
     tag,
@@ -208,8 +209,8 @@ export async function popularWorks(options: { days?: number | null; limit?: numb
     `SELECT ${CARD_COLUMNS}, logged.logger_count
      ${CARD_JOINS}
        JOIN (SELECT s.work_id, COUNT(DISTINCT s.user_id) AS logger_count
-               FROM sightings s JOIN users u ON u.id = s.user_id
-              WHERE s.is_private = 0 AND u.is_private = 0 ${window}
+               FROM ${PUBLIC_SIGHTINGS} s
+              WHERE TRUE ${window}
               GROUP BY s.work_id) logged ON logged.work_id = w.id
       ORDER BY logged.logger_count DESC, avg_rating DESC, w.id
       LIMIT ?`,
@@ -275,8 +276,8 @@ export type RatingSummary = {
 /** Aggregate rating for a public Work page (V1). */
 export async function ratingSummary(workId: number): Promise<RatingSummary> {
   const rows = await all<{ rating: number; n: number }>(
-    `SELECT rating, COUNT(*) AS n FROM sightings
-      WHERE work_id = ? AND rating IS NOT NULL AND is_private = 0
+    `SELECT rating, COUNT(*) AS n FROM ${PUBLIC_SIGHTINGS} s
+      WHERE work_id = ? AND rating IS NOT NULL
       GROUP BY rating`,
     workId,
   );
@@ -341,8 +342,8 @@ export async function topTagsForWork(workId: number, limit = 8) {
   return await all<{ tag: string; n: number }>(
     `SELECT t.tag, COUNT(*) AS n
        FROM sighting_tags t
-       JOIN sightings s ON s.id = t.sighting_id
-      WHERE s.work_id = ? AND s.is_private = 0
+       JOIN ${PUBLIC_SIGHTINGS} s ON s.id = t.sighting_id
+      WHERE s.work_id = ?
       GROUP BY t.tag ORDER BY n DESC LIMIT ?`,
     workId,
     limit,

@@ -58,7 +58,12 @@ export type SightingCard = Sighting & {
   tags: string | null;
 };
 
-const CARD_SELECT = `
+/**
+ * A sighting with its work, venue and owner. `sightings` is for the owner's own
+ * view; anyone else reads PUBLIC_SIGHTINGS, which leaves out what is private
+ * and blanks a hidden review.
+ */
+const cardsFrom = (source: string) => `
   SELECT s.*,
          w.slug AS work_slug, w.title AS work_title, w.artist_display AS work_artist,
          w.date_display AS work_date, w.image_url AS work_image,
@@ -67,11 +72,17 @@ const CARD_SELECT = `
          (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
          (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
          (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
-    FROM sightings s
+    FROM ${source} s
     JOIN works w ON w.id = s.work_id
     JOIN users u ON u.id = s.user_id
     LEFT JOIN venues v ON v.id = s.venue_id
 `;
+
+/** Leaves out anyone the viewer has blocked or who has blocked the viewer; binds the viewer twice. */
+export const NOT_BLOCKED = `NOT EXISTS (
+  SELECT 1 FROM blocks b
+   WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+      OR (b.blocked_id = ? AND b.blocker_id = s.user_id))`;
 
 /**
  * Create a Sighting.
@@ -120,21 +131,6 @@ export function sightingPatchFromForm(formData: FormData): SightingPatch {
 }
 
 /**
- * Whether a sighting is visible to anyone but its owner. Same rule as
- * photoViewer below: the sighting inherits its owner's account privacy,
- * because a private diary must not be readable one enumerable /sighting URL
- * below the closed door on the profile. Null when the sighting doesn't exist.
- */
-export async function sightingVisibility(
-  id: number,
-): Promise<{ ownerId: number; isPrivate: boolean } | null> {
-  return (await store.sightingVisibility(await db(), id)) as {
-    ownerId: number;
-    isPrivate: boolean;
-  } | null;
-}
-
-/**
  * Delete a sighting and the photograph attached to it.
  *
  * The DB row goes by cascade; the file on disk does not, and "we deleted your
@@ -180,8 +176,15 @@ export async function photoViewer(
   };
 }
 
-export async function sightingById(id: number): Promise<SightingCard | undefined> {
-  return get<SightingCard>(`${CARD_SELECT} WHERE s.id = ?`, id);
+/** One sighting as this viewer may see it: whole for its owner, the public part for anyone else. */
+export async function sightingById(
+  id: number,
+  viewerId: number | null,
+): Promise<SightingCard | undefined> {
+  return (
+    (await get<SightingCard>(`${cardsFrom("sightings")} WHERE s.id = ? AND s.user_id = ?`, id, viewerId)) ??
+    get<SightingCard>(`${cardsFrom(store.PUBLIC_SIGHTINGS)} WHERE s.id = ?`, id)
+  );
 }
 
 export async function sightingsForUser(
@@ -189,10 +192,9 @@ export async function sightingsForUser(
   options: { limit?: number; offset?: number; workId?: number; viewerId?: number | null } = {},
 ): Promise<SightingCard[]> {
   const { limit = 40, offset = 0, workId, viewerId = null } = options;
-  const privacy = viewerId === userId ? "" : "AND s.is_private = 0";
   return all<SightingCard>(
-    `${CARD_SELECT}
-      WHERE s.user_id = ? ${privacy} ${workId ? "AND s.work_id = ?" : ""}
+    `${cardsFrom(viewerId === userId ? "sightings" : store.PUBLIC_SIGHTINGS)}
+      WHERE s.user_id = ? ${workId ? "AND s.work_id = ?" : ""}
       ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')) DESC, s.id DESC
       LIMIT ? OFFSET ?`,
     ...(workId ? [userId, workId, limit, offset] : [userId, limit, offset]),
@@ -205,7 +207,7 @@ export async function worksSeenByUser(
   options: { limit?: number; offset?: number; viewerId?: number | null } = {},
 ) {
   const { limit = 60, offset = 0, viewerId = null } = options;
-  const privacy = viewerId === userId ? "" : "AND s.is_private = 0";
+  const source = viewerId === userId ? "sightings" : store.PUBLIC_SIGHTINGS;
   return all<{
     work_id: number;
     slug: string;
@@ -220,8 +222,8 @@ export async function worksSeenByUser(
             COUNT(*) AS times_seen,
             MAX(COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))) AS last_seen,
             MAX(s.rating) AS best_rating
-       FROM sightings s JOIN works w ON w.id = s.work_id
-      WHERE s.user_id = ? ${privacy}
+       FROM ${source} s JOIN works w ON w.id = s.work_id
+      WHERE s.user_id = ?
       GROUP BY w.id
       ORDER BY last_seen DESC, MAX(s.id) DESC
       LIMIT ? OFFSET ?`,
@@ -240,7 +242,7 @@ export async function worksSeenByUser(
  */
 export async function unratedSightings(userId: number, limit = 20): Promise<SightingCard[]> {
   return all<SightingCard>(
-    `${CARD_SELECT}
+    `${cardsFrom("sightings")}
       WHERE s.user_id = ? AND s.rating IS NULL
         AND (s.review IS NULL OR trim(s.review) = '')
       ORDER BY s.created_at DESC LIMIT ?`,
@@ -264,13 +266,9 @@ export async function popularReviews(
   viewerId: number | null = null,
 ): Promise<SightingCard[]> {
   return all<SightingCard>(
-    `${CARD_SELECT}
+    `${cardsFrom(store.PUBLIC_SIGHTINGS)}
       WHERE s.work_id = ? AND s.review IS NOT NULL AND trim(s.review) <> ''
-        AND s.review_public = 1 AND s.is_private = 0 AND u.is_private = 0
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-           WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
-              OR (b.blocked_id = ? AND b.blocker_id = s.user_id))
+        AND ${NOT_BLOCKED}
       ORDER BY like_count DESC, s.created_at DESC LIMIT ?`,
     workId,
     viewerId,
@@ -285,12 +283,8 @@ export async function recentSightingsForWork(
   viewerId: number | null = null,
 ): Promise<SightingCard[]> {
   return all<SightingCard>(
-    `${CARD_SELECT}
-      WHERE s.work_id = ? AND s.is_private = 0 AND u.is_private = 0
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-           WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
-              OR (b.blocked_id = ? AND b.blocker_id = s.user_id))
+    `${cardsFrom(store.PUBLIC_SIGHTINGS)}
+      WHERE s.work_id = ? AND ${NOT_BLOCKED}
       ORDER BY COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD')) DESC, s.id DESC LIMIT ?`,
     workId,
     viewerId,
@@ -299,12 +293,18 @@ export async function recentSightingsForWork(
   );
 }
 
-export async function sightingsForExhibition(exhibitionId: number, limit = 30): Promise<SightingCard[]> {
+export async function sightingsForExhibition(
+  exhibitionId: number,
+  limit = 30,
+  viewerId: number | null = null,
+): Promise<SightingCard[]> {
   return all<SightingCard>(
-    `${CARD_SELECT}
-      WHERE s.exhibition_id = ? AND s.is_private = 0 AND u.is_private = 0
+    `${cardsFrom(store.PUBLIC_SIGHTINGS)}
+      WHERE s.exhibition_id = ? AND ${NOT_BLOCKED}
       ORDER BY s.created_at DESC LIMIT ?`,
     exhibitionId,
+    viewerId,
+    viewerId,
     limit,
   );
 }

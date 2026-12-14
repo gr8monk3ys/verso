@@ -133,25 +133,44 @@ export async function createSighting(db, input) {
 }
 
 /**
- * Who may see a sighting at all, resolved the same way its photograph is
- * (photoViewer / the /api/media route): a sighting inherits its owner's
- * account privacy as well as its own flag. A private diary must not be
- * readable one enumerable URL below the closed door on the profile page.
- * Returns null when the sighting does not exist.
+ * What anyone other than the owner may see of a sighting: nothing when it or
+ * its owner's diary is private, no review text when the review is hidden (by
+ * the owner, or by staff), and never the private note. Read other people's
+ * sightings with `FROM ${PUBLIC_SIGHTINGS} s` and not from the table, so none
+ * of those rules can be forgotten one query at a time.
  */
-export async function sightingVisibility(db, sightingId) {
+export const PUBLIC_SIGHTINGS = `(
+  SELECT ps.id, ps.client_uuid, ps.user_id, ps.work_id, ps.venue_id, ps.exhibition_id,
+         ps.seen_on, ps.date_precision, ps.rating,
+         CASE WHEN ps.review_public = 1 THEN ps.review END AS review,
+         ps.review_public, NULL::text AS private_note, ps.photo_path, ps.source,
+         ps.encounter, ps.is_private, ps.created_at, ps.updated_at
+    FROM sightings ps JOIN users pu ON pu.id = ps.user_id
+   WHERE ps.is_private = 0 AND pu.is_private = 0)`;
+
+/**
+ * Whether this person may see the sighting at all: its owner always, anyone
+ * else only when it is public and no block stands between them and the owner.
+ *
+ * @param {any} db
+ * @param {number | null} viewerId null when signed out
+ * @param {number} sightingId
+ * @returns {Promise<boolean>}
+ */
+export async function canSeeSighting(db, viewerId, sightingId) {
   const row = await db
     .prepare(
-      `SELECT s.user_id, s.is_private, u.is_private AS owner_private
-         FROM sightings s JOIN users u ON u.id = s.user_id
-        WHERE s.id = ?`,
+      `SELECT 1 FROM sightings s
+        WHERE s.id = ?
+          AND (s.user_id = ?
+               OR (EXISTS (SELECT 1 FROM ${PUBLIC_SIGHTINGS} p WHERE p.id = s.id)
+                   AND NOT EXISTS (
+                     SELECT 1 FROM blocks b
+                      WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+                         OR (b.blocked_id = ? AND b.blocker_id = s.user_id))))`,
     )
-    .get(sightingId);
-  if (!row) return null;
-  return {
-    ownerId: row.user_id,
-    isPrivate: Boolean(row.is_private || row.owner_private),
-  };
+    .get(sightingId, viewerId, viewerId, viewerId);
+  return Boolean(row);
 }
 
 /**

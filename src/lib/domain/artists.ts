@@ -1,5 +1,7 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, get } from "@/lib/db";
+import { NOT_BLOCKED } from "@/lib/domain/sightings";
 import type { WorkCard } from "@/lib/domain/works";
 
 /**
@@ -67,8 +69,8 @@ export async function worksByArtist(
   const { limit = 200, offset = 0 } = options;
   return await all<ArtistWork>(
     `SELECT w.*,
-            (SELECT COUNT(*) FROM sightings s
-              WHERE s.work_id = w.id AND s.is_private = 0) AS log_count,
+            (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s
+              WHERE s.work_id = w.id) AS log_count,
             (SELECT s.rating FROM sightings s
               WHERE s.work_id = w.id AND s.user_id = ? AND s.rating IS NOT NULL
               ORDER BY s.seen_on DESC LIMIT 1) AS viewer_rating,
@@ -121,8 +123,8 @@ export type ArtistRatingSummary = {
 export async function artistRatingSummary(artistId: number): Promise<ArtistRatingSummary> {
   const rows = await all<{ rating: number; n: number }>(
     `SELECT s.rating, COUNT(*) AS n
-       FROM sightings s JOIN work_artists wa ON wa.work_id = s.work_id
-      WHERE wa.artist_id = ? AND s.rating IS NOT NULL AND s.is_private = 0
+       FROM ${PUBLIC_SIGHTINGS} s JOIN work_artists wa ON wa.work_id = s.work_id
+      WHERE wa.artist_id = ? AND s.rating IS NOT NULL
       GROUP BY s.rating`,
     artistId,
   );
@@ -149,22 +151,28 @@ export type ArtistReview = {
 };
 
 /** Popular reviews across the artist's works — the film-page pattern, widened. */
-export async function reviewsForArtist(artistId: number, limit = 6): Promise<ArtistReview[]> {
+export async function reviewsForArtist(
+  artistId: number,
+  limit = 6,
+  viewerId: number | null = null,
+): Promise<ArtistReview[]> {
   return await all<ArtistReview>(
     `SELECT s.id, s.review, s.rating, s.seen_on,
             u.handle, u.display_name,
             w.title AS work_title, w.slug AS work_slug,
             (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count
-       FROM sightings s
+       FROM ${PUBLIC_SIGHTINGS} s
        JOIN work_artists wa ON wa.work_id = s.work_id
        JOIN works w ON w.id = s.work_id
        JOIN users u ON u.id = s.user_id
       WHERE wa.artist_id = ?
         AND s.review IS NOT NULL AND TRIM(s.review) <> ''
-        AND s.is_private = 0 AND s.review_public = 1 AND u.is_private = 0
+        AND ${NOT_BLOCKED}
       ORDER BY like_count DESC, s.created_at DESC
       LIMIT ?`,
     artistId,
+    viewerId,
+    viewerId,
     limit,
   );
 }

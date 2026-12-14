@@ -1,4 +1,5 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, get } from "@/lib/db";
 
 // starts_on / ends_on are TEXT dates ('YYYY-MM-DD'), so compare against a
@@ -24,7 +25,7 @@ export async function activeVenues() {
     await all<Venue & { work_count: number; sighting_count: number }>(
       `SELECT v.*,
             (SELECT COUNT(*) FROM displays d WHERE d.venue_id = v.id AND d.ended_on IS NULL) AS work_count,
-            (SELECT COUNT(*) FROM sightings s WHERE s.venue_id = v.id) AS sighting_count
+            (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s WHERE s.venue_id = v.id) AS sighting_count
        FROM venues v
       ORDER BY work_count DESC, v.name`,
     )
@@ -63,9 +64,9 @@ export async function topRatedAtVenue(venueId: number, limit = 12) {
   }>(
     `SELECT w.id, w.slug, w.title, w.artist_display, w.date_display, w.image_url,
             AVG(s.rating) / 2.0 AS avg_rating, COUNT(s.rating) AS n
-       FROM sightings s
+       FROM ${PUBLIC_SIGHTINGS} s
        JOIN works w ON w.id = s.work_id
-      WHERE s.venue_id = ? AND s.rating IS NOT NULL AND s.is_private = 0
+      WHERE s.venue_id = ? AND s.rating IS NOT NULL
       GROUP BY w.id
      HAVING COUNT(s.rating) >= 2
       ORDER BY avg_rating DESC, n DESC
@@ -108,8 +109,8 @@ const EXHIBITION_COLUMNS = `
   e.*, v.name AS venue_name, v.slug AS venue_slug,
   (SELECT COUNT(DISTINCT work_id) FROM
      (SELECT work_id FROM inclusions i WHERE i.exhibition_id = e.id
-      UNION SELECT work_id FROM sightings s
-       WHERE s.exhibition_id = e.id AND s.is_private = 0)) AS work_count
+      UNION SELECT work_id FROM ${PUBLIC_SIGHTINGS} s
+       WHERE s.exhibition_id = e.id)) AS work_count
 `;
 
 /**
@@ -211,16 +212,16 @@ export async function exhibitionWorks(exhibitionId: number) {
     curated: number;
   }>(
     `SELECT w.id, w.slug, w.title, w.artist_display, w.date_display, w.image_url,
-            (SELECT AVG(rating) / 2.0 FROM sightings s
-              WHERE s.work_id = w.id AND s.rating IS NOT NULL AND s.is_private = 0) AS avg_rating,
-            (SELECT COUNT(*) FROM sightings s
-              WHERE s.work_id = w.id AND s.exhibition_id = ? AND s.is_private = 0) AS sighting_count,
+            (SELECT AVG(rating) / 2.0 FROM ${PUBLIC_SIGHTINGS} s
+              WHERE s.work_id = w.id AND s.rating IS NOT NULL) AS avg_rating,
+            (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s
+              WHERE s.work_id = w.id AND s.exhibition_id = ?) AS sighting_count,
             MAX(source.curated) AS curated,
             MIN(source.position) AS position
        FROM (SELECT work_id, position, 1 AS curated FROM inclusions WHERE exhibition_id = ?
              UNION ALL
-             SELECT DISTINCT work_id, NULL::integer, 0 FROM sightings
-              WHERE exhibition_id = ? AND is_private = 0) source
+             SELECT DISTINCT work_id, NULL::integer, 0 FROM ${PUBLIC_SIGHTINGS} s
+              WHERE exhibition_id = ?) source
        JOIN works w ON w.id = source.work_id
       GROUP BY w.id
       ORDER BY curated DESC, position, sighting_count DESC, w.id`,
@@ -237,7 +238,7 @@ export async function exhibitionSummary(exhibitionId: number) {
             COUNT(*) AS sightings,
             COUNT(DISTINCT work_id) AS works_seen,
             AVG(rating) / 2.0 AS avg_rating
-       FROM sightings WHERE exhibition_id = ? AND is_private = 0`,
+       FROM ${PUBLIC_SIGHTINGS} s WHERE exhibition_id = ?`,
     exhibitionId,
   ))!;
 }

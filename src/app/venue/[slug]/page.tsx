@@ -10,6 +10,7 @@ import {
   venueBySlug,
 } from "@/lib/domain/venues";
 import { get } from "@/lib/db";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
 import { displayArtist, displayTitle, pluralize } from "@/lib/format";
@@ -51,7 +52,7 @@ export default async function VenuePage({
   const exhibitions = await exhibitionsAt(venue.id);
   const counts = (await get<{ on_view: number; sightings: number; crowd: number }>(
     `SELECT (SELECT COUNT(*) FROM displays WHERE venue_id = ? AND ended_on IS NULL) AS on_view,
-            (SELECT COUNT(*) FROM sightings WHERE venue_id = ?) AS sightings,
+            (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s WHERE venue_id = ?) AS sightings,
             (SELECT COUNT(*) FROM displays WHERE venue_id = ? AND ended_on IS NULL
                                              AND source = 'crowd') AS crowd`,
     venue.id,

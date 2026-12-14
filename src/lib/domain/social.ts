@@ -1,7 +1,8 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, db, get, run } from "@/lib/db";
 import { hiddenUserIds, isBlockedEitherWay } from "@/lib/domain/moderation.mjs";
-import { screenAndReport } from "@/lib/domain/screening.mjs";
+import * as store from "@/lib/domain/social-store.mjs";
 import type { SightingCard } from "@/lib/domain/sightings";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
@@ -84,12 +85,12 @@ export async function feedForUser(
             (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
             (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
             (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
-       FROM sightings s
+       FROM ${PUBLIC_SIGHTINGS} s
        JOIN follows f ON f.followee_id = s.user_id AND f.follower_id = ?
        JOIN users u ON u.id = s.user_id
        JOIN works w ON w.id = s.work_id
        LEFT JOIN venues v ON v.id = s.venue_id
-      WHERE s.is_private = 0 AND u.is_private = 0 ${blockFilter}
+      WHERE TRUE ${blockFilter}
       ORDER BY s.created_at::date DESC,
                (s.review IS NOT NULL AND trim(s.review) <> '') DESC,
                (s.rating IS NOT NULL) DESC,
@@ -106,10 +107,9 @@ export async function feedForUser(
 export async function suggestedUsers(userId: number, limit = 5) {
   return all<{ id: number; handle: string; display_name: string; bio: string; overlap: number }>(
     `SELECT u.id, u.handle, u.display_name, u.bio, COUNT(DISTINCT s.work_id) AS overlap
-       FROM sightings s
+       FROM ${PUBLIC_SIGHTINGS} s
        JOIN users u ON u.id = s.user_id
       WHERE s.user_id <> ?
-        AND u.is_private = 0
         AND s.user_id NOT IN (SELECT followee_id FROM follows WHERE follower_id = ?)
         AND s.work_id IN (SELECT work_id FROM sightings WHERE user_id = ?)
         AND s.user_id NOT IN (
@@ -128,32 +128,7 @@ export async function suggestedUsers(userId: number, limit = 5) {
 }
 
 export async function toggleLike(userId: number, sightingId: number): Promise<boolean> {
-  const existing = await get(
-    "SELECT 1 FROM likes WHERE user_id = ? AND sighting_id = ?",
-    userId,
-    sightingId,
-  );
-  if (existing) {
-    await run("DELETE FROM likes WHERE user_id = ? AND sighting_id = ?", userId, sightingId);
-    return false;
-  }
-  const owner = await get<{ user_id: number; work_title: string; work_slug: string }>(
-    `SELECT s.user_id, w.title AS work_title, w.slug AS work_slug
-       FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
-    sightingId,
-  );
-  if (owner && (await isBlockedEitherWay(await db(), userId, owner.user_id))) return false;
-  await run("INSERT INTO likes (user_id, sighting_id) VALUES (?, ?)", userId, sightingId);
-  const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
-  if (owner && actor && owner.user_id !== userId) {
-    await run(
-      "INSERT INTO notifications (user_id, kind, body, href) VALUES (?, 'like', ?, ?)",
-      owner.user_id,
-      `@${actor.handle} liked your review of ${owner.work_title}.`,
-      `/work/${owner.work_slug}`,
-    );
-  }
-  return true;
+  return store.toggleLike(await db(), userId, sightingId);
 }
 
 export async function likedByUser(userId: number, sightingIds: number[]): Promise<Set<number>> {
@@ -168,36 +143,7 @@ export async function likedByUser(userId: number, sightingIds: number[]): Promis
 }
 
 export async function addComment(userId: number, sightingId: number, body: string) {
-  const text = body.trim().slice(0, 2000);
-  if (!text) return;
-  const owner = await get<{ user_id: number; work_slug: string }>(
-    `SELECT s.user_id, w.slug AS work_slug FROM sightings s
-       JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
-    sightingId,
-  );
-  if (owner && (await isBlockedEitherWay(await db(), userId, owner.user_id))) return;
-  const created = await get<{ id: number }>(
-    "INSERT INTO comments (sighting_id, user_id, body) VALUES (?, ?, ?) RETURNING id",
-    sightingId,
-    userId,
-    text,
-  );
-  // Best-effort and off unless VERSO_LAYA_URL is set: a confident screen files
-  // a report for a person to look at, and never hides anything.
-  if (created) {
-    await screenAndReport(await db(), { subjectType: "comment", subjectId: created.id, text }).catch(
-      () => null,
-    );
-  }
-  const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
-  if (owner && actor && owner.user_id !== userId) {
-    await run(
-      "INSERT INTO notifications (user_id, kind, body, href) VALUES (?, 'comment', ?, ?)",
-      owner.user_id,
-      `@${actor.handle} commented on your review.`,
-      `/work/${owner.work_slug}`,
-    );
-  }
+  await store.addComment(await db(), userId, sightingId, body);
 }
 
 /** Comments on a sighting, minus anyone the viewer has blocked or who has blocked the viewer. */

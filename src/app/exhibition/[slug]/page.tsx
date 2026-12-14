@@ -44,7 +44,7 @@ export default async function ExhibitionPage({
   const user = await currentUser();
   const works = await exhibitionWorks(exhibition.id);
   const summary = await exhibitionSummary(exhibition.id);
-  const sightings = await sightingsForExhibition(exhibition.id, 20);
+  const sightings = await sightingsForExhibition(exhibition.id, 20, user?.id ?? null);
   const liked = user
     ? await likedByUser(user.id, sightings.map((sighting) => sighting.id))
     : new Set<number>();

@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { all, db, get, run } from "@/lib/db";
 import { deleteMedia } from "@/lib/media";
 import { currentUser, endSession, createSession, setSessionCookie } from "@/lib/auth/session";
-import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
-import { createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
+import { verifyPassword } from "@/lib/auth/password.mjs";
+import { changePassword, createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
 import { resetEmail, sendMail } from "@/lib/mailer.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 import { block, unblock } from "@/lib/domain/moderation.mjs";
@@ -38,10 +38,9 @@ export async function changePasswordAction(
   }
   if (next.length < 8) return { error: "Use at least 8 characters." };
 
-  await run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(next), user.id);
   // Every other device is signed out; the one changing the password keeps a
   // fresh session so this doesn't read as being kicked out of your own account.
-  await run("DELETE FROM sessions WHERE user_id = ?", user.id);
+  await changePassword(await db(), user.id, next);
   await setSessionCookie(await createSession(user.id));
 
   return { done: "Password changed. Any other devices have been signed out." };

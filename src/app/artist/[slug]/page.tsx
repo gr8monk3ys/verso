@@ -59,7 +59,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
   const works = await worksByArtist(artist.id, viewerId);
   const progress = await artistProgress(artist.id, viewerId);
   const summary = await artistRatingSummary(artist.id);
-  const reviews = await reviewsForArtist(artist.id);
+  const reviews = await reviewsForArtist(artist.id, 6, viewerId);
   const maxBar = Math.max(1, ...summary.distribution.map((bucket) => bucket.count));
   const percent = progress.total ? Math.round((progress.seen / progress.total) * 100) : 0;
 

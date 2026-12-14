@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
 import {
+  canSeeSighting,
   createSighting,
   sightingPatchFromForm,
-  sightingVisibility,
   updateSighting,
 } from "../src/lib/domain/sighting-store.mjs";
 
@@ -113,9 +113,8 @@ test("a sighting on a private account is private however the sighting is flagged
     rating: 9, review: "Not for strangers.",
   });
 
-  const access = await sightingVisibility(db, sighting.id);
-  assert.equal(access.ownerId, shy);
-  assert.equal(access.isPrivate, true, "owner-private makes the sighting page owner-only");
+  assert.equal(await canSeeSighting(db, shy, sighting.id), true);
+  assert.equal(await canSeeSighting(db, null, sighting.id), false, "owner-private makes the sighting page owner-only");
 });
 
 test("sighting visibility: own flag, public case, and a missing row", async () => {
@@ -124,12 +123,12 @@ test("sighting visibility: own flag, public case, and a missing row", async () =
   const work = await addWork(db, "vermeer");
 
   const flagged = await createSighting(db, { userId: open, workId: work, isPrivate: true });
-  assert.equal((await sightingVisibility(db, flagged.id)).isPrivate, true);
+  assert.equal(await canSeeSighting(db, null, flagged.id), false);
 
   const publicOne = await createSighting(db, { userId: open, workId: work });
-  assert.equal((await sightingVisibility(db, publicOne.id)).isPrivate, false);
+  assert.equal(await canSeeSighting(db, null, publicOne.id), true);
 
-  assert.equal(await sightingVisibility(db, 999999), null, "no row, no answer — the page 404s");
+  assert.equal(await canSeeSighting(db, open, 999999), false, "no row, no answer — the page 404s");
 });
 
 // ------------------------------------------------------- partial-form writes ---

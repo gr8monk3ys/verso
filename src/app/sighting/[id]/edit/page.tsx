@@ -22,7 +22,7 @@ export default async function EditSightingPage({
   const user = await currentUser();
   if (!user) redirect("/sign-in");
 
-  const sighting = await sightingById(Number(id));
+  const sighting = await sightingById(Number(id), user.id);
   if (!sighting) notFound();
   if (sighting.user_id !== user.id) notFound();
 
