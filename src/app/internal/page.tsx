@@ -25,6 +25,14 @@ export default async function InternalIndex() {
           </p>
         </li>
         <li className="py-3">
+          <Link href="/internal/moderation" className="display">
+            Moderation
+          </Link>
+          <p className="text-xs text-[var(--color-muted)]">
+            Reports and missing-work requests, decided by a person.
+          </p>
+        </li>
+        <li className="py-3">
           <Link href="/internal/reconciliation" className="display">
             Catalogue reconciliation
           </Link>
@@ -43,12 +51,6 @@ export default async function InternalIndex() {
           </li>
         ))}
       </ul>
-
-      <p className="mt-6 max-w-prose text-xs text-[var(--color-muted)]">
-        These pages are unauthenticated in this build, which is fine for a
-        single-operator prototype and is not fine in production. Put them behind
-        staff auth before the database contains anybody real.
-      </p>
     </div>
   );
 }
