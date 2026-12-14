@@ -198,7 +198,7 @@ export default async function WorkPage({
               <form action={addToListAction} className="flex gap-2">
                 <input type="hidden" name="work_id" value={work.id} />
                 <input type="hidden" name="next" value={path} />
-                <select name="list_id" className="field py-1.5 text-sm">
+                <select name="list_id" aria-label="List" className="field py-1.5 text-sm">
                   {myLists.map((list) => (
                     <option key={list.id} value={list.id}>
                       {list.title}
