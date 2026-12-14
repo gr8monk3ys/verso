@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signInPath } from "@/lib/auth/sign-in-path";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
@@ -219,7 +220,7 @@ export default async function SightingPage({
           </form>
         ) : (
           <p className="mt-3 text-sm text-[var(--color-muted)]">
-            <Link href="/sign-in" className="underline">
+            <Link href={signInPath(path)} className="underline">
               Sign in
             </Link>{" "}
             to reply.

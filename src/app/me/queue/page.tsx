@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { unratedSightings } from "@/lib/domain/sightings";
 import { Plate } from "@/components/Plate";
 import { RateRow } from "@/components/RateRow";
@@ -16,8 +15,7 @@ export const dynamic = "force-dynamic";
  * that can be worked through with one thumb.
  */
 export default async function QueuePage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/queue");
 
   const pending = await unratedSightings(user.id, 30);
 

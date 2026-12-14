@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
-import { logSighting, sessionFor, stamp } from "./staff-support";
+import { expect, logSighting, signIn, test } from "./helpers";
+import { sessionFor, stamp } from "./staff-support";
 
 // kit20 and lena21 are this file's own demo users: lena's diary moves into kit's.
 const review = `Moved with the diary ${stamp}`;

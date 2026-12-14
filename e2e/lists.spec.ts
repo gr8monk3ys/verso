@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
-import { expect, test } from "./helpers";
-import { RUN, alertsBadge, expectNotFound, logSighting, openSession } from "./social-helpers";
+import { expect, logSighting, test } from "./helpers";
+import { RUN, alertsBadge, expectNotFound, openSession } from "./social-helpers";
 
 const MARBLE = { slug: "marble-akroterion", title: "Marble akroterion" };
 const STEPHEN = { slug: "saint-stephen-leinberger", title: "Saint Stephen" };
@@ -131,7 +131,7 @@ test.describe("watchlist", () => {
     const work = candidates[parseInt(RUN, 36) % candidates.length]!;
 
     await setWatching(tom, work, true);
-    await logSighting(hana, "hana17", work, { venue: "The Met Cloisters" });
+    await logSighting(hana, work.slug, { venue: "The Met Cloisters" });
 
     await tom.goto("/");
     await expect(alertsBadge(tom)).toBeVisible();
@@ -144,7 +144,7 @@ test.describe("watchlist", () => {
 
 test.describe("favourites", () => {
   test("a logged work can be added to and removed from the profile's favourites", async () => {
-    await logSighting(tom, "tom", CASSATT);
+    await logSighting(tom, CASSATT.slug);
 
     // Four slots: free one if the demo profile already fills them.
     const remove = tom.getByRole("button", { name: /^Remove .* from favourites$/ });

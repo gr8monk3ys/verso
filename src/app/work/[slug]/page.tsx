@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signInPath } from "@/lib/auth/sign-in-path";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
@@ -236,10 +237,12 @@ export default async function WorkPage({
           {mine.length > 0 && (
             <div className="border rule px-4 py-3 text-sm">
               <p className="label-caps mb-1">You&apos;ve seen this {mine.length}×</p>
-              <ul className="space-y-1">
+              <ul aria-label="Your sightings of this work">
                 {mine.map((sighting) => (
                   <li key={sighting.id} className="flex items-center gap-2">
-                    <span>{formatSeenOn(sighting.seen_on, sighting.date_precision)}</span>
+                    <Link href={`/sighting/${sighting.id}`} className="inline-block py-1 underline">
+                      {formatSeenOn(sighting.seen_on, sighting.date_precision)}
+                    </Link>
                     <Stars value={sighting.rating} />
                     {sighting.venue_name && (
                       <span className="text-[var(--color-muted)]">{sighting.venue_name}</span>
@@ -252,7 +255,7 @@ export default async function WorkPage({
         </section>
       ) : (
         <p className="mt-4 text-sm text-[var(--color-muted)]">
-          <Link href="/sign-in" className="underline">
+          <Link href={signInPath(path)} className="underline">
             Sign in
           </Link>{" "}
           to log this work.

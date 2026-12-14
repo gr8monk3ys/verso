@@ -1,6 +1,6 @@
-import { expect, signIn, test } from "./helpers";
+import { expect, logSighting, signIn, test } from "./helpers";
 import { setFollowing } from "./social-helpers";
-import { logSighting, sessionFor, stamp } from "./staff-support";
+import { sessionFor, stamp } from "./staff-support";
 
 const INTERNAL_PAGES = [
   "/internal",

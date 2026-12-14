@@ -38,14 +38,24 @@ function Mark({ size = 44 }: { size?: number }) {
   );
 }
 
+/**
+ * Stars drawn as shapes. Typed as "★" the renderer has no glyph for them and
+ * asks a font service for one on every image, which fails without a network.
+ */
 function Stars({ rating }: { rating: number | null }) {
   if (rating == null) return null;
-  const full = Math.floor(rating / 2);
-  const half = rating % 2 === 1;
+  const star = "M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z";
   return (
-    <div style={{ display: "flex", color: ACCENT, fontSize: 40, letterSpacing: 4 }}>
-      {"★".repeat(full)}
-      {half ? "½" : ""}
+    <div style={{ display: "flex", gap: 4 }}>
+      {Array.from({ length: Math.ceil(rating / 2) }, (_, index) => {
+        // The last star of an odd rating is a half: the same shape, seen through half the window.
+        const half = rating % 2 === 1 && index === Math.floor(rating / 2);
+        return (
+          <svg key={index} width={half ? 20 : 40} height={40} viewBox={half ? "0 0 12 24" : "0 0 24 24"}>
+            <path d={star} fill={ACCENT} />
+          </svg>
+        );
+      })}
     </div>
   );
 }

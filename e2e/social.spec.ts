@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
-import { expect, test } from "./helpers";
-import { RUN, alertsBadge, expectNotFound, logSighting, openSession, rowFor, setFollowing } from "./social-helpers";
+import { expect, logSighting, test } from "./helpers";
+import { RUN, alertsBadge, expectNotFound, openSession, rowFor, setFollowing } from "./social-helpers";
 
 // Works nobody else's spec logs, picked from the committed catalogue.
 const STEPHEN = { slug: "saint-stephen-leinberger", title: "Saint Stephen" };
@@ -42,7 +42,7 @@ test("following someone puts their next sighting in your feed and on the follow 
   await setFollowing(greta, "hana17", false);
   await setFollowing(greta, "hana17", true);
 
-  stephenPath = await logSighting(hana, "hana17", STEPHEN);
+  stephenPath = await logSighting(hana, STEPHEN.slug);
 
   await greta.goto("/");
   await expect(rowFor(greta, stephenPath)).toContainText("@hana17");
@@ -56,10 +56,10 @@ test("following someone puts their next sighting in your feed and on the follow 
 test("the feed floats a review above a bare log posted after it", async () => {
   await setFollowing(greta, "tom", true);
 
-  visitationPath = await logSighting(tom, "tom", VISITATION, {
+  visitationPath = await logSighting(tom, VISITATION.slug, {
     review: `Better in winter light ${RUN}.`,
   });
-  pleiadesPath = await logSighting(hana, "hana17", PLEIADES);
+  pleiadesPath = await logSighting(hana, PLEIADES.slug);
 
   await greta.goto("/");
   await expect(rowFor(greta, visitationPath)).toContainText(`Better in winter light ${RUN}.`);
@@ -161,7 +161,7 @@ test.describe("blocking", () => {
     await expect(greta.getByRole("button", { name: "Block @elena", exact: true })).toBeVisible();
 
     await setFollowing(greta, "elena", true);
-    elenaPath = await logSighting(elena, "elena", FLIGHT, { review: `Smaller than I expected ${RUN}.` });
+    elenaPath = await logSighting(elena, FLIGHT.slug, { review: `Smaller than I expected ${RUN}.` });
     await elena.goto(pleiadesPath);
     await elena.getByPlaceholder("Say something").fill(elenaComment);
     await elena.getByRole("button", { name: "Post" }).click();
@@ -187,7 +187,7 @@ test.describe("blocking", () => {
   });
 
   test("a blocked person cannot reach the person who blocked them", async () => {
-    gretaPath = await logSighting(greta, "greta16", CENTRAL_PARK, { review: `Kept thinking about this ${RUN}.` });
+    gretaPath = await logSighting(greta, CENTRAL_PARK.slug, { review: `Kept thinking about this ${RUN}.` });
 
     await expectNotFound(elena, gretaPath);
     await expect(elena).toHaveTitle(/Not found/);

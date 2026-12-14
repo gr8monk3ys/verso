@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { exportRows } from "@/lib/domain/export";
 import { pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExportPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/export");
 
   const rows = await exportRows(user.id);
   const reconciled = rows.filter((row) => row.wikidata_qid).length;

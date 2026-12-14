@@ -1,12 +1,12 @@
 import { type Page } from "@playwright/test";
-import { expect, signIn, signOut, test } from "./helpers";
+import { expect, logSighting, signIn, signOut, test } from "./helpers";
 
 // This file spends 1 of the server's 10 sign-ups per 15 minutes (auth.spec.ts spends 3).
 const run = Date.now().toString(36);
 const handle = `ac${run}`;
 const password = "first-password-1";
 const newPassword = "second-password-2";
-const work = "/work/still-life-with-cake-peale";
+const work = "still-life-with-cake-peale";
 
 test.describe.configure({ mode: "serial" });
 
@@ -42,10 +42,7 @@ test("a private diary is hidden from visitors and from followers' feeds until it
 }) => {
   const review = `Seen again in run ${run}`;
   await signIn(page, "alex10");
-  await page.goto(work);
-  await page.getByRole("button", { name: "Log this work" }).click();
-  await page.getByLabel("Review").fill(review);
-  await page.getByRole("button", { name: "Log it" }).click();
+  await logSighting(page, work, { review });
   await expect(page.getByText(review)).toBeVisible();
 
   const follower = await browser.newContext({ baseURL });
@@ -77,7 +74,7 @@ test("a private diary is hidden from visitors and from followers' feeds until it
 
   await anon.goto("/u/alex10");
   await expect(anon.getByText("This diary is private.")).toBeVisible();
-  await anon.goto(work);
+  await anon.goto(`/work/${work}`);
   await expect(anon.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(anon.getByText(review)).toBeHidden();
   await bea.goto("/");

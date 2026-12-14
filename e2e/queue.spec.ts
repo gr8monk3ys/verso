@@ -1,26 +1,17 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
+import { expect, logSighting, signIn, test } from "./helpers";
 
 // dev13 owns this file. A sighting with no rating and no review is what the
 // capture screen leaves behind, so that is what these tests log.
 const run = Date.now().toString(36);
-const WORK = "/work/finial-of-a-marble-stele-grave-marker";
+const WORK = "finial-of-a-marble-stele-grave-marker";
 const TITLE = "Finial of a marble stele (grave marker)";
-
-async function logUnrated(page: Page, options: { note?: string; isPrivate?: boolean } = {}) {
-  await page.goto(WORK);
-  await page.getByRole("button", { name: "Log this work" }).click();
-  if (options.note) await page.getByLabel("Private note").fill(options.note);
-  if (options.isPrivate) await page.getByLabel("Keep this sighting private").check();
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByRole("button", { name: "Log this work" })).toBeVisible();
-}
 
 const rows = (page: Page) => page.getByRole("listitem").filter({ has: page.getByRole("link", { name: TITLE }) });
 
 test("an unrated sighting waits under To rate and leaves once it is rated", async ({ page }) => {
   await signIn(page, "dev13");
-  await logUnrated(page);
+  await logSighting(page, WORK);
 
   await page.goto("/me/queue");
   await expect(page.getByRole("heading", { name: "To rate" })).toBeVisible();
@@ -40,7 +31,7 @@ test("rating from the queue keeps a sighting private and keeps its private note"
 }) => {
   const note = `kept through rating ${run}`;
   await signIn(page, "dev13");
-  await logUnrated(page, { note, isPrivate: true });
+  await logSighting(page, WORK, { privateNote: note, private: true });
 
   await page.goto("/me/queue");
   const before = await rows(page).count();
@@ -59,7 +50,7 @@ test("rating from the queue keeps a sighting private and keeps its private note"
 test("writing a review from the queue takes the sighting off it", async ({ page }) => {
   const review = `slept on it ${run}`;
   await signIn(page, "dev13");
-  await logUnrated(page);
+  await logSighting(page, WORK);
 
   await page.goto("/me/queue");
   const before = await rows(page).count();

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
-import { logSighting, sessionFor, stamp } from "./staff-support";
+import { expect, logSighting, signIn, test } from "./helpers";
+import { sessionFor, stamp } from "./staff-support";
 
 const WORK = "repose-alexander";
 const review = `Quiet and warm ${stamp}`;

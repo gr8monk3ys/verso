@@ -63,6 +63,30 @@ test.describe("replaying a sighting", () => {
     encounter: "original",
   });
 
+  test("a sighting dated on a day that does not exist is refused and the rest of the batch is kept", async ({
+    page,
+  }) => {
+    await signIn(page, "fen15");
+    const work = await pickWork(page.request);
+    const impossible = { ...sighting(work.id), seenOn: "2150-02-30" };
+    const real = sighting(work.id);
+
+    const response = await page.request.post("/api/sightings", { data: [impossible, real] });
+
+    expect(response.status()).toBe(200);
+    const body = (await response.json()) as {
+      created: { clientUuid: string }[];
+      rejected: { clientUuid: string; error: string }[];
+    };
+    expect(body.rejected).toEqual([
+      { clientUuid: impossible.clientUuid, error: "That date is not in the calendar." },
+    ]);
+    expect(body.created.map((item) => item.clientUuid)).toEqual([real.clientUuid]);
+    // The feeds and the diary cast every stored date; one bad row would break them for everyone.
+    await page.goto("/u/fen15/diary");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
   test("syncing the same client UUID twice creates one sighting", async ({ page }) => {
     await signIn(page, "fen15");
     const work = await pickWork(page.request);

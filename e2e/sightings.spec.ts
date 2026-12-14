@@ -1,14 +1,14 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
+import { expect, logSighting, signIn, test } from "./helpers";
 
 // Every test here signs in as caro12 and tells its rows apart by a marker in
 // the review, so nothing depends on what else is in the diary.
 const run = Date.now().toString(36);
 const marker = (label: string) => `${label} ${run}`;
 
-const DATES_WORK = "/work/footed-bowl-and-plate";
-const DIARY_WORK = "/work/fragmentary-marble-grave-stele";
-const TWICE_WORK = "/work/relief-fragment-with-parts-of-heads-of-prisoners";
+const DATES_WORK = "footed-bowl-and-plate";
+const DIARY_WORK = "fragmentary-marble-grave-stele";
+const TWICE_WORK = "relief-fragment-with-parts-of-heads-of-prisoners";
 
 // A valid 1x1 PNG.
 const PNG = Buffer.from(
@@ -16,32 +16,6 @@ const PNG = Buffer.from(
   "base64",
 );
 const photo = { name: "wall.png", mimeType: "image/png", buffer: PNG };
-
-type Log = {
-  review: string;
-  rating?: string;
-  seenOn?: string;
-  precision?: string;
-  tags?: string;
-  note?: string;
-  isPrivate?: boolean;
-  reproduction?: boolean;
-};
-
-async function logWork(page: Page, workPath: string, log: Log) {
-  await page.goto(workPath);
-  await page.getByRole("button", { name: "Log this work" }).click();
-  if (log.rating) await page.getByRole("button", { name: log.rating, exact: true }).click();
-  if (log.seenOn) await page.getByLabel("When").fill(log.seenOn);
-  if (log.precision) await page.getByLabel("How sure of the date").selectOption({ label: log.precision });
-  await page.getByLabel("Review", { exact: true }).fill(log.review);
-  if (log.tags) await page.getByLabel("Tags").fill(log.tags);
-  if (log.note) await page.getByLabel("Private note").fill(log.note);
-  if (log.isPrivate) await page.getByLabel("Keep this sighting private").check();
-  if (log.reproduction) await page.getByLabel("I saw a reproduction, not the original").check();
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByRole("button", { name: "Log this work" })).toBeVisible();
-}
 
 const entry = (page: Page, text: string) => page.locator("article:not(:has(article))").filter({ hasText: text });
 
@@ -70,11 +44,11 @@ test("searching the catalogue finds a work and logging it keeps rating, review, 
   await page.getByRole("link", { name: /Sunflowers/ }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Sunflowers" })).toBeVisible();
 
-  await logWork(page, page.url(), {
+  await logSighting(page, page.url().split("/").pop()!, {
     review,
     rating: "3.5 stars",
     tags: `Close Looking ${run}, Revisit!`,
-    note,
+    privateNote: note,
   });
 
   const path = await openFromDiary(page, review);
@@ -98,7 +72,7 @@ for (const { name, precision, seenOn, shown } of [
   test(`a sighting dated by ${name} shows the precision it was given`, async ({ page }) => {
     const review = marker(`Dated by ${name}`);
     await signIn(page, "caro12");
-    await logWork(page, DATES_WORK, { review, precision, seenOn });
+    await logSighting(page, DATES_WORK, { review, precision, seenOn });
     await expect(entry(page, review)).toBeVisible();
     await openPermalink(page, review);
     await expect(page.getByText(shown)).toBeVisible();
@@ -110,7 +84,7 @@ for (const { name, precision, seenOn, shown } of [
 test("a reproduction is logged as a distinct, labelled encounter", async ({ page }) => {
   const review = marker("Saw the poster");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review, reproduction: true });
+  await logSighting(page, DIARY_WORK, { review, reproduction: true });
 
   await page.goto("/u/caro12/diary");
   await expect(entry(page, review).getByText("reproduction", { exact: true })).toBeVisible();
@@ -121,7 +95,7 @@ test("a reproduction is logged as a distinct, labelled encounter", async ({ page
 test("a photo attached to a sighting is served back", async ({ page }) => {
   const review = marker("With my own photo");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review });
+  await logSighting(page, DIARY_WORK, { review });
   await openFromDiary(page, review);
 
   await page.locator('input[type="file"]').setInputFiles(photo);
@@ -140,7 +114,7 @@ test("a private note is only ever shown to its author", async ({ page, browser, 
   const review = marker("Public words");
   const note = marker("only for me");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review, note });
+  await logSighting(page, DIARY_WORK, { review, privateNote: note });
   const path = await openFromDiary(page, review);
   await expect(page.getByText(note)).toBeVisible();
 
@@ -165,14 +139,14 @@ test("a private sighting and its photo are visible to nobody but its owner", asy
 }) => {
   const review = marker("Private sighting");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review, isPrivate: true });
+  await logSighting(page, DIARY_WORK, { review, private: true });
   const path = await openFromDiary(page, review);
   await page.locator('input[type="file"]').setInputFiles(photo);
   await page.getByRole("button", { name: "Attach" }).click();
   const source = (await page.locator("figure img").getAttribute("src"))!;
   await expect(page.getByText(review)).toBeVisible();
 
-  await page.goto(`/work/${DIARY_WORK.split("/").pop()}`);
+  await page.goto(`/work/${DIARY_WORK}`);
   await expect(page.getByText(review)).toBeHidden();
 
   const stranger = await browser.newContext({ baseURL });
@@ -192,11 +166,11 @@ test("editing a sighting changes every field the form offers", async ({ page }) 
   const edited = marker("After the edit");
   const note = marker("edited note");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, {
+  await logSighting(page, DIARY_WORK, {
     review,
     rating: "2 stars",
     tags: `before-${run}`,
-    note: marker("first note"),
+    privateNote: marker("first note"),
     reproduction: true,
   });
   await openFromDiary(page, review);
@@ -227,7 +201,7 @@ test("editing a sighting changes every field the form offers", async ({ page }) 
   await expect(page.locator("figure img")).toBeVisible();
   await expect(page.getByText("Saw a reproduction, not the original")).toBeHidden();
 
-  await page.goto(DIARY_WORK);
+  await page.goto(`/work/${DIARY_WORK}`);
   await expect(entry(page, edited)).toBeHidden();
 });
 
@@ -235,7 +209,7 @@ test("changing the work moves a sighting: its page, the diary and both work page
   const review = marker("Logged on the wrong work");
   const right = "Fragmentary marble grave stele";
   await signIn(page, "caro12");
-  await logWork(page, DATES_WORK, { review, rating: "4 stars", tags: `moved-${run}` });
+  await logSighting(page, DATES_WORK, { review, rating: "4 stars", tags: `moved-${run}` });
   await openPermalink(page, review);
   const path = new URL(page.url()).pathname;
 
@@ -251,9 +225,9 @@ test("changing the work moves a sighting: its page, the diary and both work page
   await expect(page.getByLabel("4 out of 5")).toBeVisible();
   await expect(page.getByRole("link", { name: `moved-${run}` })).toBeVisible();
 
-  await page.goto(DIARY_WORK);
+  await page.goto(`/work/${DIARY_WORK}`);
   await expect(entry(page, review)).toBeVisible();
-  await page.goto(DATES_WORK);
+  await page.goto(`/work/${DATES_WORK}`);
   await expect(entry(page, review)).toBeHidden();
   await page.goto("/u/caro12/diary");
   await expect(entry(page, review)).toContainText(right);
@@ -265,7 +239,7 @@ test("making a sighting private in an edit hides it from everyone else", async (
 }) => {
   const review = marker("Soon private");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review });
+  await logSighting(page, DIARY_WORK, { review });
   const path = await openFromDiary(page, review);
   expect((await request.get(path)).status()).toBe(200);
 
@@ -280,7 +254,7 @@ test("making a sighting private in an edit hides it from everyone else", async (
 test("deleting a sighting removes its permalink and its photo", async ({ page, request }) => {
   const review = marker("To be deleted");
   await signIn(page, "caro12");
-  await logWork(page, DIARY_WORK, { review });
+  await logSighting(page, DIARY_WORK, { review });
   const path = await openFromDiary(page, review);
   await page.locator('input[type="file"]').setInputFiles(photo);
   await page.getByRole("button", { name: "Attach" }).click();
@@ -302,17 +276,17 @@ test("logging the same work twice makes two sightings", async ({ page }) => {
   const second = marker("Second time");
   await signIn(page, "caro12");
 
-  await page.goto(TWICE_WORK);
+  await page.goto(`/work/${TWICE_WORK}`);
   const seen = page.getByText(/You've seen this \d+×/);
   const before = (await seen.count()) ? Number((await seen.innerText()).match(/\d+/)![0]) : 0;
 
-  await logWork(page, TWICE_WORK, { review: first });
-  await logWork(page, TWICE_WORK, { review: second });
+  await logSighting(page, TWICE_WORK, { review: first });
+  await logSighting(page, TWICE_WORK, { review: second });
 
   await expect(seen).toHaveText(`You've seen this ${before + 2}×`);
   await openPermalink(page, first);
   const firstPath = new URL(page.url()).pathname;
-  await page.goto(TWICE_WORK);
+  await page.goto(`/work/${TWICE_WORK}`);
   await openPermalink(page, second);
   expect(new URL(page.url()).pathname).not.toBe(firstPath);
 });

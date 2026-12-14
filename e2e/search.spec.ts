@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
-import { logSighting, stamp } from "./staff-support";
+import { expect, logSighting, signIn, test } from "./helpers";
+import { stamp } from "./staff-support";
 
 // juno19 is this file's own demo user: her name is also a word in five titles.
 const JUNO = { handle: "juno19", name: "Juno Gao" };

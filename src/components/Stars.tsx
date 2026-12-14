@@ -45,7 +45,7 @@ export function Stars({
   const sizes = { sm: "text-[13px]", md: "text-base", lg: "text-2xl" };
   return (
     <span
-      className={`${sizes[size]} tracking-[0.06em] ${className}`}
+      className={`${sizes[size]} whitespace-nowrap tracking-[0.06em] ${className}`}
       title={`${value / 2} out of 5`}
       aria-label={`${value / 2} out of 5`}
     >

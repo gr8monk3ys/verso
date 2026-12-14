@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { all } from "@/lib/db";
 import { isFollowing, suggestedUsers } from "@/lib/domain/social";
 import { publicLists } from "@/lib/domain/lists";
@@ -10,8 +9,7 @@ import { pluralize } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function PeoplePage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/people");
 
   const suggestions = await suggestedUsers(user.id, 10);
   const active = await all<{

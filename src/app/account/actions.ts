@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { all, db, get, run } from "@/lib/db";
 import { deleteMedia } from "@/lib/media";
-import { currentUser, endSession, createSession, setSessionCookie } from "@/lib/auth/session";
+import { createSession, endSession, requireUser, setSessionCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password.mjs";
 import { changePassword, createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
 import { resetEmail, sendMail } from "@/lib/mailer.mjs";
@@ -23,8 +23,7 @@ export async function changePasswordAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/settings");
 
   const current = String(formData.get("current_password") ?? "");
   const next = String(formData.get("new_password") ?? "");
@@ -106,8 +105,7 @@ export async function deleteAccountAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/settings");
 
   const confirmation = String(formData.get("confirm") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -140,8 +138,7 @@ export async function deleteAccountAction(
 // ------------------------------------------------------------ moderation ---
 
 export async function blockUserAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   const targetId = Number(formData.get("user_id"));
   if (formData.get("undo") === "1") await unblock(await db(), user.id, targetId);
   else await block(await db(), user.id, targetId);

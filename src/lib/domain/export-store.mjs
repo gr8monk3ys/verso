@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { isRealTime } from "./dates.mjs";
 import { setTags } from "./sighting-store.mjs";
 
 export const EXPORT_FORMAT = "verso-export/1";
@@ -41,17 +42,10 @@ export async function exportRows(db, userId) {
 const string = (max) => z.string().max(max).refine((value) => !value.includes("\0"));
 const text = (max) => string(max).nullable().optional();
 
-// Stored as text and cast to a timestamp by every feed and count that reads it:
-// one impossible value (30 February) would make those queries fail for everyone.
-const realTime = (value) => {
-  const time = new Date(`${value.replace(" ", "T")}${value.length === 10 ? "T00:00:00" : ""}Z`);
-  // Postgres has no year 0, and nobody alive logged a visit before 1900.
-  return value >= "1900" && !Number.isNaN(time.getTime()) && time.toISOString().replace("T", " ").startsWith(value);
-};
 const loggedAt = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
-  .refine(realTime)
+  .refine(isRealTime)
   // A sighting logged in the future would sit at the top of every feed until then.
   .refine((value) => value <= new Date().toISOString().replace("T", " ").slice(0, 19));
 
@@ -63,7 +57,7 @@ const fileSchema = z.object({
     .array(
       z.object({
         sighting_id: z.number().int().positive(),
-        seen_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(realTime).nullable(),
+        seen_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isRealTime).nullable(),
         date_precision: z.enum(["day", "month", "year", "unknown"]),
         logged_at: loggedAt,
         title: string(2000),

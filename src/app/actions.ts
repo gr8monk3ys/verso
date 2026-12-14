@@ -9,6 +9,7 @@ import {
   currentUser,
   endSession,
   registerUser,
+  requireUser,
   setSessionCookie,
 } from "@/lib/auth/session";
 import {
@@ -41,11 +42,7 @@ import { recordRecognition } from "@/lib/recognition";
 import { db, get } from "@/lib/db";
 import { checkRateLimit, clearRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
 
-async function actor() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
-  return user;
-}
+const actor = () => requireUser("/");
 
 // ------------------------------------------------------------------ auth ---
 

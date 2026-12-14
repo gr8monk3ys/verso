@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { activeVenues } from "@/lib/domain/venues";
 import { requestWorkAction } from "./actions";
 
@@ -20,8 +19,7 @@ export default async function MissingWorkPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/capture/report");
 
   const { venue, done } = await searchParams;
   const venues = await activeVenues();

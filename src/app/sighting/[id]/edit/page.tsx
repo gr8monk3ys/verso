@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
 import { sightingById } from "@/lib/domain/sightings";
 import { activeVenues } from "@/lib/domain/venues";
 import { photoUrl } from "@/lib/media";
@@ -19,8 +19,7 @@ export default async function EditSightingPage({
   const { id } = await params;
   const { error } = await searchParams;
 
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser(`/sighting/${id}/edit`);
 
   const sighting = await sightingById(Number(id), user.id);
   if (!sighting) notFound();

@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { updateProfileAction } from "@/app/me/settings/actions";
 import { signOutAction } from "@/app/actions";
 import { AccountForm } from "@/components/AccountForm";
@@ -11,8 +10,7 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/settings");
 
   const blocked = (await blockedByUser(await db(), user.id)) as {
     id: number;

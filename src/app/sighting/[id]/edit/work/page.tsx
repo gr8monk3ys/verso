@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
 import { sightingById } from "@/lib/domain/sightings";
 import { searchWorks } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
@@ -26,8 +26,7 @@ export default async function ChangeWorkPage({
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
 
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser(`/sighting/${id}/edit/work`);
 
   const sighting = await sightingById(Number(id), user.id);
   if (!sighting || sighting.user_id !== user.id) notFound();

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, get, run } from "@/lib/db";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { changeSightingWork, deleteSighting, updateSighting } from "@/lib/domain/sightings";
 import { deleteMedia, saveSightingPhoto } from "@/lib/media";
 import { report } from "@/lib/domain/moderation.mjs";
@@ -22,8 +22,7 @@ function emptyToNull(value: FormDataEntryValue | null): string | null {
  * correctable afterwards, including the work itself being wrong.
  */
 export async function editSightingAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
 
   const id = Number(formData.get("sighting_id"));
   const owned = await get<{ id: number }>(
@@ -107,8 +106,7 @@ export async function editSightingAction(formData: FormData) {
 
 /** The work itself was the mistake: put the sighting on the one that was meant. */
 export async function changeSightingWorkAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
 
   const id = Number(formData.get("sighting_id"));
   const changed = await changeSightingWork(id, user.id, Number(formData.get("work_id")));
@@ -120,8 +118,7 @@ export async function changeSightingWorkAction(formData: FormData) {
 }
 
 export async function removeSightingAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   await deleteSighting(Number(formData.get("sighting_id")), user.id);
   revalidatePath(`/u/${user.handle}/diary`);
   redirect(String(formData.get("next") ?? `/u/${user.handle}/diary`));
@@ -129,8 +126,7 @@ export async function removeSightingAction(formData: FormData) {
 
 /** Attach a photo from the sighting page without opening the full edit form. */
 export async function attachPhotoAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   const id = Number(formData.get("sighting_id"));
 
   const photo = await saveSightingPhoto(formData.get("photo") as File | null);
@@ -154,8 +150,7 @@ export async function attachPhotoAction(formData: FormData) {
 }
 
 export async function reportAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
 
   const limit = await checkRateLimit(await db(), `report:${user.id}`, { max: 20 });
   if (!limit.ok) redirect(String(formData.get("next") ?? "/"));

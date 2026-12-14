@@ -35,34 +35,6 @@ export async function expectNotFound(page: Page, path: string) {
   expect(response?.status()).toBe(404);
 }
 
-/**
- * Log a work from its page, the way a person backfilling their diary would.
- * Returns the new sighting's path, read off the newest matching row of the
- * logger's own profile.
- */
-export async function logSighting(
-  page: Page,
-  handle: string,
-  work: { slug: string; title: string },
-  options: { review?: string; venue?: string } = {},
-) {
-  await page.goto(`/work/${work.slug}`);
-  await page.getByRole("button", { name: "Log this work" }).click();
-  if (options.review) await page.getByLabel("Review").fill(options.review);
-  if (options.venue) await page.getByLabel("Where").selectOption({ label: options.venue });
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByText(/You've seen this/)).toBeVisible();
-
-  await page.goto(`/u/${handle}`);
-  const link = page
-    .getByRole("article")
-    .filter({ hasText: work.title })
-    .first()
-    .locator('a[href^="/sighting/"]')
-    .first();
-  return (await link.getAttribute("href"))!;
-}
-
 /** The feed row for one specific sighting, whatever else shares its work. */
 export const rowFor = (page: Page, sightingPath: string) =>
   page.getByRole("article").filter({ has: page.locator(`a[href="${sightingPath}"]`) });

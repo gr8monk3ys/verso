@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signInPath } from "@/lib/auth/sign-in-path";
 
 type NavUser = { handle: string; display_name: string } | null;
 
@@ -66,7 +67,11 @@ export function Nav({
               <Link href="/search" className="text-[var(--color-muted)] hover:text-[var(--color-paper)]">
                 Catalogue
               </Link>
-              <Link href="/sign-in" className="btn btn-ghost px-3 py-1.5 text-sm">
+              <Link
+                // Back to this page afterwards, unless this page is itself part of signing in.
+                href={signInPath(/^\/(sign-|forgot|reset)/.test(pathname) ? "/" : pathname)}
+                className="btn btn-ghost px-3 py-1.5 text-sm"
+              >
                 Sign in
               </Link>
             </nav>

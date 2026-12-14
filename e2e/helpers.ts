@@ -41,6 +41,46 @@ export async function signOut(page: Page) {
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 }
 
+export type Log = {
+  rating?: string;
+  review?: string;
+  tags?: string;
+  privateNote?: string;
+  seenOn?: string;
+  precision?: string;
+  venue?: string;
+  private?: boolean;
+  reproduction?: boolean;
+};
+
+/** Logs a work from its page the way a visitor does, and returns the new sighting's path. */
+export async function logSighting(page: Page, slug: string, log: Log = {}): Promise<string> {
+  await page.goto(`/work/${slug}`);
+  const mine = page.getByRole("list", { name: "Your sightings of this work" }).getByRole("link");
+  const hrefs = () => mine.evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  const before = await hrefs();
+
+  await page.getByRole("button", { name: "Log this work" }).click();
+  if (log.rating) await page.getByRole("button", { name: log.rating, exact: true }).click();
+  if (log.seenOn) await page.getByLabel("When").fill(log.seenOn);
+  if (log.precision) await page.getByLabel("How sure of the date").selectOption({ label: log.precision });
+  if (log.venue) await page.getByLabel("Where").selectOption({ label: log.venue });
+  if (log.review) await page.getByLabel("Review", { exact: true }).fill(log.review);
+  if (log.tags) await page.getByLabel("Tags").fill(log.tags);
+  if (log.privateNote) await page.getByLabel("Private note").fill(log.privateNote);
+  if (log.private) await page.getByLabel("Keep this sighting private").check();
+  if (log.reproduction) await page.getByLabel("I saw a reproduction, not the original").check();
+  await page.getByRole("button", { name: "Log it" }).click();
+  await expect(page.getByRole("button", { name: "Log this work" })).toBeVisible();
+
+  // The work page lists the member's own sightings of it; the new one is the path that was not there.
+  let created: string[] = [];
+  await expect
+    .poll(async () => (created = (await hrefs()).filter((href) => !before.includes(href))).length)
+    .toBe(1);
+  return created[0]!;
+}
+
 /**
  * What the browser and Next.js log when a request fails because the test
  * switched the context offline. Ignored from then to the end of that test: the

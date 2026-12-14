@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { activeVenues } from "@/lib/domain/venues";
 import { searchWorks } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
@@ -18,8 +17,7 @@ export const dynamic = "force-dynamic";
  * have probably already seen, each one tap to log, undated.
  */
 export default async function OnboardingPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/onboarding");
 
   const venues = await activeVenues();
   const suggestions = await searchWorks("", { limit: 24 });

@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { markNotificationsRead, notificationsFor } from "@/lib/domain/social";
 import { formatRelative } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/notifications");
 
   const notifications = await notificationsFor(user.id, 50);
   // Opening the page is the acknowledgement; a separate "mark read" button is

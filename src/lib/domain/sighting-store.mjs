@@ -10,6 +10,7 @@
  * is itself async.
  */
 
+import { isRealTime } from "./dates.mjs";
 import { assertDisplay } from "./display.mjs";
 import { pruneUnseenFavourites } from "./favourites-store.mjs";
 
@@ -294,6 +295,9 @@ export async function updateSighting(db, id, userId, patch) {
     .prepare("SELECT * FROM sightings WHERE id = ? AND user_id = ?")
     .get(id, userId);
   if (!existing) return undefined;
+  // A day that is not in the calendar keeps the stored one. A date field cannot
+  // send one, only a hand-made request, and every feed casts this column.
+  const realDay = patch.seenOn == null || (patch.seenOn.length === 10 && isRealTime(patch.seenOn));
 
   await db
     .prepare(
@@ -308,7 +312,7 @@ export async function updateSighting(db, id, userId, patch) {
       patch.privateNote === undefined
         ? existing.private_note
         : (patch.privateNote ?? "").trim() || null,
-      patch.seenOn === undefined ? existing.seen_on : patch.seenOn,
+      patch.seenOn === undefined || !realDay ? existing.seen_on : patch.seenOn,
       patch.datePrecision ?? existing.date_precision,
       patch.isPrivate === undefined ? existing.is_private : patch.isPrivate ? 1 : 0,
       id,

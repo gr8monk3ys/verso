@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { ImportForm } from "@/components/ImportForm";
 import { IMPORT_MAX_BYTES, IMPORT_TOO_LARGE } from "@/lib/domain/export-store.mjs";
 
@@ -9,8 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Import" };
 
 export default async function ImportPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/import");
 
   return (
     <div className="max-w-prose pb-10">

@@ -1,7 +1,6 @@
 import { type Page } from "@playwright/test";
-import { expect, test } from "./helpers";
-import { RUN, logSighting, openSession, rowFor, setFollowing, setFollowingAt } from "./social-helpers";
-import { logSighting as logWithTags } from "./staff-support";
+import { expect, logSighting, test } from "./helpers";
+import { RUN, openSession, rowFor, setFollowing, setFollowingAt } from "./social-helpers";
 
 // mo22 follows things and reads the feed; nils23 is the stranger who logs.
 const errors: string[] = [];
@@ -52,7 +51,7 @@ test("following an artist brings a stranger's sighting of their work into the fe
   const artistPath = (await mo.locator('a[href^="/artist/"]').first().getAttribute("href"))!;
   await setFollowingAt(mo, artistPath, false);
 
-  atTheMet = await logWithTags(nils, work.slug, {
+  atTheMet = await logSighting(nils, work.slug, {
     review: `Seen for its maker ${RUN}.`,
     tags: TAG,
     venue: "The Met Fifth Avenue",
@@ -76,12 +75,12 @@ test("following an artist brings a stranger's sighting of their work into the fe
 test("a followed tag and venue fill the feed, and reviews only and the venue narrow it", async () => {
   const shown = await onView(CLOISTERS.slug);
   const [reviewedWork, bareWork] = [pick(shown, 1), pick(shown, 2)];
-  const reviewed = await logWithTags(nils, reviewedWork.slug, {
+  const reviewed = await logSighting(nils, reviewedWork.slug, {
     review: `Cold stone, warm glass ${RUN}.`,
     tags: TAG,
     venue: CLOISTERS.name,
   });
-  const bare = await logSighting(nils, "nils23", bareWork, { venue: CLOISTERS.name });
+  const bare = await logSighting(nils, bareWork.slug, { venue: CLOISTERS.name });
 
   await setFollowingAt(mo, `/search?tag=${TAG}`, false);
   await setFollowingAt(mo, `/venue/${CLOISTERS.slug}`, false);

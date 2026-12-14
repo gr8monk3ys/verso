@@ -134,6 +134,34 @@ test("sign-in goes on to a same-origin next page", async ({ page }) => {
   await expect(page).toHaveURL("/me/settings");
 });
 
+test("signing in from a work page lands back on that work", async ({ page }) => {
+  const work = "/work/woman-combing-her-hair-degas";
+  await page.goto(work);
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await submitSignIn(page, handle, password);
+  await expect(page).toHaveURL(work);
+  await expect(page.getByRole("button", { name: "Log this work" })).toBeVisible();
+});
+
+test("the header's sign-in link comes back to the page it was on", async ({ page }) => {
+  await page.goto("/artist/edgar-degas");
+  await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await submitSignIn(page, handle, password);
+  await expect(page).toHaveURL("/artist/edgar-degas");
+  await expect(page.getByRole("link", { name: "Alerts" })).toBeVisible();
+});
+
+for (const path of ["/capture", "/me/export", "/me/queue", "/notifications"]) {
+  test(`a signed-out visitor to ${path} is back on it once signed in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await submitSignIn(page, handle, password);
+    await expect(page).toHaveURL(path);
+  });
+}
+
 for (const offSite of ["https://evil.example/phish", "//evil.example/phish"]) {
   test(`sign-in refuses to redirect to ${offSite}`, async ({ page }) => {
     await page.goto(`/sign-in?next=${encodeURIComponent(offSite)}`);

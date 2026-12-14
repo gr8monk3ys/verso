@@ -1,8 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { all, get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
+import { signInPath } from "@/lib/auth/sign-in-path";
 
 export const SESSION_COOKIE = "verso_session";
 const SESSION_DAYS = 90;
@@ -67,9 +69,13 @@ export async function currentUser(): Promise<User | null> {
   );
 }
 
-export async function requireUser(): Promise<User> {
+/**
+ * The signed-in user, or a trip to sign-in that comes back to `next`: the path
+ * of the page that needed them, or of the page an action's form is on.
+ */
+export async function requireUser(next: string): Promise<User> {
   const user = await currentUser();
-  if (!user) throw new Error("UNAUTHENTICATED");
+  if (!user) redirect(signInPath(next));
   return user;
 }
 

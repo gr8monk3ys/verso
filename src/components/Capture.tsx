@@ -62,6 +62,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Candidate[]>([]);
+  // The query the results on screen answer; until it catches up, "nothing" means "not yet".
+  const [answered, setAnswered] = useState("");
   const [logged, setLogged] = useState<Logged[]>([]);
   const [pendingRating, setPendingRating] = useState<Logged | null>(null);
   const [offlineWorks, setOfflineWorks] = useState<OfflineWork[]>([]);
@@ -200,6 +202,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       setResults([]);
       return;
     }
+    let current = true;
     async function search() {
       const local = searchOffline(offlineWorks, trimmed, 8).map((work) => ({
         workId: work.id,
@@ -217,7 +220,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
         const params = new URLSearchParams({ q: trimmed, limit: "8" });
         if (venue) params.set("venue", venue.slug);
         const response = await fetch(`/api/catalogue?${params}`);
-        if (!response.ok) return;
+        if (!response.ok) throw new Error(`catalogue search answered ${response.status}`);
         const body = (await response.json()) as {
           results: {
             id: number;
@@ -229,6 +232,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
             image: string | null;
           }[];
         };
+        // A slower answer to an earlier query must not replace this one's.
+        if (!current) return;
         setResults(
           body.results.map((work) => ({
             workId: work.id,
@@ -245,9 +250,13 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       } catch {
         // keep local results
       }
+      if (current) setAnswered(trimmed);
     }
     const timer = setTimeout(() => void search(), 180);
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [query, offlineWorks, venue]);
 
   const log = useCallback(
@@ -427,7 +436,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           autoCapitalize="none"
           autoComplete="off"
         />
-        {query.trim().length >= 2 && results.length === 0 && (
+        {query.trim().length >= 2 && answered === query.trim() && results.length === 0 && (
           <p className="mt-2 text-xs text-[var(--color-muted)]">
             Nothing matching here.{" "}
             <Link href={`/capture/report?venue=${venueId ?? ""}`} className="underline">

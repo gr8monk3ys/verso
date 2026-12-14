@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { IMPORT_MAX_BYTES, IMPORT_TOO_LARGE, importSightings } from "@/lib/domain/export-store.mjs";
 import { recordEvent } from "@/lib/domain/social";
@@ -14,8 +13,7 @@ export type ImportState =
   | undefined;
 
 export async function importAction(_state: ImportState, formData: FormData): Promise<ImportState> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/import");
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
