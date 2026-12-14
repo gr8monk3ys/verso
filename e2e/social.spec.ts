@@ -158,7 +158,7 @@ test.describe("blocking", () => {
     await greta.getByText("Block or report").click();
     const unblock = greta.getByRole("button", { name: "Unblock @elena" });
     if (await unblock.isVisible()) await unblock.click();
-    await expect(greta.getByRole("button", { name: "Block @elena" })).toBeVisible();
+    await expect(greta.getByRole("button", { name: "Block @elena", exact: true })).toBeVisible();
 
     await setFollowing(greta, "elena", true);
     elenaPath = await logSighting(elena, "elena", FLIGHT, { review: `Smaller than I expected ${RUN}.` });
@@ -174,7 +174,7 @@ test.describe("blocking", () => {
 
     await greta.goto("/u/elena");
     await greta.getByText("Block or report").click();
-    await greta.getByRole("button", { name: "Block @elena" }).click();
+    await greta.getByRole("button", { name: "Block @elena", exact: true }).click();
     await expect(greta.getByRole("button", { name: "Unblock @elena" })).toBeVisible();
 
     await greta.goto("/");
@@ -204,7 +204,7 @@ test.describe("blocking", () => {
     await greta.goto("/u/elena");
     await greta.getByText("Block or report").click();
     await greta.getByRole("button", { name: "Unblock @elena" }).click();
-    await expect(greta.getByRole("button", { name: "Block @elena" })).toBeVisible();
+    await expect(greta.getByRole("button", { name: "Block @elena", exact: true })).toBeVisible();
 
     await greta.goto(elenaPath);
     await expect(greta.getByText(`Smaller than I expected ${RUN}.`)).toBeVisible();
