@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { baseUrl } from "@/lib/base-url";
 import { all, db, get, run } from "@/lib/db";
 import { deleteMedia } from "@/lib/media";
 import { createSession, endSession, requireUser, setSessionCookie } from "@/lib/auth/session";
@@ -12,10 +13,6 @@ import { checkRateLimit } from "@/lib/rate-limit.mjs";
 import { block, unblock } from "@/lib/domain/moderation.mjs";
 
 export type FormState = { error?: string; done?: string } | undefined;
-
-function baseUrl() {
-  return (process.env.VERSO_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
 
 // -------------------------------------------------------------- password ---
 

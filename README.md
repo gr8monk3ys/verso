@@ -339,8 +339,8 @@ unreachable — point the load balancer at that rather than at `/`.
 ## What isn't built
 
 Honestly, and in one place: [`docs/ROADMAP.md`](docs/ROADMAP.md). The headlines
-are no native apps, no Content-Security-Policy, no real recognition model, no
-email beyond password reset, and exhibitions are demo data.
+are no native apps, no Content-Security-Policy, no real recognition model, and
+exhibitions are demo data.
 
 ---
 

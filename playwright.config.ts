@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BACKUP_TOKEN } from "./e2e/helpers";
+import { BACKUP_TOKEN, MAIL_PORT } from "./e2e/helpers";
 
 // Runs against a production build: the service worker, the Secure session
 // cookie and the production CSP only exist under `next start`.
@@ -17,24 +17,32 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts$/ },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts$/ },
   ],
-  webServer: {
-    command: "npm run e2e:server",
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: !process.env.CI,
-    // Seed, demo data and a production build: about 100s on an idle machine,
-    // several times that on a busy one or a small CI runner.
-    timeout: 900_000,
-    // Its own database and media directory, rebuilt on every start, so a run
-    // never touches data/pgdata.
-    env: {
-      PORT: String(PORT),
-      VERSO_PGLITE_PATH: "data/e2e/pgdata",
-      VERSO_MEDIA_DIR: "data/e2e/media",
-      VERSO_BASE_URL: baseURL,
-      // auth.spec.ts listens here to read the password-reset message.
-      VERSO_MAIL: "webhook",
-      VERSO_MAIL_WEBHOOK: `http://localhost:${PORT + 100}/`,
-      VERSO_BACKUP_TOKEN: BACKUP_TOKEN,
+  webServer: [
+    {
+      command: "node e2e/mail-listener.mjs",
+      url: `http://localhost:${MAIL_PORT}/`,
+      reuseExistingServer: !process.env.CI,
+      env: { MAIL_PORT: String(MAIL_PORT) },
     },
-  },
+    {
+      command: "npm run e2e:server",
+      url: `${baseURL}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      // Seed, demo data and a production build: about 100s on an idle machine,
+      // several times that on a busy one or a small CI runner.
+      timeout: 900_000,
+      // Its own database and media directory, rebuilt on every start, so a run
+      // never touches data/pgdata.
+      env: {
+        PORT: String(PORT),
+        VERSO_PGLITE_PATH: "data/e2e/pgdata",
+        VERSO_MEDIA_DIR: "data/e2e/media",
+        VERSO_BASE_URL: baseURL,
+        // Mail goes to e2e/mail-listener.mjs, where the specs read it back.
+        VERSO_MAIL: "webhook",
+        VERSO_MAIL_WEBHOOK: `http://localhost:${MAIL_PORT}/`,
+        VERSO_BACKUP_TOKEN: BACKUP_TOKEN,
+      },
+    },
+  ],
 });

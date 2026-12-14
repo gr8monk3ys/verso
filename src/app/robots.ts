@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,12 @@ export const dynamic = "force-dynamic";
  * derives absolute links from.
  */
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.VERSO_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const base = baseUrl();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/internal/", "/me/", "/api/", "/reset/", "/forgot"],
+      disallow: ["/internal/", "/me/", "/api/", "/reset/", "/forgot", "/unsubscribe/"],
     },
     sitemap: `${base}/sitemap.xml`,
   };

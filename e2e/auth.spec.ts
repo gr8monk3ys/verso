@@ -1,6 +1,5 @@
-import { createServer, type Server } from "node:http";
 import { type Page } from "@playwright/test";
-import { DEMO_PASSWORD, expect, signIn, signOut, test } from "./helpers";
+import { DEMO_PASSWORD, expect, mailTo, signIn, signOut, test } from "./helpers";
 
 const run = Date.now().toString(36);
 const handle = `au${run}`;
@@ -9,27 +8,6 @@ const password = "first-password-1";
 const newPassword = "second-password-2";
 
 test.describe.configure({ mode: "serial" });
-
-// The server posts its outgoing mail here (VERSO_MAIL=webhook in playwright.config.ts).
-const mailPort = Number(process.env.E2E_PORT ?? 3187) + 100;
-const inbox: { to: string; text: string }[] = [];
-let mailServer: Server;
-
-test.beforeAll(async () => {
-  mailServer = createServer((request, response) => {
-    let body = "";
-    request.on("data", (chunk) => (body += chunk));
-    request.on("end", () => {
-      inbox.push(JSON.parse(body) as { to: string; text: string });
-      response.end("ok");
-    });
-  });
-  await new Promise<void>((resolve) => mailServer.listen(mailPort, resolve));
-});
-
-test.afterAll(async () => {
-  await new Promise((resolve) => mailServer.close(resolve));
-});
 
 async function submitSignIn(page: Page, identifier: string, secret: string) {
   await page.getByLabel("Handle or email").fill(identifier);
@@ -179,7 +157,10 @@ for (const path of ["/me", "/capture", "/me/settings"]) {
   });
 }
 
-test("a reset link sets a new password, replaces the old one, and works once", async ({ page }) => {
+test("a reset link sets a new password, replaces the old one, and works once", async ({
+  page,
+  request,
+}) => {
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
@@ -187,8 +168,8 @@ test("a reset link sets a new password, replaces the old one, and works once", a
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByText("If that matches an account, a reset link is on its way.")).toBeVisible();
 
-  await expect.poll(() => inbox.some((mail) => mail.to === email)).toBe(true);
-  const mail = inbox.find((message) => message.to === email)!;
+  await expect.poll(async () => (await mailTo(request, email)).length).toBe(1);
+  const mail = (await mailTo(request, email))[0]!;
   const link = mail.text.match(/https?:\/\/\S+\/reset\/\S+/)![0];
 
   await page.goto(link);

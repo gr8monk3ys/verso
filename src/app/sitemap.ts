@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { baseUrl } from "@/lib/base-url";
 import { all } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -15,12 +16,8 @@ export const dynamic = "force-dynamic";
  */
 const LIMIT = 40_000;
 
-function base() {
-  return (process.env.VERSO_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const origin = base();
+  const origin = baseUrl();
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${origin}/`, changeFrequency: "daily", priority: 1 },

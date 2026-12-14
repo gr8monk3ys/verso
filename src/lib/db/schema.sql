@@ -339,6 +339,24 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
 
+-- Mail a member asked for. No row means no mail: both kinds are off until they
+-- are turned on in settings. `token` is the unsubscribe link in every message;
+-- it is random, never changes, and works without a session.
+CREATE TABLE IF NOT EXISTS mail_settings (
+  user_id   INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  alerts    INTEGER NOT NULL DEFAULT 0,
+  digest    INTEGER NOT NULL DEFAULT 0,
+  token     TEXT NOT NULL UNIQUE,
+  digest_at TEXT
+);
+
+-- A notification that has been put in a message, or that was already in Alerts
+-- when mail was turned on. A run claims a notification by inserting its row
+-- before sending, so two runs cannot both mail it.
+CREATE TABLE IF NOT EXISTS mailed_notifications (
+  notification_id INTEGER PRIMARY KEY REFERENCES notifications(id) ON DELETE CASCADE
+);
+
 -- ------------------------------------------------------------ telemetry ---
 
 -- Recognition guardrail (§13): every confirmed match, and every correction.

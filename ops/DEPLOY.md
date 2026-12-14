@@ -21,7 +21,7 @@ The operator-supplied blockers, common to every shape:
 
 | Blocker | What it needs |
 |---|---|
-| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract |
+| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract. Watchlist alerts and the weekly summary go out only when something calls `POST /api/mail`: on one box, `ops/verso-mail.{service,timer}.example`; a serverless deployment has no caller yet, so there they stay in Alerts |
 | base url | `VERSO_BASE_URL=https://…` — https, not http |
 | dataset | seed the production database *without* `db:demo` |
 | backups | serverless: Neon provides managed backups + point-in-time restore. one-box: `VERSO_BACKUP_HOOK` + `VERSO_BACKUP_TOKEN` and the backup timer (see below) |

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
-import { updateProfileAction } from "@/app/me/settings/actions";
+import { updateMailAction, updateProfileAction } from "@/app/me/settings/actions";
 import { signOutAction } from "@/app/actions";
 import { AccountForm } from "@/components/AccountForm";
 import { changePasswordAction, deleteAccountAction, blockUserAction } from "@/app/account/actions";
+import { mailPreferences } from "@/lib/domain/mail-store.mjs";
 import { blockedByUser } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
 
@@ -17,6 +18,8 @@ export default async function SettingsPage() {
     handle: string;
     display_name: string;
   }[];
+
+  const mail = await mailPreferences(await db(), user.id);
 
   return (
     <div className="max-w-prose pb-10">
@@ -50,6 +53,31 @@ export default async function SettingsPage() {
         </label>
         <button className="btn btn-primary">Save</button>
       </form>
+
+      <section className="mt-10 border-t rule pt-6 text-sm">
+        <h2 className="label-caps mb-2">Email</h2>
+        {user.email ? (
+          <form action={updateMailAction} className="space-y-2">
+            <p className="text-[var(--color-muted)]">
+              Sent to {user.email}. Both are off until you turn them on, and every message has a
+              link that turns them off again.
+            </p>
+            <label className="flex items-center gap-2 py-1">
+              <input type="checkbox" name="mail_alerts" defaultChecked={mail.alerts} />
+              When a work on my watchlist goes on display
+            </label>
+            <label className="flex items-center gap-2 py-1">
+              <input type="checkbox" name="mail_digest" defaultChecked={mail.digest} />
+              A summary of what is new in Alerts, at most once a week
+            </label>
+            <button className="btn">Save email choices</button>
+          </form>
+        ) : (
+          <p className="text-[var(--color-muted)]">
+            This account has no email address, so there is nowhere to send mail.
+          </p>
+        )}
+      </section>
 
       <section className="mt-10 border-t rule pt-6 text-sm">
         <h2 className="label-caps mb-2">Your data</h2>

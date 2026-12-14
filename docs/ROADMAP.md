@@ -48,12 +48,6 @@ through whatever is configured. What is not done is choosing a vendor and pointi
 `VERSO_MAIL_WEBHOOK` at it. Until that is done and the test message arrives in a
 real inbox, a locked-out user cannot be recovered.
 
-### Email beyond password reset
-Notifications are in-app only, so a watchlist alert — "the Vermeer you wanted is
-on the wall" — is only seen next time someone opens the app, which is precisely
-when it is least useful. Needs a real transactional sender behind the existing
-`VERSO_MAIL` seam, plus a digest and unsubscribe handling.
-
 ### Abuse and safety, past the basics
 Report, block, a staff moderation queue and per-user write limits on comments,
 follows, likes and lists all exist. What a real launch still wants is spam

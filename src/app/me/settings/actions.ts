@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
-import { run } from "@/lib/db";
+import { db, run } from "@/lib/db";
+import { setMailPreferences } from "@/lib/domain/mail-store.mjs";
 
 export async function updateProfileAction(formData: FormData) {
   const user = await requireUser("/me/settings");
@@ -19,4 +20,13 @@ export async function updateProfileAction(formData: FormData) {
 
   revalidatePath("/me/settings");
   revalidatePath(`/u/${user.handle}`);
+}
+
+export async function updateMailAction(formData: FormData) {
+  const user = await requireUser("/me/settings");
+  await setMailPreferences(await db(), user.id, {
+    alerts: formData.get("mail_alerts") === "on",
+    digest: formData.get("mail_digest") === "on",
+  });
+  revalidatePath("/me/settings");
 }

@@ -1,4 +1,4 @@
-import { expect, test as base, type ConsoleMessage, type Page } from "@playwright/test";
+import { expect, test as base, type APIRequestContext, type ConsoleMessage, type Page } from "@playwright/test";
 
 /**
  * The suite runs against the demo dataset (`npm run db:demo`), on one server
@@ -19,11 +19,23 @@ import { expect, test as base, type ConsoleMessage, type Page } from "@playwrigh
  *   search                  juno19
  *   import                  kit20, lena21
  *   follows                 mo22, nils23
+ *   mail                    orla24, pia25
  *   browse, smoke, nav      read-only: priya, jo
  */
 export const DEMO_PASSWORD = "verso-demo";
 /** What the suite's own server answers to at /api/backup. Nothing else uses it. */
 export const BACKUP_TOKEN = "e2e-only-backup-token-0123456789abcdef";
+
+/** Where the suite's stand-in mail provider listens (e2e/mail-listener.mjs). */
+export const MAIL_PORT = Number(process.env.E2E_PORT ?? 3187) + 100;
+
+export type Mail = { to: string; subject: string; text: string; headers?: Record<string, string> };
+
+/** Every message the app has sent to one address since the suite's servers started. */
+export async function mailTo(request: APIRequestContext, address: string): Promise<Mail[]> {
+  const response = await request.get(`http://localhost:${MAIL_PORT}/?to=${encodeURIComponent(address)}`);
+  return (await response.json()) as Mail[];
+}
 
 export async function signIn(page: Page, handle: string, password = DEMO_PASSWORD) {
   await page.goto("/sign-in");
