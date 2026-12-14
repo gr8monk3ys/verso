@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
 import {
   popularReviews,
@@ -31,6 +33,22 @@ import {
 } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const work = await workBySlug(slug);
+  if (!work) return { title: "Not here — Verso" };
+  const maker = displayArtist(work.artist_display);
+  return pageMetadata({
+    path: `/work/${work.slug}`,
+    title: `${displayTitle(work.title)}, ${maker} — Verso`,
+    description: `${[maker, work.date_display].filter(Boolean).join(", ")}. Where it hangs, how people rate it, and what they wrote after standing in front of it.`,
+  });
+}
 
 export default async function WorkPage({
   params,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   currentExhibitions,
   pastExhibitions,
@@ -10,10 +10,11 @@ import { formatSeenOn, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/exhibitions",
   title: "Exhibitions · Verso",
   description: "What is on, what is coming, and what people logged before it closed.",
-};
+});
 
 /**
  * The museum's real listings, grouped by the only question a visitor has:

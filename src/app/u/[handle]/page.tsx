@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
 import { userByHandle, followCounts, isFollowing } from "@/lib/domain/social";
 import { sightingsForUser, worksSeenByUser } from "@/lib/domain/sightings";
@@ -18,6 +20,24 @@ import { isBlockedEitherWay, REPORT_REASONS } from "@/lib/domain/moderation.mjs"
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle } = await params;
+  const profile = await userByHandle(handle);
+  if (!profile) return { title: "Not here — Verso" };
+  // A private diary advertises only that the account exists.
+  return pageMetadata({
+    path: `/u/${profile.handle}`,
+    title: `${profile.is_private ? `@${profile.handle}` : `${profile.display_name} (@${profile.handle})`} — Verso`,
+    description: profile.is_private
+      ? undefined
+      : profile.bio || `The art @${profile.handle} has seen, kept as a diary on Verso.`,
+  });
+}
 
 export default async function ProfilePage({
   params,

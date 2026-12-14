@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   exhibitionBySlug,
   exhibitionSummary,
@@ -14,6 +16,21 @@ import { SightingItem } from "@/components/SightingItem";
 import { displayTitle, formatSeenOn, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const exhibition = await exhibitionBySlug(slug);
+  if (!exhibition) return { title: "Not here — Verso" };
+  return pageMetadata({
+    path: `/exhibition/${exhibition.slug}`,
+    title: `${exhibition.title} — Verso`,
+    description: `${exhibition.title} at ${exhibition.venue_name}: the works people logged there and how they rated them.`,
+  });
+}
 
 export default async function ExhibitionPage({
   params,
