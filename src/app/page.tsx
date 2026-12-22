@@ -14,7 +14,7 @@ import { activeVenues, currentExhibitions } from "@/lib/domain/venues";
 import { popularChart } from "@/lib/domain/works";
 import { SightingItem } from "@/components/SightingItem";
 import { Plate } from "@/components/Plate";
-import { displayArtist, displayTitle, pluralize } from "@/lib/format";
+import { displayArtist, displayTitle, pluralize, worksHere } from "@/lib/format";
 import { toggleFollowAction } from "@/app/actions";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -270,20 +270,21 @@ async function Landing() {
         <div>
           <h2 className="label-caps mb-2">Where you can log</h2>
           <ul className="space-y-1 text-sm">
-            {venues.map((venue) => (
+            {venues.slice(0, 8).map((venue) => (
               <li key={venue.id}>
                 <Link href={`/venue/${venue.slug}`}>
                   {venue.name}{" "}
                   <span className="text-[var(--color-muted)]">
-                    · {venue.work_count.toLocaleString()} works on view · {venue.city}
+                    · {worksHere(venue)} · {venue.city}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-xs text-[var(--color-muted)]">
-            One city first. A social product needs a shared catalogue more than it
-            needs a big map.
+            {venues.length > 8
+              ? `And ${(venues.length - 8).toLocaleString()} more places. Look up the one you are in.`
+              : "Look up the one you are in."}
           </p>
         </div>
         <div>

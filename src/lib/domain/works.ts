@@ -113,7 +113,7 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
     return await all<WorkCard>(
       `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
         WHERE 1 = 1 ${where}
-        ORDER BY sighting_count DESC, w.id
+        ORDER BY sighting_count DESC, w.fame DESC, w.id
         LIMIT ? OFFSET ?`,
       ...params,
       limit,
@@ -126,7 +126,7 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
     `SELECT ${CARD_COLUMNS}, ts_rank('{0.1, 0.2, 0.4, 1.0}'::float4[], w.search_text, to_tsquery('simple', ?)) AS rank
      ${CARD_JOINS}
       WHERE ${WORK_MATCH} ${where}
-      ORDER BY rank DESC, sighting_count DESC
+      ORDER BY rank DESC, sighting_count DESC, w.fame DESC
       LIMIT ? OFFSET ?`,
     match,
     match,

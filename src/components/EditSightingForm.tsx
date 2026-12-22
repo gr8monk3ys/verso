@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { StarInput } from "@/components/Stars";
 import { editSightingAction, removeSightingAction } from "@/app/sighting/actions";
+import { VenueOptions } from "@/components/VenueOptions";
 
 type Editable = {
   id: number;
@@ -43,7 +44,7 @@ export function EditSightingForm({
   venues,
 }: {
   sighting: Editable;
-  venues: { id: number; name: string }[];
+  venues: { id: number; name: string; city: string }[];
 }) {
   const [precision, setPrecision] = useState(sighting.datePrecision);
   const [confirming, setConfirming] = useState(false);
@@ -95,11 +96,7 @@ export function EditSightingForm({
             className="field mt-1"
           >
             <option value="">Not sure</option>
-            {venues.map((venue) => (
-              <option key={venue.id} value={venue.id}>
-                {venue.name}
-              </option>
-            ))}
+            <VenueOptions venues={venues} />
           </select>
         </label>
 

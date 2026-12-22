@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { activeVenues } from "@/lib/domain/venues";
 import { requestWorkAction } from "./actions";
+import { VenueOptions } from "@/components/VenueOptions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Missing work — Verso" };
@@ -60,11 +61,7 @@ export default async function MissingWorkPage({
           <span className="label-caps">Where</span>
           <select name="venue_id" defaultValue={String(venue ?? "")} className="field mt-1">
             <option value="">Not sure</option>
-            {venues.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
+            <VenueOptions venues={venues} />
           </select>
         </label>
         <label className="block">

@@ -21,7 +21,7 @@ import path from "node:path";
 
 const API = "https://api.artic.edu/api/v1/artworks/search";
 const IIIF = "https://www.artic.edu/iiif/2";
-const USER_AGENT = "Verso/0.1 (art-logging catalogue build; contact: ops@verso.example)";
+const USER_AGENT = "Verso/0.1 (catalogue build; https://github.com/gr8monk3ys/verso)";
 
 const FIELDS = [
   "id", "title", "artist_display", "artist_title", "artist_id",

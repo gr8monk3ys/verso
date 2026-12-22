@@ -77,7 +77,11 @@ export default async function WorkPage({
   const tags = await topTagsForWork(work.id);
   const related = await relatedWorks(work, 6);
   const inLists = await listsFeaturingWork(work.id);
-  const venues = (await activeVenues()).map((venue) => ({ id: venue.id, name: venue.name }));
+  const venues = (await activeVenues()).map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    city: venue.city,
+  }));
   const logVenueId = display?.venue_id ?? work.home_venue_id ?? null;
   // Mapped to fresh objects, same as venues above: postgres rows are plain objects, but keeping this explicit map is
   // null-prototype, which a client component prop refuses to serialize.
@@ -96,8 +100,14 @@ export default async function WorkPage({
   return (
     <article className="pb-10">
       <header className="flex gap-4">
-        <div className="w-28 shrink-0 md:w-40">
-          <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
+        {/* The one screen where the picture is the subject: whole, never cropped. */}
+        <div className={work.image_url ? "w-40 shrink-0 md:w-80" : "w-28 shrink-0 md:w-40"}>
+          <Plate
+            title={work.title}
+            artist={work.artist_display}
+            imageUrl={work.image_url}
+            ratio={work.image_url ? "" : undefined}
+          />
         </div>
         <div className="min-w-0">
           <h1 className="display text-2xl leading-tight md:text-3xl">
@@ -163,8 +173,17 @@ export default async function WorkPage({
           </>
         ) : (
           <p className="text-[var(--color-muted)]">
-            Not currently known to be on view. Most of any collection is in storage;
-            if you see it, logging it puts it back on the map.
+            {work.venue_slug && (
+              <>
+                Kept at{" "}
+                <Link href={`/venue/${work.venue_slug}`} className="underline">
+                  {work.venue_name}
+                </Link>
+                .{" "}
+              </>
+            )}
+            Not currently known to be on view. If you see it, logging it puts it back
+            on the map.
           </p>
         )}
       </section>
@@ -421,7 +440,7 @@ export default async function WorkPage({
               ? `Image ${work.image_licence ?? "licensed"} · ${work.image_credit ?? work.source_name}`
               : work.is_public_domain
                 ? "Public domain work · no image licensed for display here yet"
-                : "In copyright · text-only record"}
+                : "Rights not cleared · text-only record"}
           </dd>
         </dl>
       </section>

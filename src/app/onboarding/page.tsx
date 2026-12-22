@@ -4,7 +4,7 @@ import { activeVenues } from "@/lib/domain/venues";
 import { searchWorks } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
 import { logSightingAction } from "@/app/actions";
-import { displayTitle } from "@/lib/format";
+import { displayTitle, worksHere } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +57,12 @@ export default async function OnboardingPage() {
       <section className="mt-10 border-t rule pt-6">
         <h2 className="label-caps mb-2">Where you can log right now</h2>
         <ul className="space-y-1 text-sm">
-          {venues.map((venue) => (
+          {venues.slice(0, 8).map((venue) => (
             <li key={venue.id}>
               <Link href={`/venue/${venue.slug}`}>{venue.name}</Link>
               <span className="text-[var(--color-muted)]">
                 {" "}
-                · {venue.work_count.toLocaleString()} works on view
+                · {worksHere(venue)}
               </span>
             </li>
           ))}

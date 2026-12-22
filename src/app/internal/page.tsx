@@ -40,7 +40,7 @@ export default async function InternalIndex() {
             The human review queue for Wikidata matches the machine wouldn&apos;t take.
           </p>
         </li>
-        {venues.map((venue) => (
+        {venues.filter((venue) => venue.sighting_count > 0).map((venue) => (
           <li key={venue.id} className="py-3">
             <Link href={`/internal/venue/${venue.slug}`} className="display">
               {venue.name} — institutional view

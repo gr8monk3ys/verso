@@ -1,5 +1,6 @@
 import "server-only";
 import { all, run } from "@/lib/db";
+import { worksAt } from "@/lib/domain/venues";
 import { CURRENT_WORK_ID } from "@/lib/domain/sighting-store.mjs";
 
 /**
@@ -104,6 +105,23 @@ export const galleryPriorProvider: RecognitionProvider = {
       recentRoom,
       recentRoom,
     );
+
+    // Most museums publish no list of what is on the wall. The best-known works
+    // they keep are a fair first guess, and are labelled as only that.
+    if (!rows.length && !recentRoom) {
+      const kept = await worksAt(venueId, { limit });
+      return kept.map((work) => ({
+        workId: work.id,
+        slug: work.slug,
+        title: work.title,
+        artist: work.artist_display,
+        dateDisplay: work.date_display,
+        imageUrl: work.image_url,
+        locationLabel: null,
+        score: 0.1,
+        basis: "Kept at this museum",
+      }));
+    }
 
     return rows
       .map((row) => {

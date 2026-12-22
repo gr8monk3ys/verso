@@ -25,9 +25,8 @@ import { NextResponse, type NextRequest } from "next/server";
  *     is never sent in production.
  *
  * img-src carries `data:` for the camera preview (Capture.tsx renders the captured
- * frame via toDataURL before it is uploaded) and the Art Institute's IIIF host,
- * which is the only external image origin the catalogue can produce — the Met rows
- * are text-only by §10.5, so nothing else is needed.
+ * frame via toDataURL before it is uploaded) and the three places catalogue pictures
+ * come from: the Met, the Art Institute and Wikimedia Commons (docs/DATA.md).
  */
 export function proxy(request: NextRequest) {
   const nonce = crypto.randomUUID().replace(/-/g, "");
@@ -37,7 +36,7 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://www.artic.edu",
+    "img-src 'self' data: blob: https://www.artic.edu https://images.metmuseum.org https://upload.wikimedia.org",
     "font-src 'self'",
     // The offline queue only ever syncs back to this origin.
     "connect-src 'self'",

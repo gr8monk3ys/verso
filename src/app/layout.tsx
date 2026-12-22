@@ -68,9 +68,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </a>
           </div>
           <p className="mt-3 max-w-prose">
-            Catalogue data from The Metropolitan Museum of Art&apos;s Open Access
-            release (CC0), reconciled against Wikidata. Verso is not affiliated with
-            any museum.
+            Catalogue data from The Metropolitan Museum of Art and the Art Institute
+            of Chicago (both CC0) and Wikidata (CC0). Each work says where its picture
+            comes from. Verso is not affiliated with any museum.
           </p>
         </footer>
         {user && <OfflineQueue />}

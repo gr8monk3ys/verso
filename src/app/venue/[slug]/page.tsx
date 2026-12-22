@@ -5,9 +5,9 @@ import { pageMetadata } from "@/lib/seo";
 import {
   exhibitionsAt,
   galleriesAt,
-  onViewAt,
   topRatedAtVenue,
   venueBySlug,
+  worksAt,
 } from "@/lib/domain/venues";
 import { get } from "@/lib/db";
 import { currentUser } from "@/lib/auth/session";
@@ -50,7 +50,7 @@ export default async function VenuePage({
   if (!venue) notFound();
 
   const viewer = await currentUser();
-  const works = await onViewAt(venue.id, { limit: 48, offset: page * 48 });
+  const works = await worksAt(venue.id, { limit: 48, offset: page * 48 });
   const galleries = await galleriesAt(venue.id);
   const topRated = await topRatedAtVenue(venue.id);
   const exhibitions = await exhibitionsAt(venue.id);
@@ -90,7 +90,9 @@ export default async function VenuePage({
           )}
         </p>
         <p className="mt-3 text-sm">
-          {counts.on_view.toLocaleString()} works believed on view ·{" "}
+          {counts.on_view > 0
+            ? `${counts.on_view.toLocaleString()} works believed on view`
+            : "We don't yet know what is on the wall here"} ·{" "}
           {pluralize(counts.sightings, "sighting")} logged ·{" "}
           {pluralize(galleries.length, "room")}
         </p>
@@ -150,7 +152,7 @@ export default async function VenuePage({
       )}
 
       <section className="py-6">
-        <h2 className="label-caps mb-2">On view</h2>
+        <h2 className="label-caps mb-2">{counts.on_view > 0 ? "On view" : "Kept here"}</h2>
         <ul className="divide-y divide-[var(--color-line)] border-y rule">
           {works.map((work) => (
             <li key={work.id}>
@@ -170,7 +172,7 @@ export default async function VenuePage({
                   </p>
                 </div>
                 <span className="shrink-0 self-center text-xs text-[var(--color-muted)]">
-                  {work.location_label}
+                  {work.on_view ? work.location_label : counts.on_view > 0 && "kept here"}
                   {work.source === "crowd" && " ·  reported"}
                 </span>
               </Link>

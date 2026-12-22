@@ -8,178 +8,50 @@
  *   node scripts/db.mjs demo      add demo users, sightings, lists, follows
  */
 
-import { createReadStream, rmSync, existsSync, readdirSync } from "node:fs";
-import { readFileSync } from "node:fs";
-import { createGunzip } from "node:zlib";
-import { createInterface } from "node:readline";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { openDb, transact, DB_PATH } from "./lib/db.mjs";
+import { openDb, DB_PATH } from "./lib/db.mjs";
 import { isRemoteUrl } from "../src/lib/db/driver.mjs";
-import { slugify } from "../src/lib/text.mjs";
+import { readNdjsonGz, seedCatalogue, seedVenues } from "./lib/catalogue.mjs";
 import { seedDemo } from "./lib/demo.mjs";
 import { flagDuplicateQids } from "../src/lib/domain/reconciliation.mjs";
 import { buildArtists } from "../src/lib/domain/artist-store.mjs";
 import { loadExhibitions } from "./ingest/exhibitions.mjs";
 
 const SEED_DIR = path.join("data", "seed");
-const VENUES = path.join(SEED_DIR, "venues.json");
 const EXHIBITIONS = path.join(SEED_DIR, "exhibitions.json");
 
-/** Every *-catalogue.ndjson.gz in data/seed, so a second source just drops in. */
-function catalogueFiles() {
+/** Files in data/seed by ending, in name order, so a second source just drops in. */
+function seedFiles(ending) {
   if (!existsSync(SEED_DIR)) return [];
   return readdirSync(SEED_DIR)
-    .filter((name) => name.endsWith("-catalogue.ndjson.gz"))
+    .filter((name) => name.endsWith(ending))
     .sort()
     .map((name) => path.join(SEED_DIR, name));
 }
 
-const command = process.argv[2] ?? "migrate";
-
-async function* readNdjsonGz(filePath) {
-  const lines = createInterface({
-    input: createReadStream(filePath).pipe(createGunzip()),
-    crlfDelay: Infinity,
-  });
-  for await (const line of lines) if (line.trim()) yield JSON.parse(line);
-}
-
-async function seedVenues(db) {
-  const venues = JSON.parse(readFileSync(VENUES, "utf8"));
-  const insert = db.prepare(`
-    INSERT INTO venues (slug, name, kind, city, country, lat, lon, url, wikidata_qid)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(slug) DO UPDATE SET
-      name = excluded.name, kind = excluded.kind, city = excluded.city,
-      country = excluded.country, lat = excluded.lat, lon = excluded.lon,
-      url = excluded.url, wikidata_qid = excluded.wikidata_qid
-  `);
-  await transact(db, async () => {
-    for (const v of venues) {
-      await insert.run(v.slug, v.name, v.kind, v.city, v.country, v.lat ?? null,
-        v.lon ?? null, v.url ?? null, v.wikidata_qid ?? null);
-    }
-  });
-  return venues.length;
-}
-
-function artistTail(artistDisplay) {
-  const parts = String(artistDisplay ?? "").split(/\s+/).filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : "";
-}
-
-async function seedCatalogue(db) {
-  const files = catalogueFiles();
-  if (!files.length) {
-    console.error(
-      `no catalogue in ${SEED_DIR}\nRun: node scripts/ingest/met.mjs --limit 10000`,
-    );
+/**
+ * Every *-catalogue.ndjson.gz (aic, met, then world, which defers to both) and
+ * every <source>-images.ndjson.gz.
+ */
+async function readCatalogue() {
+  const records = [];
+  for (const file of seedFiles("-catalogue.ndjson.gz")) {
+    for await (const record of readNdjsonGz(file)) records.push(record);
+  }
+  if (!records.length) {
+    console.error(`no catalogue in ${SEED_DIR}\nRun: node scripts/ingest/met.mjs --limit 10000`);
     process.exit(1);
   }
-
-  const venueIds = new Map(
-    (await db.prepare("SELECT id, slug FROM venues").all()).map((r) => [r.slug, r.id]),
-  );
-
-  const findBySource = db.prepare(
-    "SELECT work_id FROM work_identifiers WHERE scheme = ? AND value = ?",
-  );
-  const insertWork = db.prepare(`
-    INSERT INTO works (
-      slug, title, artist_display, artist_sort, date_display, date_begin, date_end,
-      medium, dimensions, classification, culture, credit_line, home_venue_id,
-      wikidata_qid, artist_qid, artist_ulan, catalogue_status, is_public_domain,
-      source_name, source_url, image_url, image_credit, image_licence
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
-  `);
-  const insertIdentifier = db.prepare(
-    "INSERT INTO work_identifiers (work_id, scheme, value) VALUES (?,?,?) ON CONFLICT DO NOTHING",
-  );
-  const insertDisplay = db.prepare(`
-    INSERT INTO displays (work_id, venue_id, location_label, started_on, source,
-                          confidence, last_seen_on)
-    VALUES (?, ?, ?, NULL, 'institutional', 1.0, (now() AT TIME ZONE 'utc')::date)
-  `);
-  const slugTaken = db.prepare("SELECT 1 FROM works WHERE slug = ?");
-
-  const SOURCE_NAMES = {
-    met: "The Metropolitan Museum of Art (Open Access, CC0)",
-    aic: "Art Institute of Chicago (CC0 metadata)",
-  };
-  const idScheme = (source) => `${source}_object_id`;
-
-  let inserted = 0;
-  let skipped = 0;
-  let displays = 0;
-  const batch = [];
-  for (const file of files) {
-    for await (const record of readNdjsonGz(file)) batch.push(record);
+  const images = new Map();
+  for (const file of seedFiles("-images.ndjson.gz")) {
+    const source = path.basename(file).split("-")[0];
+    for await (const image of readNdjsonGz(file)) images.set(`${source}:${image.sourceId}`, image);
   }
-
-  await transact(db, async () => {
-    for (const record of batch) {
-      const source = record.source ?? "met";
-      if (await findBySource.get(idScheme(source), String(record.sourceId))) {
-        skipped++;
-        continue;
-      }
-      let slug = slugify(`${record.title} ${artistTail(record.artistDisplay)}`);
-      if (await slugTaken.get(slug)) slug = `${slug}-${record.sourceId}`;
-
-      // Reconciliation status: the Met supplies the Q-number itself for most
-      // objects, which is an institutional assertion, not a guess. Sources
-      // that don't (the AIC) arrive unreconciled and go through
-      // scripts/ingest/reconcile.mjs.
-      const status = record.wikidataQid ? "matched" : "unreconciled";
-
-      const created = await insertWork.get(
-        slug,
-        record.title,
-        record.artistDisplay || "",
-        record.artistSort || "",
-        record.dateDisplay || "",
-        record.dateBegin,
-        record.dateEnd,
-        record.medium || "",
-        record.dimensions || "",
-        record.classification || "",
-        record.culture || "",
-        record.creditLine || "",
-        venueIds.get(record.venueSlug) ?? null,
-        record.wikidataQid,
-        record.artistQid,
-        record.artistUlan,
-        status,
-        record.isPublicDomain ? 1 : 0,
-        SOURCE_NAMES[source] ?? source,
-        record.url || null,
-        record.imageUrl ?? null,
-        record.imageCredit ?? null,
-        record.imageLicence ?? null,
-      );
-      const workId = created.id;
-      await insertIdentifier.run(workId, idScheme(source), String(record.sourceId));
-      if (record.accession) {
-        await insertIdentifier.run(workId, `${source}_accession`, record.accession);
-      }
-      if (record.wikidataQid) await insertIdentifier.run(workId, "wikidata", record.wikidataQid);
-      if (record.artistUlan) await insertIdentifier.run(workId, "ulan", record.artistUlan);
-
-      const venueId = venueIds.get(record.venueSlug);
-      if (venueId && record.gallery) {
-        // The Met numbers galleries; the AIC titles them.
-        const label = /^\d/.test(record.gallery)
-          ? `Gallery ${record.gallery}`
-          : record.gallery;
-        await insertDisplay.run(workId, venueId, label);
-        displays++;
-      }
-      inserted++;
-    }
-  });
-
-  return { inserted, skipped, displays };
+  return { records, images };
 }
+
+const command = process.argv[2] ?? "migrate";
 
 async function main() {
   if (command === "reset") {
@@ -205,12 +77,17 @@ async function main() {
   if (command === "migrate") {
     console.log(`schema applied to ${DB_PATH}`);
   } else if (command === "seed") {
-    const venues = await seedVenues(db);
-    const result = await seedCatalogue(db);
+    // venues.json first: its names and slugs win over the world list's.
+    let venues = 0;
+    for (const file of ["venues.json", "world-venues.json"].map((name) => path.join(SEED_DIR, name))) {
+      if (existsSync(file)) venues += await seedVenues(db, JSON.parse(readFileSync(file, "utf8")));
+    }
+    const { records, images } = await readCatalogue();
+    const result = await seedCatalogue(db, records, images);
     const total = (await db.prepare("SELECT COUNT(*) AS n FROM works").get()).n;
     console.log(
-      `venues ${venues} · works +${result.inserted} (skipped ${result.skipped}) · ` +
-        `displays +${result.displays} · catalogue ${total}`,
+      `venues ${venues} · works +${result.inserted} (skipped ${result.skipped}, joined ${result.joined}) · ` +
+        `pictures +${result.pictured} · displays +${result.displays} · catalogue ${total}`,
     );
     // The museum's own Wikidata links are an assertion, not a proof. Where one
     // Q-number arrives on two objects, both rows go to the human queue rather

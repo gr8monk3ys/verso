@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { StarInput } from "@/components/Stars";
 import { displayTitle } from "@/lib/format";
+import { VenueOptions } from "@/components/VenueOptions";
 import {
   cacheVenueCatalogue,
   cachedVenueCatalogue,
@@ -347,11 +348,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           onChange={(event) => setVenueId(Number(event.target.value))}
           aria-label="Venue"
         >
-          {venues.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
+          <VenueOptions venues={venues} />
         </select>
         <span className="text-xs text-[var(--color-muted)]">
           {logged.length > 0 ? `${logged.length} logged today` : today}
@@ -395,7 +392,11 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       {candidates.length > 0 && (
         <section>
           <h2 className="label-caps mb-2">
-            {usesImage ? "Best match" : "On the wall here"}
+            {usesImage
+              ? "Best match"
+              : candidates.some((candidate) => candidate.locationLabel)
+                ? "On the wall here"
+                : "Kept here"}
             {provider === "offline" && " · offline"}
           </h2>
           <ul className="border rule divide-y divide-[var(--color-line)]">

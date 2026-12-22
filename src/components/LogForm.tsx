@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { StarInput } from "@/components/Stars";
 import { logSightingAction } from "@/app/actions";
+import { VenueOptions } from "@/components/VenueOptions";
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -32,7 +33,7 @@ export function LogForm({
   exhibitions = [],
 }: {
   workId: number;
-  venues: { id: number; name: string }[];
+  venues: { id: number; name: string; city: string }[];
   defaultVenueId: number | null;
   today: string;
   next: string;
@@ -103,11 +104,7 @@ export function LogForm({
         <span className="label-caps">Where</span>
         <select name="venue_id" defaultValue={defaultVenueId ?? ""} className="field mt-1">
           <option value="">Not sure</option>
-          {venues.map((venue) => (
-            <option key={venue.id} value={venue.id}>
-              {venue.name}
-            </option>
-          ))}
+          <VenueOptions venues={venues} />
         </select>
       </label>
 

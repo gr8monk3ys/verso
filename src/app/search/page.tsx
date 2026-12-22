@@ -25,6 +25,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
 
   const venues = await activeVenues();
   const venue = venues.find((item) => item.slug === venueSlug);
+  // The biggest few, and the one in use; the rest are reached from a work or a city's museum page.
+  const filters = venues.filter((item, index) => index < 6 || item === venue);
 
   // Everything that is not the catalogue is searched once there is a real
   // query, and not while browsing a venue, a tag or what is on view.
@@ -63,7 +65,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
         >
           All venues
         </Link>
-        {venues.map((item) => (
+        {filters.map((item) => (
           <Link
             key={item.id}
             href={`/search?venue=${item.slug}${query ? `&q=${encodeURIComponent(query)}` : ""}`}
@@ -179,9 +181,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
         <div className="mt-6 border rule p-6 text-center text-sm text-[var(--color-muted)]">
           <p>Nothing matched.</p>
           <p className="mt-2">
-            The launch catalogue is what is currently on view at the seeded venues —
-            about 10,000 works. If something you saw is missing, it is probably in
-            storage, on loan, or not yet ingested.
+            If you saw it and it is not here,{" "}
+            <Link href="/capture/report" className="underline">
+              tell us what it was
+            </Link>
+            .
           </p>
         </div>
       ) : (

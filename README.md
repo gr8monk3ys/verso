@@ -251,7 +251,7 @@ measurement rather than a claim.
 | `npm run check` | typecheck + lint + tests + build |
 | `npm run verify` | `check` plus a seeded database and the metric gates |
 | `npm run db:reset` / `db:seed` / `db:demo` | database lifecycle |
-| `npm run ingest:met` / `ingest:aic` / `reconcile` | catalogue pipeline |
+| `npm run ingest:met` / `catalogue:build` / `reconcile` | catalogue pipeline: the Met's list, then other museums and pictures |
 | `npm run metrics` | the gates |
 | `npm run preflight` | is this safe to put strangers on? |
 | `npm run backup` / `backup:verify` / `backup:drill` | snapshot, checksum, rehearse a restore |

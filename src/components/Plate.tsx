@@ -1,9 +1,8 @@
 /**
  * The image slot for a work.
  *
- * Most of the catalogue has no image we are allowed to show: the Met's open
- * data excludes images entirely and everything after roughly 1930 is a
- * copyright wall (§10.5). A text-only Work page is an accepted fallback, so
+ * Works still in copyright have no image we are allowed to show (§10.5), and
+ * neither do some older ones nobody has photographed freely. A text-only Work page is an accepted fallback, so
  * the fallback has to look like a decision rather than a broken <img>. It
  * shows the artist's initials in the plate, like a stencilled crate mark.
  *

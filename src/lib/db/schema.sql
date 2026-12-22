@@ -549,3 +549,14 @@ CREATE TABLE IF NOT EXISTS work_redirects (
   old_id  INTEGER NOT NULL UNIQUE,
   work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE
 );
+
+-- How widely known a work is: the number of Wikipedia language editions with an
+-- article on it, or 0. Orders search and first screens while few people have
+-- logged anything; it is never shown. Checked first, as above: even an ADD
+-- COLUMN IF NOT EXISTS that adds nothing locks the table.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = current_schema() AND table_name = 'works' AND column_name = 'fame') THEN
+    ALTER TABLE works ADD COLUMN fame INTEGER NOT NULL DEFAULT 0;
+  END IF;
+END $$;

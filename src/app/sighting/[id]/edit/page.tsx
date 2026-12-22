@@ -25,7 +25,11 @@ export default async function EditSightingPage({
   if (!sighting) notFound();
   if (sighting.user_id !== user.id) notFound();
 
-  const venues = (await activeVenues()).map((venue) => ({ id: venue.id, name: venue.name }));
+  const venues = (await activeVenues()).map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    city: venue.city,
+  }));
 
   return (
     <div className="pb-10">
