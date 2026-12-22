@@ -71,10 +71,10 @@ test.describe("search", () => {
     }
   });
 
-  test("a query with no match says the work may be in storage, on loan or not yet ingested", async ({ page }) => {
+  test("a query with no match offers to take down what the work was", async ({ page }) => {
     await search(page, "xqzvwkjh");
     await expect(page.getByText("Nothing matched.")).toBeVisible();
-    await expect(page.getByText("in storage, on loan, or not yet ingested")).toBeVisible();
+    await expect(page.getByRole("link", { name: "tell us what it was" })).toHaveAttribute("href", "/capture/report");
     await expect(page.getByText(/0 works for “xqzvwkjh”/)).toBeVisible();
   });
 
