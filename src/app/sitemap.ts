@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { baseUrl } from "@/lib/base-url";
 import { all } from "@/lib/db";
+import { UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             (SELECT COUNT(*) FROM sightings s
               WHERE s.work_id = w.id AND s.is_private = 0) AS sightings
        FROM works w
+      WHERE NOT ${UNLISTED("w.id")}
       ORDER BY sightings DESC, w.id
       LIMIT ?`,
     LIMIT,

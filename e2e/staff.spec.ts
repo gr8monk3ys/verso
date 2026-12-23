@@ -108,29 +108,42 @@ test("a report is reviewed by staff: hiding removes the review from the work pag
   await Promise.all([ines.context.close(), ivo.context.close(), visitor.close()]);
 });
 
-test("a missing-work request is filed by a visitor and staff can add or refuse it", async ({ browser, baseURL, page }) => {
+test("a work a member adds is theirs alone until staff add it, and stays so if they refuse", async ({ browser, baseURL, page }) => {
   const ines = await sessionFor(browser, baseURL, "ines");
+  const visitor = await browser.newContext({ baseURL });
+  const anon = await visitor.newPage();
   const titles = [`Added work ${stamp}`, `Refused work ${stamp}`];
+  const paths: string[] = [];
   for (const title of titles) {
     await ines.page.goto("/capture/report");
     await ines.page.getByLabel("Title").fill(title);
-    await ines.page.getByRole("button", { name: "Send it" }).click();
-    await expect(ines.page.getByRole("heading", { name: "Filed. Thank you." })).toBeVisible();
+    await ines.page.getByRole("button", { name: "Add it and log it" }).click();
+    await expect(ines.page.getByText("Only you can see this for now.")).toBeVisible();
+    paths.push((await ines.page.getByRole("link", { name: title }).getAttribute("href"))!);
+    expect((await anon.goto(paths.at(-1)!))!.status()).toBe(404);
   }
-  await ines.context.close();
 
   await signIn(page, "priya");
   await page.goto("/internal/moderation");
   const added = page.getByRole("listitem").filter({ hasText: titles[0] });
   const refused = page.getByRole("listitem").filter({ hasText: titles[1] });
   await expect(added).toContainText("from @ines");
-  await added.getByRole("button", { name: "Added to catalogue" }).click();
+  await added.getByLabel("Already here, at this address").fill("/work/no-such-work");
+  await added.getByRole("button", { name: "It is this one" }).click();
+  await expect(added.getByRole("alert")).toHaveText("There is no work at that address.");
+  await added.getByLabel("Artist").fill("A Local Sculptor");
+  await added.getByRole("button", { name: "Add to catalogue" }).click();
   await expect(added).toHaveCount(0);
   await refused.getByRole("button", { name: "Can't add" }).click();
   await expect(refused).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByText(titles[0]!)).toHaveCount(0);
-  await expect(page.getByText(titles[1]!)).toHaveCount(0);
+
+  await anon.goto(paths[0]!);
+  await expect(anon.getByRole("heading", { level: 1 })).toHaveText(titles[0]!);
+  await expect(anon.getByText("A Local Sculptor")).toBeVisible();
+  expect((await anon.goto(paths[1]!))!.status()).toBe(404);
+  await ines.page.goto(paths[1]!);
+  await expect(ines.page.getByText("We could not add this work to the catalogue.")).toBeVisible();
+  await Promise.all([ines.context.close(), visitor.close()]);
 });
 
 test("reconciliation lists the contested Q-numbers and settling one removes it from the queue", async ({ page }) => {

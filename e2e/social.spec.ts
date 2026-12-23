@@ -129,11 +129,19 @@ test("reporting an account shows a confirmation", async () => {
   await expect(greta.getByText("Thanks — a person will look at this.")).toBeVisible();
 });
 
-test("a missing work can be reported from the capture flow", async () => {
-  await greta.goto("/capture/report");
-  await greta.getByLabel("Title").fill(`Unlisted bronze ${RUN}`);
-  await greta.getByRole("button", { name: "Send it" }).click();
-  await expect(greta.getByRole("heading", { name: "Filed. Thank you." })).toBeVisible();
+test("a missing work goes straight into the diary, after works it may already be", async () => {
+  await greta.goto("/capture/report?title=Woman+Combing+Her+Hair&artist=Edgar+Degas");
+  await greta.getByRole("button", { name: "Add it and log it" }).click();
+  await expect(greta.getByRole("heading", { name: "Is it one of these?" })).toBeVisible();
+  await expect(greta.locator('a[href="/work/woman-combing-her-hair-degas"]')).toBeVisible();
+
+  const title = `Unlisted bronze ${RUN}`;
+  await greta.getByLabel("Title").fill(title);
+  await greta.getByRole("button", { name: "None of these, add it" }).click();
+  await expect(greta).toHaveURL(/\/sighting\/\d+$/);
+  await expect(greta.getByText("Only you can see this for now.")).toBeVisible();
+  await greta.goto("/u/greta16/diary");
+  await expect(greta.getByRole("link", { name: title })).toBeVisible();
 });
 
 test("the people page offers someone to follow, and following them sticks", async () => {

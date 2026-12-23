@@ -20,6 +20,7 @@
 
 import { slugify } from "../text.mjs";
 import { normalizeName, resolveArtists, ulanId } from "./artist-identity.mjs";
+import { UNLISTED } from "./sighting-store.mjs";
 
 /**
  * @param {any} db
@@ -35,7 +36,7 @@ export async function buildArtists(db, { dates = {} } = {}) {
     .prepare(
       `SELECT id, artist_display, artist_qid, artist_ulan
          FROM works
-        WHERE TRIM(artist_display) <> ''
+        WHERE TRIM(artist_display) <> '' AND NOT ${UNLISTED("works.id")}
         ORDER BY id`,
     )
     .all();

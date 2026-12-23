@@ -250,6 +250,9 @@ export async function mergeWork(db, fromId, intoId) {
       )
       .run(intoId, fromId);
 
+    // A person has said what the object is, so neither row is waiting to be checked.
+    await tx.prepare("UPDATE work_requests SET status = 'added' WHERE work_id IN (?, ?)").run(fromId, intoId);
+
     for (const { table, column, clash, open } of WORK_REFERENCES) {
       if (clash) {
         const same = clash.map((name) => `d.${name} = k.${name}`).join(" AND ");

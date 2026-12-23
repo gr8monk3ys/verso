@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { all, db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/staff";
-import { resolveAppealAction, resolveReportAction, resolveWorkRequestAction } from "./actions";
+import { resolveAppealAction, resolveReportAction, settleMissingWorkAction } from "./actions";
 import { formatRelative } from "@/lib/format";
 import { openAppeals } from "@/lib/domain/moderation.mjs";
 import { AUTOMATED_NOTE_PREFIX } from "@/lib/domain/screening.mjs";
@@ -18,8 +18,13 @@ export const dynamic = "force-dynamic";
  * hiding a review or a reply from other people: nothing is deleted, and its
  * owner can ask once for a second look, which lands under Appeals here.
  */
-export default async function ModerationPage() {
+export default async function ModerationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requireStaff();
+  const { missing, problem } = await searchParams;
 
   const reports = await all<{
     id: number;
@@ -68,9 +73,12 @@ export default async function ModerationPage() {
     created_at: string;
     venue_name: string | null;
     handle: string | null;
+    slug: string | null;
+    date_display: string | null;
   }>(
-    `SELECT q.*, v.name AS venue_name, u.handle
+    `SELECT q.*, v.name AS venue_name, u.handle, w.slug, w.date_display
        FROM work_requests q
+       LEFT JOIN works w ON w.id = q.work_id
        LEFT JOIN venues v ON v.id = q.venue_id
        LEFT JOIN users u ON u.id = q.user_id
       WHERE q.status = 'open'
@@ -181,8 +189,8 @@ export default async function ModerationPage() {
 
       <h2 className="label-caps mt-10 mb-2">Missing works ({requests.length})</h2>
       <p className="mb-2 max-w-prose text-xs text-[var(--color-muted)]">
-        Somebody stood in front of a work that isn&apos;t in the catalogue. Each one
-        is a gap in the on-view data, reported by the only people who can see it.
+        Somebody stood in front of a work that isn&apos;t in the catalogue and logged it. Only
+        they can see it until you decide. Correct the title and artist before you add it.
       </p>
       {requests.length === 0 ? (
         <p className="text-sm text-[var(--color-muted)]">Nothing open.</p>
@@ -191,8 +199,15 @@ export default async function ModerationPage() {
           {requests.map((request) => (
             <li key={request.id} className="py-3">
               <p className="text-sm">
-                <strong>{request.title}</strong>
+                {request.slug ? (
+                  <Link href={`/work/${request.slug}`} className="underline">
+                    {request.title}
+                  </Link>
+                ) : (
+                  <strong>{request.title}</strong>
+                )}
                 {request.artist ? ` — ${request.artist}` : ""}
+                {request.date_display ? `, ${request.date_display}` : ""}
               </p>
               <p className="mt-1 text-xs text-[var(--color-muted)]">
                 {request.venue_name ?? "unknown venue"}
@@ -201,18 +216,44 @@ export default async function ModerationPage() {
                 {formatRelative(request.created_at)}
                 {request.note ? ` — ${request.note}` : ""}
               </p>
-              <div className="mt-2 flex gap-2">
-                <form action={resolveWorkRequestAction}>
-                  <input type="hidden" name="request_id" value={request.id} />
-                  <input type="hidden" name="status" value="added" />
-                  <button className="btn px-3 py-1 text-sm">Added to catalogue</button>
-                </form>
-                <form action={resolveWorkRequestAction}>
-                  <input type="hidden" name="request_id" value={request.id} />
-                  <input type="hidden" name="status" value="rejected" />
-                  <button className="btn btn-ghost px-3 py-1 text-sm">Can&apos;t add</button>
-                </form>
-              </div>
+              {missing === String(request.id) && typeof problem === "string" && (
+                <p role="alert" className="mt-2 text-sm">
+                  {problem}
+                </p>
+              )}
+              <form action={settleMissingWorkAction} className="mt-2 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="request_id" value={request.id} />
+                <label className="text-xs">
+                  Title
+                  <input name="title" className="field mt-1" defaultValue={request.title} />
+                </label>
+                <label className="text-xs">
+                  Artist
+                  <input name="artist" className="field mt-1" defaultValue={request.artist} />
+                </label>
+                <button name="decision" value="add" className="btn px-3 py-1 text-sm">
+                  Add to catalogue
+                </button>
+                <button name="decision" value="refuse" className="btn btn-ghost px-3 py-1 text-sm">
+                  Can&apos;t add
+                </button>
+              </form>
+              <form action={settleMissingWorkAction} className="mt-2 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="request_id" value={request.id} />
+                <label className="text-xs">
+                  Already here, at this address
+                  <input name="same_as" className="field mt-1" placeholder="/work/the-harvesters" required />
+                </label>
+                <button name="decision" value="same" className="btn btn-ghost px-3 py-1 text-sm">
+                  It is this one
+                </button>
+                <Link
+                  href={`/search?q=${encodeURIComponent(`${request.title} ${request.artist}`.trim())}`}
+                  className="py-1 text-sm underline"
+                >
+                  Search for it
+                </Link>
+              </form>
             </li>
           ))}
         </ul>

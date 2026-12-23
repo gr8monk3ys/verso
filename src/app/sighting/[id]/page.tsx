@@ -1,3 +1,5 @@
+import { UncheckedNotice } from "@/components/UncheckedNotice";
+import { missingWork } from "@/lib/domain/missing-works.mjs";
 import Link from "next/link";
 import { signInPath } from "@/lib/auth/sign-in-path";
 import { notFound } from "next/navigation";
@@ -84,11 +86,13 @@ export default async function SightingPage({
   const liked = viewer ? (await likedByUser(viewer.id, [sighting.id])).has(sighting.id) : false;
   const tags = sighting.tags ? sighting.tags.split(",").filter(Boolean) : [];
   const photo = photoUrl(sighting.photo_path);
+  const unchecked = await missingWork(await db(), sighting.work_id);
   const path = `/sighting/${sighting.id}`;
 
   return (
     <article className="pb-10">
       {reported && <ReportedNotice />}
+      {unchecked && <UncheckedNotice status={unchecked.status} />}
       {hidden && (
         <div role="status" className="mb-4 border rule px-4 py-3 text-sm">
           <p>

@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "@/lib/db";
+import { UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * `effective_date` — the date a sighting actually happened, falling back to
@@ -10,7 +11,7 @@ const EFFECTIVE = "COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM
 
 /** Someone else's numbers leave out what they keep to themselves; the owner's are complete. */
 const privacyFor = (userId: number, viewerId: number | null) =>
-  viewerId === userId ? "" : `AND s.is_private = 0`;
+  viewerId === userId ? "" : `AND s.is_private = 0 AND NOT ${UNLISTED("s.work_id")}`;
 
 export async function profileStats(userId: number, viewerId: number | null) {
   const privacy = privacyFor(userId, viewerId);

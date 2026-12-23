@@ -4,6 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
+import { currentStaff } from "@/lib/auth/staff";
+import { db } from "@/lib/db";
+import { missingWork } from "@/lib/domain/missing-works.mjs";
+import { UncheckedNotice } from "@/components/UncheckedNotice";
 import {
   popularReviews,
   recentSightingsForWork,
@@ -43,7 +47,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const work = await workBySlug(slug);
-  if (!work) return { title: "Not here — Verso" };
+  if (!work || (await missingWork(await db(), work.id))) return { title: "Not here — Verso" };
   const maker = displayArtist(work.artist_display);
   return pageMetadata({
     path: `/work/${work.slug}`,
@@ -69,6 +73,8 @@ export default async function WorkPage({
   }
 
   const user = await currentUser();
+  const unchecked = await missingWork(await db(), work.id);
+  if (unchecked && !(user && user.id === unchecked.user_id) && !(await currentStaff())) notFound();
   const summary = await ratingSummary(work.id);
   const makers = await artistsForWork(work.id);
   const display = await whereIsIt(work.id);
@@ -99,6 +105,7 @@ export default async function WorkPage({
 
   return (
     <article className="pb-10">
+      {unchecked && <UncheckedNotice status={unchecked.status} />}
       <header className="flex gap-4">
         {/* The one screen where the picture is the subject: whole, never cropped. */}
         <div className={work.image_url ? "w-40 shrink-0 md:w-80" : "w-28 shrink-0 md:w-40"}>

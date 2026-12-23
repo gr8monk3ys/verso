@@ -203,8 +203,17 @@ export async function changeSightingWork(db, id, userId, toWorkId) {
 }
 
 /**
+ * True for a work a member added that staff have not taken into the catalogue
+ * (missing-works.mjs), given the column that holds the work's id. Only the
+ * member who added it is shown it, so any query that lists works for other
+ * people leaves these out.
+ */
+export const UNLISTED = (workId) =>
+  `EXISTS (SELECT 1 FROM work_requests mw WHERE mw.work_id = ${workId} AND mw.status <> 'added')`;
+
+/**
  * What anyone other than the owner may see of a sighting: nothing when it or
- * its owner's diary is private, no review text when the owner keeps the review
+ * its owner's diary is private or the work is one staff have not checked, no review text when the owner keeps the review
  * to themselves or staff upheld a report on it, and never the private note.
  * The staff decision is read from the report and not from review_public,
  * because review_public is the owner's own switch and they can turn it back on. Read other people's
@@ -222,7 +231,7 @@ export const PUBLIC_SIGHTINGS = `(
          ps.review_public, NULL::text AS private_note, ps.photo_path, ps.source,
          ps.encounter, ps.is_private, ps.created_at, ps.updated_at
     FROM sightings ps JOIN users pu ON pu.id = ps.user_id
-   WHERE ps.is_private = 0 AND pu.is_private = 0)`;
+   WHERE ps.is_private = 0 AND pu.is_private = 0 AND NOT ${UNLISTED("ps.work_id")})`;
 
 /**
  * Leaves out anyone the viewer has blocked or who has blocked the viewer, given

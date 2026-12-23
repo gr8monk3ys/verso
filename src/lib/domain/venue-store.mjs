@@ -7,7 +7,7 @@
  *
  * Plain JS taking a database handle, so the tests run the queries the pages run.
  */
-import { PUBLIC_SIGHTINGS } from "./sighting-store.mjs";
+import { PUBLIC_SIGHTINGS, UNLISTED } from "./sighting-store.mjs";
 
 /** Every work with the venue it is at: `on_view` is 1 when a display says so. */
 const WORK_PLACES = `(
@@ -15,6 +15,7 @@ const WORK_PLACES = `(
          CASE WHEN d.id IS NULL THEN 0 ELSE 1 END AS on_view,
          d.location_label, d.source, d.confidence, d.last_seen_on
     FROM works w LEFT JOIN displays d ON d.work_id = w.id AND d.ended_on IS NULL
+   WHERE NOT ${UNLISTED("w.id")}
 )`;
 
 /** Venues that have works, most works first. A venue with none is a listing, not a place to log. */

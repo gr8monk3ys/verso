@@ -1,7 +1,7 @@
 import "server-only";
 import { all, run } from "@/lib/db";
 import { worksAt } from "@/lib/domain/venues";
-import { CURRENT_WORK_ID } from "@/lib/domain/sighting-store.mjs";
+import { CURRENT_WORK_ID, UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * Recognition (§9.1, R5).
@@ -96,7 +96,7 @@ export const galleryPriorProvider: RecognitionProvider = {
               (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id AND s.user_id = ?) AS seen_by_user,
               (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id) AS popularity
          FROM displays d JOIN works w ON w.id = d.work_id
-        WHERE d.venue_id = ? AND d.ended_on IS NULL
+        WHERE d.venue_id = ? AND d.ended_on IS NULL AND NOT ${UNLISTED("w.id")}
           AND (?::text IS NULL OR d.location_label = ?)
         ORDER BY popularity DESC
         LIMIT 60`,

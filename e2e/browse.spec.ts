@@ -85,7 +85,7 @@ test.describe("search", () => {
   test("a query with no match offers to take down what the work was", async ({ page }) => {
     await search(page, "xqzvwkjh");
     await expect(page.getByText("Nothing matched.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "tell us what it was" })).toHaveAttribute("href", "/capture/report");
+    await expect(page.getByRole("link", { name: "add it and log it now" })).toHaveAttribute("href", /^\/capture\/report\?title=/);
     await expect(page.getByText(/0 works for “xqzvwkjh”/)).toBeVisible();
   });
 

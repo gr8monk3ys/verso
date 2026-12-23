@@ -441,9 +441,9 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           <p className="mt-2 text-xs text-[var(--color-muted)]">
             Nothing matching here.{" "}
             <Link href={`/capture/report?venue=${venueId ?? ""}`} className="underline">
-              Tell us what&apos;s on the wall
+              Add what&apos;s on the wall
             </Link>{" "}
-            and we&apos;ll add it.
+            and log it now.
           </p>
         )}
         {results.length > 0 && (

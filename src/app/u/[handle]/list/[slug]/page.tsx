@@ -27,7 +27,7 @@ export default async function ListPage({
   // account is still behind the account.
   if ((profile.is_private || !list.is_public) && !isSelf) notFound();
 
-  const items = await listItems(list.id);
+  const items = await listItems(list.id, isSelf);
   const path = `/u/${handle}/list/${slug}`;
 
   return (

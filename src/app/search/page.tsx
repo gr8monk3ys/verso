@@ -182,8 +182,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
           <p>Nothing matched.</p>
           <p className="mt-2">
             If you saw it and it is not here,{" "}
-            <Link href="/capture/report" className="underline">
-              tell us what it was
+            <Link
+              href={`/capture/report${query ? `?title=${encodeURIComponent(query)}` : ""}`}
+              className="underline"
+            >
+              add it and log it now
             </Link>
             .
           </p>

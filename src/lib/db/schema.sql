@@ -490,6 +490,7 @@ CREATE TABLE IF NOT EXISTS work_requests (
   created_at  TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')
 );
 CREATE INDEX IF NOT EXISTS idx_work_requests_status ON work_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_work_requests_work ON work_requests(work_id) WHERE work_id IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
 -- Provenance of the rows in this database.

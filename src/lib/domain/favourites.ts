@@ -6,6 +6,7 @@ import {
   favouriteWorkIds,
   removeFavourite,
 } from "@/lib/domain/favourites-store.mjs";
+import { UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * Reading the top four. The rules are next door in favourites-store.mjs; this is
@@ -43,7 +44,7 @@ export async function favouritesForUser(userId: number, viewerId: number | null 
                 AND s.rating IS NOT NULL ${privacy}
               ORDER BY s.seen_on DESC LIMIT 1) AS rating
        FROM favourites f JOIN works w ON w.id = f.work_id
-      WHERE f.user_id = ?
+      WHERE f.user_id = ? ${viewerId === userId ? "" : `AND NOT ${UNLISTED("f.work_id")}`}
       ORDER BY f.position`,
     userId,
   );

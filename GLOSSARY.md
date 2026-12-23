@@ -82,7 +82,7 @@ A flag on a sighting, comment, user or work (`reports`), from a member or from a
 The owner's request that staff look again at a review they hid or a comment they removed (`appeals`): open, restored or refused. One per review or comment, ever. Restoring it turns the actioned reports to overturned.
 
 **Work request**:
-A user's request to add a work missing from the catalogue (`work_requests`): open, added or rejected.
+A user adding a work the catalogue lacks (`work_requests`): open, added or rejected. They log it at once; until it is added, only they see the work and their sightings of it.
 
 **Reconciliation**:
 Matching catalogue works to Wikidata Q-numbers; low-confidence matches wait in `reconciliation_candidates` for human review.

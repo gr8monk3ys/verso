@@ -1,5 +1,5 @@
 import "server-only";
-import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
+import { PUBLIC_SIGHTINGS, UNLISTED } from "@/lib/domain/sighting-store.mjs";
 import { WORK_MATCH, ftsQuery } from "@/lib/domain/search-store.mjs";
 import { all, get } from "@/lib/db";
 import { currentDisplay } from "@/lib/domain/display.mjs";
@@ -100,14 +100,14 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
   const { limit = 30, offset = 0, venueId = null, onViewOnly = false } = options;
   const match = ftsQuery(query);
 
-  const filters: string[] = [];
+  const filters: string[] = [`NOT ${UNLISTED("w.id")}`];
   const params: unknown[] = [];
   if (venueId) {
     filters.push("COALESCE(d.venue_id, w.home_venue_id) = ?");
     params.push(venueId);
   }
   if (onViewOnly) filters.push("d.id IS NOT NULL");
-  const where = filters.length ? `AND ${filters.join(" AND ")}` : "";
+  const where = `AND ${filters.join(" AND ")}`;
 
   if (!match) {
     return await all<WorkCard>(
@@ -246,14 +246,14 @@ export async function countSearchWorks(query: string, options: SearchOptions = {
   if (!match) {
     return (await get<{ n: number }>(
       `SELECT COUNT(*) AS n FROM works w
-        WHERE (? IS NULL OR w.home_venue_id = ?)`,
+        WHERE NOT ${UNLISTED("w.id")} AND (? IS NULL OR w.home_venue_id = ?)`,
       venueId,
       venueId,
     ))!.n;
   }
   return (await get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM works w
-      WHERE ${WORK_MATCH} AND (? IS NULL OR w.home_venue_id = ?)`,
+      WHERE ${WORK_MATCH} AND NOT ${UNLISTED("w.id")} AND (? IS NULL OR w.home_venue_id = ?)`,
     match,
     venueId,
     venueId,
@@ -307,7 +307,7 @@ export async function relatedWorks(work: Work, limit = 6): Promise<WorkCard[]> {
   const sameArtist = work.artist_display
     ? await all<WorkCard>(
         `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
-          WHERE w.artist_display = ? AND w.id <> ?
+          WHERE w.artist_display = ? AND w.id <> ? AND NOT ${UNLISTED("w.id")}
           ORDER BY sighting_count DESC LIMIT ?`,
         work.artist_display,
         work.id,
@@ -321,7 +321,7 @@ export async function relatedWorks(work: Work, limit = 6): Promise<WorkCard[]> {
       WHERE d.location_label = (
               SELECT location_label FROM displays
                WHERE work_id = ? AND ended_on IS NULL LIMIT 1)
-        AND w.id <> ?
+        AND w.id <> ? AND NOT ${UNLISTED("w.id")}
       ORDER BY sighting_count DESC LIMIT ?`,
     work.id,
     work.id,
