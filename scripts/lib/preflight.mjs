@@ -52,6 +52,18 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
+  if (env.VERCEL) {
+    const scheduled = (env.CRON_SECRET ?? "").length >= 16;
+    add(
+      "scheduled mail",
+      scheduled ? "pass" : production ? "fail" : "warn",
+      scheduled
+        ? "the schedule in vercel.json can open /api/mail"
+        : "CRON_SECRET is unset or under 16 characters, so alerts and weekly summaries are never sent",
+      "set CRON_SECRET to `openssl rand -hex 32`",
+    );
+  }
+
   // ------------------------------------------------------------- backups ---
   if (remoteDb) {
     add("backups", "pass", "managed Postgres keeps its own");

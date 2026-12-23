@@ -22,3 +22,13 @@ export function fromThisMachine(request: Request) {
   const given = request.headers.get("authorization") ?? "";
   return Boolean(token) && LOOPBACK.has(from) && sameSecret(given, `Bearer ${token}`);
 }
+
+/**
+ * Whether a request is the host's scheduler, on a deployment with no machine
+ * of its own to run a timer. Vercel sends CRON_SECRET with each scheduled
+ * request (vercel.json); it opens the mail run and nothing else.
+ */
+export function fromScheduler(request: Request) {
+  const secret = process.env.CRON_SECRET ?? "";
+  return secret.length >= 16 && sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`);
+}

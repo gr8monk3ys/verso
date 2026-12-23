@@ -391,3 +391,19 @@ test("whatever happens in whatever order, no alert is mailed twice or to someone
   for (const [body, times] of delivered) assert.equal(times, 1, `${body} mailed ${times} times`);
   await db.close();
 });
+
+test("one run mails a bounded number of alerts, oldest first, and the next takes the rest", async () => {
+  const db = await testDb();
+  const ada = await member(db, "ada", { alerts: true });
+  await db
+    .prepare(
+      `INSERT INTO notifications (user_id, kind, body)
+       SELECT ?, 'watchlist_on_display', 'alert ' || n FROM generate_series(1, 310) n`,
+    )
+    .run(ada);
+  const { sent, send } = outbox();
+  assert.equal(await sendAlerts(db, send, BASE), 300);
+  assert.equal(sent[0].subject, "alert 1");
+  assert.equal(await sendAlerts(db, send, BASE), 10);
+  assert.equal(await sendAlerts(db, send, BASE), 0);
+});

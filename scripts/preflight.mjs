@@ -5,6 +5,7 @@
  *   node scripts/preflight.mjs                        # check this environment
  *   NODE_ENV=production node scripts/preflight.mjs     # check it as production
  *   node scripts/preflight.mjs --send-test you@example.com
+ *   node scripts/preflight.mjs --before-vercel-build  # what vercel.json runs
  *
  * Exits non-zero if anything is a `fail`, so it can gate a deploy. Warnings are
  * printed and do not block: they are the gaps you are allowed to launch with as
@@ -21,6 +22,13 @@ import { checkAll, summarise } from "./lib/preflight.mjs";
 import { sendMail } from "../src/lib/mailer.mjs";
 
 const argv = process.argv.slice(2);
+
+// How vercel.json builds: what is about to go live is held to the production
+// checks, so a missing setting stops the deploy; a preview may lack them.
+if (argv.includes("--before-vercel-build")) {
+  if (process.env.VERCEL_ENV !== "production") process.exit(0);
+  process.env.NODE_ENV = "production";
+}
 
 function writable(target) {
   // For a file, the file itself must be writable; for a directory that may not

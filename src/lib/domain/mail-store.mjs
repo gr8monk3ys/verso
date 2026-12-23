@@ -3,7 +3,7 @@
  *
  * Nothing here runs while a sighting, a like or a comment is being written.
  * Those leave a row in `notifications`; a run of sendAlerts or sendDigests,
- * started from outside (POST /api/mail), turns rows into messages. A slow or
+ * started from outside (/api/mail), turns rows into messages. A slow or
  * broken mail provider therefore delays mail and nothing else.
  *
  * Every function takes an open database handle; the two that send also take
@@ -13,6 +13,9 @@
 
 import { randomBytes } from "node:crypto";
 import { alertEmail, digestEmail } from "../mailer.mjs";
+
+/** One run ends well inside the five minutes a hosted function gets (api/mail/route.ts); the next takes the rest. */
+const PER_RUN = 300;
 
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
 
@@ -112,6 +115,8 @@ export async function sendAlerts(db, send, baseUrl) {
            JOIN mail_settings m ON m.user_id = n.user_id AND m.alerts = 1 AND m.confirmed = 1
            JOIN users u ON u.id = n.user_id AND u.email IS NOT NULL
           WHERE n.kind = 'watchlist_on_display' AND n.read_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM mailed_notifications d WHERE d.notification_id = n.id)
+          ORDER BY n.id LIMIT ${PER_RUN}
          ON CONFLICT DO NOTHING
          RETURNING notification_id
        )
@@ -148,7 +153,8 @@ export async function sendDigests(db, send, baseUrl) {
       `SELECT m.user_id, m.token, m.digest_at, u.email
          FROM mail_settings m JOIN users u ON u.id = m.user_id AND u.email IS NOT NULL
         WHERE m.digest = 1 AND m.confirmed = 1
-          AND (m.digest_at IS NULL OR m.digest_at::timestamp <= (now() AT TIME ZONE 'utc') - interval '7 days')`,
+          AND (m.digest_at IS NULL OR m.digest_at::timestamp <= (now() AT TIME ZONE 'utc') - interval '7 days')
+        ORDER BY m.digest_at NULLS FIRST, m.user_id LIMIT ${PER_RUN}`,
     )
     .all();
 

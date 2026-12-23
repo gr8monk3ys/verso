@@ -5,9 +5,9 @@ pass on the production host before you point strangers at it.** Preflight
 knows which shape it is running in and checks accordingly.
 
 The database is Postgres everywhere. Local dev and the one-box shapes use
-`@electric-sql/pglite` (an in-process Postgres, WASM — no native addon); the
-serverless shape uses `@neondatabase/serverless` against a managed Neon
-database. One environment variable decides:
+`@electric-sql/pglite` (an in-process Postgres, WASM — no native addon); with
+`DATABASE_URL` set the app talks to that Postgres server through `pg`, a managed
+Neon database in the serverless shape. One environment variable decides:
 
 - `DATABASE_URL` unset → a local PGlite store at `VERSO_PGLITE_PATH` (a
   directory, not a file). The one-box shapes. A local Postgres server works too:
@@ -21,7 +21,7 @@ The operator-supplied blockers, common to every shape:
 
 | Blocker | What it needs |
 |---|---|
-| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract. Watchlist alerts and the weekly summary go out only when something calls `POST /api/mail`: on one box, `ops/verso-mail.{service,timer}.example`; a serverless deployment has no caller yet, so there they stay in Alerts |
+| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract. Watchlist alerts and the weekly summary go out only when something calls `/api/mail`: on one box, `ops/verso-mail.{service,timer}.example`; on Vercel, the schedule in `vercel.json`, which needs `CRON_SECRET` |
 | base url | `VERSO_BASE_URL=https://…` — https, not http |
 | dataset | seed the production database *without* `db:demo` |
 | backups | serverless: Neon provides managed backups + point-in-time restore. one-box: `VERSO_BACKUP_HOOK` + `VERSO_BACKUP_TOKEN` and the backup timer (see below) |
@@ -59,72 +59,48 @@ sign-ups are limited per client address and not only by the shared ceiling.
 ## Shape 3 — Vercel + Neon (serverless)
 
 The app runs on Vercel Functions with no filesystem: the database is a managed
-Neon (Postgres) database and photos are Vercel Blob. No code path changes — the
-query layer talks to Neon over the wire instead of to a local PGlite store.
+Neon (Postgres) database and photos are in Vercel Blob. Nothing here has been
+run against a real account yet: the app, the seed and the whole unit suite are
+tested on an ordinary Postgres server, and Blob is untested.
 
-```bash
-# 1. Database — a Neon Postgres database, seeded from your machine over the
-#    network. Create a project at neon.tech (or `neonctl projects create`) and
-#    copy its connection string from the console:
-#      postgres://<user>:<password>@<host>.neon.tech/<db>?sslmode=require
-#    Neon embeds the credentials in the string — there is no separate token.
+1. **Database.** Create a Neon project in the same region as the functions
+   (Vercel's default is Washington, D.C., so `aws-us-east-1`). Copy the
+   *pooled* connection string: the host has `-pooler` in it.
+2. **Catalogue.** From a checkout on your own machine, not `db:demo`. It takes
+   under a minute and can be run again at any time, also while the site is up:
 
-# Seed it (runs locally, writes to the remote DB; NOT db:demo):
-DATABASE_URL=postgres://<user>:<password>@<host>.neon.tech/<db>?sslmode=require \
-  npm run db:seed                         # venues, catalogue, artists, exhibitions
+   ```bash
+   DATABASE_URL='postgres://…-pooler….neon.tech/verso?sslmode=require' npm run db:seed
+   ```
 
-# 2. Photos — a Blob store attached to the Vercel project sets
-#    BLOB_READ_WRITE_TOKEN automatically:
-vercel blob store add verso-photos
+3. **Project and photos.** `vercel link`, then `vercel blob store add
+   verso-photos`, which sets `BLOB_READ_WRITE_TOKEN` by itself. The store must
+   be a private one.
+4. **Settings**, each with `vercel env add NAME production`:
 
-# 3. Environment (Production) — everything preflight wants:
-vercel env add DATABASE_URL production               # postgres://…@…neon.tech/…
-vercel env add VERSO_BASE_URL production             # https://your-domain
-vercel env add VERSO_MAIL production                 # webhook
-vercel env add VERSO_MAIL_WEBHOOK production          # https://api.resend.com/emails
-vercel env add VERSO_MAIL_TOKEN production            # re_…
-vercel env add VERSO_MAIL_FROM production             # Verso <verso@your-domain>
-vercel env add VERSO_STAFF_BOOTSTRAP production       # your handle
-vercel env add VERSO_TRUST_PROXY production           # 1: limit sign-ups per client address
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the pooled connection string |
+   | `VERSO_BASE_URL` | `https://your-domain` |
+   | `VERSO_MAIL` | `webhook` |
+   | `VERSO_MAIL_WEBHOOK` | `https://api.resend.com/emails` |
+   | `VERSO_MAIL_TOKEN` | a Resend key that may only send |
+   | `VERSO_MAIL_FROM` | `Verso <verso@your-domain>`, a domain Resend has verified |
+   | `CRON_SECRET` | `openssl rand -hex 32` |
+   | `VERSO_STAFF_BOOTSTRAP` | your handle |
 
-# 4. Ship it.
-vercel --prod
-```
+5. **Deploy.** `vercel --prod`. The build runs `preflight` first and stops if
+   a setting above is missing or wrong, or the database holds demo people.
+   Preview deployments skip that check; give them a database of their own, never
+   the production one.
 
-Verify before announcing: `curl https://your-domain/` renders the catalogue,
-sign up an account, log a work with a photo, sign out, and confirm the photo
-still loads (that exercises Neon writes, Blob, and the authorising media
-route in one pass). `preflight` runs in CI, not on Vercel — the checks above
-are the deploy's own gate.
+`vercel.json` also schedules the mail run every 15 minutes.
 
-Two things a managed database changes from the one-box shapes: `db:reset`
-refuses to run against a remote `DATABASE_URL` (reset from the Neon console
-instead), and foreign-key cascades depend on the server enforcing them —
-Postgres enforces them natively, but confirm a deleted account takes its
-sightings with it as a launch check.
+Before announcing it, on the real address: sign up, log a work with a photo, open the
+sighting signed out and see the photo, ask for a password reset and get the
+mail, delete the account and see its sightings gone.
 
-## Backups
-
-**Serverless (Shape 3) delegates this to Neon**, which takes managed backups
-and offers point-in-time restore. Nothing to run.
-
-**One box (Shapes 1–2) runs `ops/verso-backup.{service,timer}.example`**, hourly:
-a snapshot of the store, a copy of the media, a manifest with a checksum and
-row counts, a restore of that backup into a scratch directory to prove it
-loads, then `VERSO_BACKUP_HOOK` to copy it offsite. The sightings and the
-on-view record derived from them rebuild from nothing, so the offsite copy is
-not optional.
-
-- Set `VERSO_BACKUP_TOKEN` (`openssl rand -hex 32`) in `/etc/verso.env`, which
-  both units read. A local store opens in one process only, so while the app
-  runs the backup asks it for the snapshot at `/api/backup`. The app answers
-  only to that token, and only to a request that did not come through a proxy.
-  The token is the lock: keep a reverse proxy in front that sets
-  `X-Forwarded-For`, and do not expose the app's own port.
-- The app answers nothing else while the snapshot is taken: about two seconds
-  on the demo dataset, a 97 MB store that makes a 21 MB backup.
-- To restore: stop the app, `node scripts/restore.mjs --latest --force`, start
-  it. With the app running the restore is refused.
-- A second process can no longer open a store the app has open. `db:seed`,
-  the ingest scripts and `preflight` say so and stop; run them with the app
-  down.
+Limits to know about: a function takes at most 4.5 MB in one request. The
+photo field makes a large photo smaller before sending it and an import file is
+limited to 4 MB, so only a large photo sent with scripts turned off is refused.
+`db:reset` refuses to run against a server; reset from the Neon console.

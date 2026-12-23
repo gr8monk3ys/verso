@@ -82,8 +82,8 @@ const SIGNUP_CEILING = { max: 200 };
 
 export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   const store = await db();
-  // The header is the client's to write unless a proxy of ours overwrites it.
-  const address = process.env.VERSO_TRUST_PROXY === "1"
+  // The header is the client's to write unless a proxy of ours overwrites it, as Vercel always does.
+  const address = process.env.VERSO_TRUST_PROXY === "1" || process.env.VERCEL
     ? proxiedClientAddress((await headers()).get("x-forwarded-for"))
     : null;
   if (address) {

@@ -46,6 +46,7 @@ test("a serverless host with Neon and Blob configured passes both", () => {
       VERCEL: "1",
       DATABASE_URL: "postgres://verso:pw@ep-cool-frog.us-east-2.aws.neon.tech/verso?sslmode=require",
       BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
+      CRON_SECRET: "0123456789abcdef",
     }),
     // No local database/media on disk, but the source tree (proxy) is there.
     { exists: (p) => p === "src/proxy.ts", writable: () => false },
@@ -171,4 +172,11 @@ test("payments are all set up in test mode, or not at all", () => {
   assert.equal(status(all), "pass");
   assert.equal(status({ ...all, STRIPE_WEBHOOK_SECRET: undefined }), "fail");
   assert.equal(status({ ...all, STRIPE_SECRET_KEY: "sk_live_x" }), "fail");
+});
+
+test("a serverless host that cannot open the mail run is a blocker, since members would never be mailed", () => {
+  const status = (env) => statusOf(checkAll(configured({ VERCEL: "1", ...env }), ALL_GOOD, READY_STATE), "scheduled mail");
+  assert.equal(status({}), "fail");
+  assert.equal(status({ CRON_SECRET: "short" }), "fail");
+  assert.equal(status({ CRON_SECRET: "0123456789abcdef" }), "pass");
 });
