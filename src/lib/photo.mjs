@@ -15,7 +15,8 @@ const LONGEST_SIDE = 2000;
 export async function preparePhoto(bytes) {
   try {
     // sharp leaves every kind of metadata out unless it is asked to keep it.
-    return await sharp(bytes)
+    // Phones write files with small faults that every viewer shows; only a real error refuses one.
+    return await sharp(bytes, { failOn: "error" })
       .rotate()
       .resize(LONGEST_SIDE, LONGEST_SIDE, { fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })
