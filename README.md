@@ -86,6 +86,10 @@ than assuming it — see [Metrics](#metrics).
 - Private diaries and per-sighting privacy
 - Password reset, password change
 
+**Patrons** (off unless Stripe is set up; test keys only, see `src/lib/billing.ts`)
+- A yearly payment through Stripe's own pages, and cancelling there too
+- A backdrop, stats by century, kind and place, a copy of any public list, a mark
+
 **Behind the scenes**
 - Catalogue ingest from The Met and the Art Institute of Chicago
 - Wikidata reconciliation with a human review queue

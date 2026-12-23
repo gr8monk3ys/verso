@@ -493,6 +493,20 @@ CREATE INDEX IF NOT EXISTS idx_work_requests_status ON work_requests(status, cre
 CREATE INDEX IF NOT EXISTS idx_work_requests_work ON work_requests(work_id) WHERE work_id IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
+-- Members who pay. A copy of how Stripe says things stand, made by
+-- domain/patrons.mjs. No card, address or amount is ever stored here.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS patrons (
+  user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  customer_id      TEXT NOT NULL UNIQUE,
+  -- Stripe's word for the subscription, or 'none' before the first one.
+  status           TEXT NOT NULL DEFAULT 'none',
+  period_end       TEXT,
+  cancelling       INTEGER NOT NULL DEFAULT 0,
+  backdrop_work_id INTEGER REFERENCES works(id) ON DELETE SET NULL
+);
+
+-- ---------------------------------------------------------------------------
 -- Provenance of the rows in this database.
 --
 -- The §13 gates are computed by SQL over whatever is in here, and `db:demo`

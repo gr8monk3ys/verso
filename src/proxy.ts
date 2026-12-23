@@ -51,7 +51,8 @@ export function proxy(request: NextRequest) {
     // Stops an injected <base> from re-pointing every relative URL in the page.
     "base-uri 'none'",
     // Sign-in, capture and the moderation actions all post to this origin.
-    "form-action 'self'",
+    // The patron form leads to Stripe's payment page, also for a browser without scripts.
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 

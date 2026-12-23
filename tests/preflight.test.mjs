@@ -163,3 +163,12 @@ test("every non-passing check tells the operator what to do", () => {
     assert.ok(check.detail, `${check.name} has no detail`);
   }
 });
+
+test("payments are all set up in test mode, or not at all", () => {
+  const all = { STRIPE_SECRET_KEY: "rk_test_x", STRIPE_PRICE_ID: "price_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
+  const status = (env) => statusOf(checkAll(configured(env), ALL_GOOD, READY_STATE), "payments");
+  assert.equal(status({}), "pass");
+  assert.equal(status(all), "pass");
+  assert.equal(status({ ...all, STRIPE_WEBHOOK_SECRET: undefined }), "fail");
+  assert.equal(status({ ...all, STRIPE_SECRET_KEY: "sk_live_x" }), "fail");
+});

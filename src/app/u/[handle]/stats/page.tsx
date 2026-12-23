@@ -1,3 +1,8 @@
+import { PatronStats } from "@/components/PatronStats";
+import { billing } from "@/lib/billing";
+import { db } from "@/lib/db";
+import { patronStats } from "@/lib/domain/patron-extras.mjs";
+import { isPatron } from "@/lib/domain/patrons.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
@@ -18,6 +23,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
   if (profile.is_private && viewerId !== profile.id) notFound();
 
   const stats = await profileStats(profile.id, viewerId);
+  const longer = (await isPatron(await db(), profile.id)) ? await patronStats(await db(), profile.id, viewerId) : null;
   const maxMonth = Math.max(1, ...stats.byMonth.map((month) => month.n));
   const maxRating = Math.max(1, ...stats.ratingHistogram.map((bucket) => bucket.n));
 
@@ -138,6 +144,20 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
             ))}
           </ul>
         </section>
+      )}
+
+      {longer ? (
+        <PatronStats stats={longer} />
+      ) : (
+        viewerId === profile.id &&
+        billing() && (
+          <p className="mt-10 border-t rule pt-4 text-sm text-[var(--color-muted)]">
+            Patrons also see their diary by century, kind and place.{" "}
+            <Link href="/patron" className="underline">
+              Become a patron
+            </Link>
+          </p>
+        )
       )}
     </div>
   );

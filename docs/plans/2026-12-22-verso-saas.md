@@ -42,8 +42,9 @@ with no signal. That stays the bet.
    same `src/lib/domain` functions the pages use. One rule set, two clients.
 3. **Paid tier, "Patron".** Stripe Checkout and customer portal, test keys only
    until the owner switches. Logging, social features, lists and export stay
-   free. Patron adds deeper stats, any past year in Year in Art, list cloning, a
-   profile backdrop from works you have logged, and a mark on the profile.
+   free, and so does every past Year in Art. Patron adds deeper stats, list
+   cloning, a profile backdrop from works you have logged, and a mark on the
+   profile. See `docs/PAYMENTS.md`.
 4. **Phone app.** Expo in `mobile/`, iPhone and Android from one codebase, the
    same pattern as DuoUp. Not a web wrapper: App Review guideline 4.2 refuses a
    repackaged website. Camera, offline diary and queue, and everything a member

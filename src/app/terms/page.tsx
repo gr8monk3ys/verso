@@ -54,6 +54,13 @@ export default function TermsPage() {
         report it from the work&apos;s page and a person will look.
       </p>
 
+      <h2 className="label-caps mt-6 mb-2">Patrons</h2>
+      <p className="text-sm">
+        Being a patron is a yearly payment that renews until you cancel. Cancel at any time from
+        the patron page and you stay a patron until the end of the year you paid for. Deleting your
+        account ends it at once.
+      </p>
+
       <h2 className="label-caps mt-6 mb-2">No guarantees</h2>
       <p className="text-sm">
         Verso is provided as-is. The catalogue may be wrong, a work may have moved,

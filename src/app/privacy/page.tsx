@@ -15,6 +15,7 @@ export default function PrivacyPage() {
         <li>Your handle, display name, optional email, and a scrypt hash of your password — never the password.</li>
         <li>Your sightings: which work, where, when, your rating, review, tags, private notes and any photo you attach.</li>
         <li>Your follows, likes, comments, lists and watchlist.</li>
+        <li>If you become a patron: whether you have paid and until when. Stripe takes the payment and keeps your card and receipts; Verso never sees them. Stripe gets your email address, if you gave one.</li>
         <li>A thin event log — feed opens, exports — used only to compute whether the product is working.</li>
       </ul>
 
@@ -50,7 +51,8 @@ export default function PrivacyPage() {
         make it usable elsewhere. {" "}
         <Link href="/me/settings" className="underline">Deleting your account</Link>{" "}
         removes your diary, reviews, lists, follows and photos immediately and
-        permanently.
+        permanently. It also ends a patron subscription and removes your details
+        from Stripe.
       </p>
 
       <h2 className="label-caps mt-6 mb-2">Cookies</h2>

@@ -1,5 +1,7 @@
 "use server";
 
+import { billing } from "@/lib/billing";
+import { endPatronage } from "@/lib/domain/patrons.mjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { baseUrl } from "@/lib/base-url";
@@ -116,6 +118,14 @@ export async function deleteAccountAction(
   );
   if (!stored || !verifyPassword(password, stored.password_hash)) {
     return { error: "That password doesn't match." };
+  }
+
+  // Before anything else: once the account is gone, nobody can stop its payments.
+  try {
+    await endPatronage(await db(), billing()?.stripe ?? null, user.id);
+  } catch (error) {
+    console.error("[patron] subscription not ended, so the account was not deleted", error);
+    return { error: "We could not end your patron payments just now, so nothing was deleted. Try again in a minute." };
   }
 
   // Collected before the cascade takes the rows that name them: photographs live

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BACKUP_TOKEN, MAIL_PORT } from "./e2e/helpers";
+import { BACKUP_TOKEN, MAIL_PORT, STRIPE_PORT } from "./e2e/helpers";
 
 // Runs against a production build: the service worker, the Secure session
 // cookie and the production CSP only exist under `next start`.
@@ -32,6 +32,16 @@ export default defineConfig({
       env: { MAIL_PORT: String(MAIL_PORT) },
     },
     {
+      command: "node e2e/stripe-stand-in.mjs",
+      url: `http://localhost:${STRIPE_PORT}/v1/prices/ready`,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        STRIPE_PORT: String(STRIPE_PORT),
+        STRIPE_WEBHOOK: `${baseURL}/api/stripe`,
+        STRIPE_WEBHOOK_SECRET: "whsec_e2e",
+      },
+    },
+    {
       command: "npm run e2e:server",
       url: `${baseURL}/api/health`,
       reuseExistingServer: !process.env.CI,
@@ -49,6 +59,11 @@ export default defineConfig({
         VERSO_MAIL: "webhook",
         VERSO_MAIL_WEBHOOK: `http://localhost:${MAIL_PORT}/`,
         VERSO_BACKUP_TOKEN: BACKUP_TOKEN,
+        // Payments go to e2e/stripe-stand-in.mjs. No key here is a real one.
+        STRIPE_SECRET_KEY: "sk_test_e2e",
+        STRIPE_PRICE_ID: "price_e2e",
+        STRIPE_WEBHOOK_SECRET: "whsec_e2e",
+        VERSO_STRIPE_URL: `http://localhost:${STRIPE_PORT}`,
       },
     },
   ],

@@ -208,6 +208,7 @@ export const WORK_REFERENCES = [
   { table: "work_requests", column: "work_id" },
   { table: "work_artists", column: "work_id", clash: ["artist_id"] },
   { table: "work_redirects", column: "work_id" },
+  { table: "patrons", column: "backdrop_work_id" },
 ];
 
 /**

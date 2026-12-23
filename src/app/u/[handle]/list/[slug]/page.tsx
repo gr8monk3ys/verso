@@ -1,3 +1,6 @@
+import { copyListAction } from "@/app/patron/actions";
+import { db } from "@/lib/db";
+import { isPatron } from "@/lib/domain/patrons.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
@@ -109,6 +112,13 @@ export default async function ListPage({
         <p className="mt-4 text-sm text-[var(--color-muted)]">
           Empty. Add works from their pages.
         </p>
+      )}
+
+      {viewer && !isSelf && items.length > 0 && (await isPatron(await db(), viewer.id)) && (
+        <form action={copyListAction} className="mt-6">
+          <input type="hidden" name="list_id" value={list.id} />
+          <button className="btn">Copy this list to mine</button>
+        </form>
       )}
 
       {isSelf && (

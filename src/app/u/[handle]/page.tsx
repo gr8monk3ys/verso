@@ -1,3 +1,6 @@
+import { billing } from "@/lib/billing";
+import { backdropOf } from "@/lib/domain/patron-extras.mjs";
+import { isPatron } from "@/lib/domain/patrons.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -13,7 +16,7 @@ import { Plate } from "@/components/Plate";
 import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
 import { SightingItem } from "@/components/SightingItem";
-import { displayTitle, pluralize } from "@/lib/format";
+import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 import { toggleFavouriteAction, toggleFollowAction } from "@/app/actions";
 import { blockUserAction } from "@/app/account/actions";
 import { reportAction } from "@/app/sighting/actions";
@@ -75,14 +78,28 @@ export default async function ProfilePage({
   const path = `/u/${profile.handle}`;
   const blocked = viewer ? await isBlockedEitherWay(await db(), viewer.id, profile.id) : false;
   const favourites = await favouritesForUser(profile.id, viewerId);
+  const patron = await isPatron(await db(), profile.id);
+  const backdrop = await backdropOf(await db(), profile.id);
 
   return (
     <div className="pb-10">
       {reported && <ReportedNotice />}
+      {backdrop && (
+        <figure className="mb-4">
+          {/* Named by the caption, so the picture itself is silent. */}
+          <img src={backdrop.image_url} alt="" className="h-40 w-full object-cover plate md:h-56" />
+          <figcaption className="mt-1 truncate text-xs text-[var(--color-muted)]">
+            <Link href={`/work/${backdrop.slug}`}>
+              {displayTitle(backdrop.title)}, {displayArtist(backdrop.artist_display)}
+            </Link>
+          </figcaption>
+        </figure>
+      )}
       <header className="border-b rule pb-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="display text-2xl">{profile.display_name}</h1>
+            {patron && <p className="label-caps text-[var(--color-accent)]">Patron</p>}
             <p className="text-sm text-[var(--color-muted)]">
               @{profile.handle}
               {profile.home_city ? ` · ${profile.home_city}` : ""}
@@ -127,6 +144,7 @@ export default async function ProfilePage({
           {isSelf && <Link href="/me/watchlist">Want to see</Link>}
           {isSelf && <Link href="/me/settings">Settings</Link>}
           {isSelf && <Link href="/me/export">Export</Link>}
+          {isSelf && billing() && <Link href="/patron">{patron ? "Patron" : "Become a patron"}</Link>}
         </nav>
       </header>
 

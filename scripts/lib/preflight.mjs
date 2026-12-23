@@ -92,6 +92,23 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
+  // ------------------------------------------------------------ payments ---
+  const { STRIPE_SECRET_KEY: stripeKey, STRIPE_PRICE_ID: price, STRIPE_WEBHOOK_SECRET: hook } = env;
+  if (!stripeKey && !price && !hook) {
+    add("payments", "pass", "not set up, so there is no patron tier");
+  } else if (!stripeKey || !price || !hook) {
+    add(
+      "payments",
+      "fail",
+      "half set up: a member could pay and never become a patron",
+      "set STRIPE_SECRET_KEY, STRIPE_PRICE_ID and STRIPE_WEBHOOK_SECRET together, or none of them",
+    );
+  } else if (!/^(sk|rk)_test_/.test(stripeKey)) {
+    add("payments", "fail", "a live Stripe key, which the app refuses (src/lib/billing.ts)", "use a test key");
+  } else {
+    add("payments", "pass", "test mode: nobody is charged");
+  }
+
   // ------------------------------------------------------------- identity ---
   if (env.VERSO_BASE_URL) {
     const https = /^https:\/\//.test(env.VERSO_BASE_URL);

@@ -81,6 +81,9 @@ A flag on a sighting, comment, user or work (`reports`), from a member or from a
 **Appeal**:
 The owner's request that staff look again at a review they hid or a comment they removed (`appeals`): open, restored or refused. One per review or comment, ever. Restoring it turns the actioned reports to overturned.
 
+**Patron**:
+A member who pays for Verso yearly (`patrons`). They stay one while Stripe retries a failed renewal, and after cancelling until the time they paid for ends.
+
 **Work request**:
 A user adding a work the catalogue lacks (`work_requests`): open, added or rejected. They log it at once; until it is added, only they see the work and their sightings of it.
 
