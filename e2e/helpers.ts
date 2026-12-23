@@ -104,6 +104,9 @@ export async function logSighting(page: Page, slug: string, log: Log = {}): Prom
 const OFFLINE_NETWORK_ERROR =
   /net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED|Failed to fetch RSC payload/;
 
+/** A museum's picture, which the browser is not let out to fetch (playwright.config.ts). */
+export const isMuseumPicture = (message: ConsoleMessage) => message.text().includes("net::ERR_NAME_NOT_RESOLVED");
+
 /**
  * The queue replaying with no session gets a 401 from /api/sightings, which is
  * the app working as designed (it keeps the entries), and which Chrome logs.
@@ -145,7 +148,7 @@ export const test = base.extend<{ failOnConsoleErrors: void }>({
       page.on("console", (message) => {
         if (message.type() !== "error") return;
         if (wentOffline && OFFLINE_NETWORK_ERROR.test(message.text())) return;
-        if (isRejectedSync(message)) return;
+        if (isRejectedSync(message) || isMuseumPicture(message)) return;
         errors.push(`console: ${message.text()}`);
       });
       await use();

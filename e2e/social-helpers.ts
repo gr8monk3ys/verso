@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect } from "@playwright/test";
-import { signIn } from "./helpers";
+import { isMuseumPicture, signIn } from "./helpers";
 
 /** Distinguishes this run's rows from earlier runs against a reused database. */
 export const RUN = Date.now().toString(36);
@@ -13,7 +13,7 @@ export function watchErrors(page: Page, label: string, errors: string[]) {
   page.on("console", (message) => {
     // The browser logs the failed document load of a 404 page; the specs assert those 404s on purpose.
     const isNotFoundDocument = message.location().url === page.url() && message.text().includes("status of 404");
-    if (message.type() === "error" && !isNotFoundDocument) errors.push(`${label} console: ${message.text()}`);
+    if (message.type() === "error" && !isNotFoundDocument && !isMuseumPicture(message)) errors.push(`${label} console: ${message.text()}`);
   });
 }
 
