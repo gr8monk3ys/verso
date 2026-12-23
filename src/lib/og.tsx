@@ -128,8 +128,10 @@ export async function ogCard({
               display: "flex",
               fontSize: title.length > 60 ? 52 : 72,
               lineHeight: 1.2,
+              // Room for the tails of g and y, which the hidden overflow would cut.
+              paddingBottom: 16,
               letterSpacing: -1,
-              maxHeight: 262,
+              maxHeight: 278,
               overflow: "hidden",
             }}
           >
