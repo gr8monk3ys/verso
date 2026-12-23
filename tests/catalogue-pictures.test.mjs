@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { testDb, addVenue } from "./helpers.mjs";
 import { seedCatalogue, seedVenues } from "../scripts/lib/catalogue.mjs";
 import { metImage } from "../scripts/ingest/met-images.mjs";
-import { commonsImage, outOfCopyright, toWorldRecords } from "../scripts/ingest/world.mjs";
+import { commonsImage, commonsPictures, outOfCopyright, toWorldRecords } from "../scripts/ingest/world.mjs";
 
 const met = (extra = {}) => ({
   source: "met", sourceId: "436535", accession: "93.1", title: "Wheat Field with Cypresses",
@@ -163,4 +163,17 @@ test("a Commons picture is used only when the file itself is free of rights", ()
   assert.equal(commonsImage(info("Public domain", { Restrictions: { value: "copyrighted" } })), null);
   assert.equal(commonsImage({ ...info("CC0"), thumburl: "https://example.org/x.jpg" }), null);
   assert.equal(commonsImage(undefined), null);
+});
+
+test("an answer Commons gives in parts is followed to its end", async () => {
+  const free = { thumburl: "https://upload.wikimedia.org/a.jpg", extmetadata: { LicenseShortName: { value: "Public domain" } } };
+  const parts = {
+    first: { continue: { iistart: "x", continue: "||" }, query: { normalized: [{ from: "File:mona_Lisa.jpg", to: "File:Mona Lisa.jpg" }], pages: [{ title: "File:Mona Lisa.jpg", imageinfo: [free] }, { title: "File:Night Watch.jpg" }, { title: "File:Gone.jpg" }] } },
+    second: { query: { pages: [{ title: "File:Mona Lisa.jpg" }, { title: "File:Night Watch.jpg", imageinfo: [free] }, { title: "File:Gone.jpg" }] } },
+  };
+  const { pictures, refused } = await commonsPictures(["mona_Lisa.jpg", "Night Watch.jpg", "Gone.jpg"], async (_url, { body }) =>
+    new URLSearchParams(body).get("iistart") ? parts.second : parts.first,
+  );
+  assert.deepEqual([...pictures.keys()], ["mona_Lisa.jpg", "Night Watch.jpg"]);
+  assert.deepEqual([...refused], [["no answer", 1]]);
 });

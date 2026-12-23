@@ -114,6 +114,50 @@ export function commonsImage(info) {
 }
 
 /**
+ * What Commons says of each file. It answers a batch in parts when it has had
+ * enough, naming where to go on in `continue`; a page not reached yet has no
+ * `imageinfo`, which looks the same as a file that is gone.
+ *
+ * @param {string[]} files names without "File:"
+ * @param {(url: string, init: RequestInit) => Promise<any>} json
+ */
+export async function commonsPictures(files, json) {
+  const pictures = new Map();
+  const refused = new Map();
+  for (const batch of chunks([...new Set(files)], 50)) {
+    const answers = new Map(batch.map((file) => [file, null]));
+    let next = {};
+    do {
+      const answer = await json(COMMONS, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          action: "query", format: "json", formatversion: "2", prop: "imageinfo",
+          iiprop: "url|extmetadata", iiextmetadatafilter: "LicenseShortName|Restrictions", iiurlwidth: "960",
+          titles: batch.map((file) => `File:${file}`).join("|"),
+          ...next,
+        }).toString(),
+      });
+      const asked = new Map((answer.query?.normalized ?? []).map(({ from, to }) => [to, from]));
+      for (const page of answer.query?.pages ?? []) {
+        if (page.imageinfo) answers.set((asked.get(page.title) ?? page.title).replace(/^File:/, ""), page.imageinfo[0]);
+      }
+      next = answer.continue;
+    } while (next);
+
+    for (const [file, info] of answers) {
+      const picture = commonsImage(info);
+      if (picture) pictures.set(file, picture);
+      else {
+        const why = info ? (info.extmetadata?.LicenseShortName?.value ?? "no licence") : "no answer";
+        refused.set(why, (refused.get(why) ?? 0) + 1);
+      }
+    }
+  }
+  return { pictures, refused };
+}
+
+/**
  * Wikidata answers one row per combination of values; this folds them back into
  * one record per work and one per venue.
  */
@@ -255,25 +299,11 @@ async function main() {
   console.log();
   const { works, venues } = toWorldRecords(rows);
 
-  const withFile = works.filter((work) => work.commonsFile);
-  const pictures = new Map();
-  for (const batch of chunks([...new Set(withFile.map((work) => work.commonsFile))], 50)) {
-    const query = new URLSearchParams({
-      action: "query", format: "json", formatversion: "2", prop: "imageinfo",
-      iiprop: "url|extmetadata", iiextmetadatafilter: "LicenseShortName|Restrictions", iiurlwidth: "960",
-      titles: batch.map((file) => `File:${file}`).join("|"),
-    });
-    const { query: answer } = await json(COMMONS, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: query.toString(),
-    });
-    const asked = new Map((answer.normalized ?? []).map(({ from, to }) => [to, from]));
-    for (const page of answer.pages ?? []) {
-      const picture = commonsImage(page.imageinfo?.[0]);
-      if (picture) pictures.set((asked.get(page.title) ?? page.title).replace(/^File:/, ""), picture);
-    }
-  }
+  const files = works.map((work) => work.commonsFile).filter(Boolean);
+  console.log(`world: ${works.filter((work) => work.isPublicDomain).length} out of copyright, ${files.length} of them with a file on Commons`);
+  const { pictures, refused } = await commonsPictures(files, json);
+  const reasons = [...refused].sort((a, b) => b[1] - a[1]).slice(0, 12);
+  console.log(`commons: ${pictures.size} pictures; not used: ${reasons.map(([why, n]) => `${why} ${n}`).join(", ") || "none"}`);
 
   const records = works
     .map(({ commonsFile, ...work }) => ({
