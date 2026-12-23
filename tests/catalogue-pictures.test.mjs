@@ -174,7 +174,7 @@ test("a resized Commons picture is taken from its own address, and the site may 
   });
   assert.equal(imageUrl, "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/The_Night_Watch_-_HD.jpg/1280px-The_Night_Watch_-_HD.jpg");
   const allowed = readFileSync("src/proxy.ts", "utf8").match(/"img-src [^"]+"/)[0];
-  for (const host of ["https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://images.metmuseum.org", "https://www.artic.edu"]) {
+  for (const host of ["https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://images.metmuseum.org", "https://images2.metmuseum.org", "https://www.artic.edu"]) {
     assert.ok(allowed.includes(host), `add ${host} to img-src in src/proxy.ts, or its pictures stay blank`);
   }
 });
