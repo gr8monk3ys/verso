@@ -23,7 +23,7 @@ export default async function ImportPage() {
 
       <p className="mt-6 text-xs text-[var(--color-muted)]">
         The file comes from <Link href="/me/export" className="underline">Download JSON</Link> on
-        the export page, up to 6 MB. Photos are not in an export, and its lists, watchlist and
+        the export page, up to 4 MB. Photos are not in an export, and its lists, watchlist and
         favourites are not imported.
       </p>
     </div>

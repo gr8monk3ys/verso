@@ -12,9 +12,9 @@ import { setTags, workFor } from "./sighting-store.mjs";
 
 export const EXPORT_FORMAT = "verso-export/1";
 
-// Under the 8 MB a server action accepts (next.config.ts), with room for the form around the file.
-export const IMPORT_MAX_BYTES = 6 * 1024 * 1024;
-export const IMPORT_TOO_LARGE = "That file is over 6 MB, more than one import can take.";
+// Under the 4.5 MB a hosted function accepts in one request, with room for the form around the file.
+export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
+export const IMPORT_TOO_LARGE = "That file is over 4 MB, more than one import can take.";
 
 export async function exportRows(db, userId) {
   return db

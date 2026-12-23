@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <h2 className="section-title mt-8 mb-2">What we store</h2>
       <ul className="list-disc space-y-1 pl-4 text-sm">
         <li>Your handle, display name, optional email, and a scrypt hash of your password — never the password.</li>
-        <li>Your sightings: which work, where, when, your rating, review, tags, private notes and any photo you attach.</li>
+        <li>Your sightings: which work, where, when, your rating, review, tags, private notes and any photo you attach. The place and time your phone writes into a photo file are removed before it is stored.</li>
         <li>Your follows, likes, comments, lists and watchlist.</li>
         <li>If you become a patron: whether you have paid and until when. Stripe takes the payment and keeps your card and receipts; Verso never sees them. Stripe gets your email address, if you gave one.</li>
         <li>A thin event log — feed opens, exports — used only to compute whether the product is working.</li>

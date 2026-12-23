@@ -106,8 +106,9 @@ test("a photo attached to a sighting is served back", async ({ page }) => {
   await expect(page.getByText("Photograph by @caro12")).toBeVisible();
   const served = await page.request.get((await image.getAttribute("src"))!);
   expect(served.status()).toBe(200);
-  expect(served.headers()["content-type"]).toBe("image/png");
-  expect(Buffer.compare(await served.body(), PNG)).toBe(0);
+  // Every photo is written again as a JPEG, which is how its metadata is left behind.
+  expect(served.headers()["content-type"]).toBe("image/jpeg");
+  expect((await served.body()).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
 });
 
 test("a private note is only ever shown to its author", async ({ page, browser, baseURL }) => {

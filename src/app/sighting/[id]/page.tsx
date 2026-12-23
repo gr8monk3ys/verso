@@ -11,6 +11,7 @@ import { appealFor, reviewHidden } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
 import { Appeal } from "@/components/Appeal";
 import { ReportForm } from "@/components/ReportForm";
+import { PhotoInput } from "@/components/PhotoInput";
 import { Plate } from "@/components/Plate";
 import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
@@ -167,10 +168,10 @@ export default async function SightingPage({
         <form action={attachPhotoAction} className="mt-6 slip p-4">
           <p className="caption mb-2">Add your photo</p>
           <input type="hidden" name="sighting_id" value={sighting.id} />
-          <input type="file" name="photo" accept="image/*" className="field text-sm" />
+          <PhotoInput className="field text-sm" />
           <button className="btn mt-2 px-3 py-1.5 text-sm">Attach</button>
           <p className="mt-2 text-xs text-[var(--color-muted)]">
-            The one you already took. JPEG, PNG or WebP, up to 8 MB.
+            The one you already took. Verso keeps the picture and drops the place and time your phone wrote into the file.
           </p>
         </form>
       )}

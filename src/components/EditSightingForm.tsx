@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { PhotoInput } from "@/components/PhotoInput";
 import { StarInput } from "@/components/Stars";
 import { editSightingAction, removeSightingAction } from "@/app/sighting/actions";
 import { VenueOptions } from "@/components/VenueOptions";
@@ -142,7 +143,7 @@ export function EditSightingForm({
               </label>
             </div>
           )}
-          <input type="file" name="photo" accept="image/*" className="field mt-1 text-sm" />
+          <PhotoInput className="field mt-1 text-sm" />
         </div>
 
         <div className="space-y-2 border-t rule pt-3 text-sm">
