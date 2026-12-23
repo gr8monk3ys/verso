@@ -3,7 +3,10 @@ import { expect, signIn, test } from "./helpers";
 test("health reports the seeded catalogue", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);
-  expect(await response.json()).toEqual({ status: "ok", works: 10000 });
+  const { status, works } = await response.json();
+  expect(status).toBe("ok");
+  // The Met's 10,000 and Chicago's 3,591, at least: the world list changes with each build.
+  expect(works).toBeGreaterThanOrEqual(13_591);
 });
 
 test("the home page renders under the production CSP", async ({ page }) => {
