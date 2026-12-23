@@ -21,7 +21,7 @@
     "ingest:aic": "node scripts/ingest/aic.mjs",
     "ingest:met-images": "node scripts/ingest/met-images.mjs",
     "ingest:world": "node scripts/ingest/world.mjs",
-    "catalogue:build": "npm run ingest:aic && npm run ingest:world && npm run ingest:met-images",
+    "catalogue:build": "node scripts/ingest/build.mjs",
     "reconcile": "node scripts/ingest/reconcile.mjs",
     "metrics": "node scripts/metrics.mjs",
     "preflight": "node scripts/preflight.mjs",

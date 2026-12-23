@@ -24,14 +24,20 @@ pretraining a recognition model; useless as a catalogue.
 
 ```bash
 node scripts/ingest/met.mjs --limit 10000    # ~15s after a 318 MB download
-node scripts/ingest/aic.mjs --limit 4000     # needs api.artic.edu
+node scripts/ingest/aic.mjs                  # ~1 min, needs curl and bzip2
 ```
 
-`npm run catalogue:build` runs everything after the Met's own list: Chicago, the
-world list, then the Met's pictures, about 40 minutes in all because each source
-asks for slow requests. The picture step keeps its answers in `data/cache`, so a
-run that stops carries on. `npm run db:seed` then adds what is new, including
+`npm run catalogue:build` runs everything after the Met's own list side by side:
+Chicago, the world list and the Met's pictures, about 20 minutes in all because
+each source asks for slow requests. One that fails does not stop the others, and
+each keeps what it fetched in `data/cache`, so running it again carries on.
+Delete that folder for newer data. `npm run db:seed` then adds what is new, including
 pictures for works that are already in the database.
+
+Chicago comes from the data file the museum publishes, not from its search API,
+which stops at 1,000 results. Its documentation asks for exactly that
+([pagination and data dumps](https://api.artic.edu/docs/#data-dumps), read
+2026-12-23).
 
 The catalogue scripts write `data/seed/*-catalogue.ndjson.gz`, and `npm run db:seed` loads
 everything it finds there, so a third source is a new adapter and nothing else.

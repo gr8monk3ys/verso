@@ -57,9 +57,19 @@ async function main() {
 
   const get = politeJson(10);
   let asked = 0;
+  let missed = 0;
   const worker = async () => {
     for (let id = queue.shift(); id; id = queue.shift()) {
-      const row = { sourceId: id, ...(metImage(await get(`${API}/${id}`)) ?? { imageUrl: null }) };
+      let object;
+      try {
+        object = await get(`${API}/${id}`);
+      } catch (error) {
+        // One bad record is left for the next run; a museum that stopped answering ends this one.
+        console.error(`  ${id}: ${error.message}`);
+        if (++missed >= 5) queue.length = 0;
+        continue;
+      }
+      const row = { sourceId: id, ...(metImage(object) ?? { imageUrl: null }) };
       done.set(id, row);
       appendFileSync(CACHE, `${JSON.stringify(row)}\n`);
       if (++asked % 500 === 0) console.log(`  ${asked} of ${total}`);
@@ -70,6 +80,7 @@ async function main() {
   const pictured = [...done.values()].filter((row) => row.imageUrl).sort((a, b) => Number(a.sourceId) - Number(b.sourceId));
   writeFileSync(OUT, gzipSync(pictured.map((row) => JSON.stringify(row)).join("\n") + "\n", { level: 9 }));
   console.log(`met pictures: ${pictured.length} → ${OUT}`);
+  if (missed) throw new Error(`${total - asked} works still to ask for`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

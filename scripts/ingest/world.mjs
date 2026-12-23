@@ -17,6 +17,9 @@
  * Wikidata says where a work is kept, not whether it is on the wall today, so
  * these works get a home venue and no display.
  *
+ * Answers are kept in data/cache/world, so stopping and starting again carries
+ * on; delete it for new ones.
+ *
  * Writes data/seed/world-catalogue.ndjson.gz and data/seed/world-venues.json.
  */
 
@@ -24,11 +27,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { slugify } from "../../src/lib/text.mjs";
-import { politeJson } from "../lib/polite-fetch.mjs";
+import { politeJson, remembered } from "../lib/polite-fetch.mjs";
 
 const SPARQL = "https://query.wikidata.org/sparql";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const OUT = "data/seed/world-catalogue.ndjson.gz";
+const CACHE = "data/cache/world";
 const VENUES_OUT = "data/seed/world-venues.json";
 
 /** What a person can stand in front of and log. Asked for one at a time: together they time out. */
@@ -221,7 +225,7 @@ async function main() {
   const editions = option("--min-editions", 5);
   const limit = option("--limit", 12000);
 
-  const json = politeJson(1);
+  const json = remembered(politeJson(1), CACHE);
   const ask = async (query) => {
     const answer = await json(SPARQL, {
       method: "POST",
@@ -290,7 +294,7 @@ async function main() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
-    console.error(error);
+    console.error(`world: ${error.message}\nWhat was fetched is kept. Run the same command again to carry on.`);
     process.exit(1);
   });
 }
