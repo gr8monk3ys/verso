@@ -32,6 +32,17 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "On now" })).toBeVisible();
   });
 
+  test("a picture beside its title is not read out as the title again", async ({ page }) => {
+    for (const path of ["/", "/popular", "/search?q=vermeer"]) {
+      await page.goto(path);
+      const pictures = page.locator("main li a img");
+      await expect(pictures.first()).toBeAttached();
+      for (const picture of await pictures.all()) await expect(picture).toHaveAttribute("alt", "");
+    }
+    await page.goto(`/work/${DEGAS_WORK.slug}`);
+    await expect(page.getByRole("img", { name: DEGAS_WORK.title }).first()).toBeVisible();
+  });
+
   test("the catalogue is browsable without an account", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Browse the catalogue" }).click();

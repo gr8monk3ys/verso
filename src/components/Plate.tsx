@@ -6,11 +6,12 @@
  * the fallback has to look like a decision rather than a broken <img>. It
  * shows the artist's initials in the plate, like a stencilled crate mark.
  *
- * Takes the raw catalogue fields and normalises them itself, because the value
- * that matters most here is the `alt` text — it is read aloud, it is what a
- * failed image leaves behind, and it is the one string on the card that no
- * reviewer ever looks at. Passing the raw title would put "元　廣勝寺　藥師佛法會圖
- * 壁畫|Buddha of Medicine" into a screen reader.
+ * Everywhere but the work page the title is printed right beside the plate, so
+ * the picture is silent to a screen reader: with the title as its `alt`, every
+ * card would be read out twice. A link holding only a plate is a second way to
+ * the same page, so it needs `aria-hidden tabIndex={-1}`. The work page passes
+ * `named`, and the title is normalised here because the raw one would put
+ * "元　廣勝寺　藥師佛法會圖 壁畫|Buddha of Medicine" into a screen reader.
  */
 import { displayArtist, displayTitle } from "@/lib/format";
 
@@ -20,12 +21,15 @@ export function Plate({
   imageUrl,
   className = "",
   ratio = "aspect-[4/5]",
+  named = false,
 }: {
   title: string;
   artist?: string | null;
   imageUrl?: string | null;
   className?: string;
   ratio?: string;
+  /** The picture is the subject of the page, so say what it is. */
+  named?: boolean;
 }) {
   const label = displayTitle(title);
 
@@ -36,7 +40,7 @@ export function Plate({
       // one. Plain <img> keeps the request going to the museum that licensed it.
       <img
         src={imageUrl}
-        alt={label}
+        alt={named ? label : ""}
         loading="lazy"
         className={`${ratio} w-full object-cover plate ${className}`}
       />

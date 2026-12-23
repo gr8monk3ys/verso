@@ -59,6 +59,8 @@ export default async function ListsPage({
                 <Link
                   href={`/u/${list.handle}/list/${list.slug}`}
                   className="grid w-28 shrink-0 grid-cols-2 gap-0.5 md:w-32"
+                  aria-hidden
+                  tabIndex={-1}
                 >
                   {preview.map((work) => (
                     <Plate

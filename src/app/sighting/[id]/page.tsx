@@ -100,7 +100,7 @@ export default async function SightingPage({
       )}
 
       <header className="flex gap-4">
-        <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32">
+        <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32" aria-hidden tabIndex={-1}>
           <Plate
             title={sighting.work_title}
             artist={sighting.work_artist}

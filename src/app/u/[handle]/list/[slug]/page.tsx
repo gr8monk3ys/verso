@@ -49,7 +49,7 @@ export default async function ListPage({
                 {index + 1}
               </span>
             )}
-            <Link href={`/work/${item.slug}`} className="w-12 shrink-0">
+            <Link href={`/work/${item.slug}`} className="w-12 shrink-0" aria-hidden tabIndex={-1}>
               <Plate
                 title={item.title ?? ""}
                 artist={item.artist_display}

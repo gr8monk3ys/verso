@@ -37,8 +37,8 @@ export default async function OnboardingPage() {
           <li key={work.id}>
             <Link href={`/work/${work.slug}`}>
               <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
+              <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
             </Link>
-            <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
             <p className="truncate text-[11px] text-[var(--color-muted)]">
               {work.artist_display || "Unattributed"}
             </p>

@@ -107,6 +107,7 @@ export default async function WorkPage({
             artist={work.artist_display}
             imageUrl={work.image_url}
             ratio={work.image_url ? "" : undefined}
+            named
           />
         </div>
         <div className="min-w-0">

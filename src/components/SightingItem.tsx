@@ -32,7 +32,7 @@ export function SightingItem({
   return (
     <article className="flex gap-3 border-b rule py-4">
       {showWork && (
-        <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0 md:w-20">
+        <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0 md:w-20" aria-hidden tabIndex={-1}>
           <Plate
             title={sighting.work_title}
             artist={sighting.work_artist}

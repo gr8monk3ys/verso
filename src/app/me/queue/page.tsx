@@ -38,7 +38,7 @@ export default async function QueuePage() {
         <ul className="mt-6 divide-y divide-[var(--color-line)] border-y rule">
           {pending.map((sighting) => (
             <li key={sighting.id} className="flex gap-3 py-4">
-              <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0">
+              <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0" aria-hidden tabIndex={-1}>
                 <Plate
                   title={sighting.work_title}
                   artist={sighting.work_artist}
