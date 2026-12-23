@@ -32,6 +32,16 @@ export const MAIL_PORT = Number(process.env.E2E_PORT ?? 3187) + 100;
 /** Where e2e/stripe-stand-in.mjs listens. */
 export const STRIPE_PORT = Number(process.env.E2E_PORT ?? 3187) + 200;
 
+/** A 1x1 PNG to attach to a sighting. The app keeps every photo as a JPEG. */
+export const PHOTO = {
+  name: "wall.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
 export type Mail = { to: string; subject: string; text: string; headers?: Record<string, string> };
 
 /** Every message the app has sent to one address since the suite's servers started. */

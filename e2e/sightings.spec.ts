@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, logSighting, signIn, test } from "./helpers";
+import { expect, logSighting, PHOTO, signIn, test } from "./helpers";
 
 // Every test here signs in as caro12 and tells its rows apart by a marker in
 // the review, so nothing depends on what else is in the diary.
@@ -9,13 +9,6 @@ const marker = (label: string) => `${label} ${run}`;
 const DATES_WORK = "footed-bowl-and-plate";
 const DIARY_WORK = "fragmentary-marble-grave-stele";
 const TWICE_WORK = "relief-fragment-with-parts-of-heads-of-prisoners";
-
-// A valid 1x1 PNG.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
-  "base64",
-);
-const photo = { name: "wall.png", mimeType: "image/png", buffer: PNG };
 
 const entry = (page: Page, text: string) => page.locator("article:not(:has(article))").filter({ hasText: text });
 
@@ -98,7 +91,7 @@ test("a photo attached to a sighting is served back", async ({ page }) => {
   await logSighting(page, DIARY_WORK, { review });
   await openFromDiary(page, review);
 
-  await page.locator('input[type="file"]').setInputFiles(photo);
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
   await page.getByRole("button", { name: "Attach" }).click();
 
   const image = page.locator("figure img");
@@ -142,7 +135,7 @@ test("a private sighting and its photo are visible to nobody but its owner", asy
   await signIn(page, "caro12");
   await logSighting(page, DIARY_WORK, { review, private: true });
   const path = await openFromDiary(page, review);
-  await page.locator('input[type="file"]').setInputFiles(photo);
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
   await page.getByRole("button", { name: "Attach" }).click();
   const source = (await page.locator("figure img").getAttribute("src"))!;
   await expect(page.getByText(review)).toBeVisible();
@@ -185,7 +178,7 @@ test("editing a sighting changes every field the form offers", async ({ page }) 
   await page.getByLabel("Review", { exact: true }).fill(edited);
   await page.getByLabel("Tags").fill(`after-${run}`);
   await page.getByLabel("Private note").fill(note);
-  await page.locator('input[type="file"]').setInputFiles(photo);
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
   await page.getByLabel("I saw a reproduction, not the original").uncheck();
   await page.getByLabel("Show my review on the work's page").uncheck();
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -274,7 +267,7 @@ test("deleting a sighting removes its permalink and its photo", async ({ page, r
   await signIn(page, "caro12");
   await logSighting(page, DIARY_WORK, { review });
   const path = await openFromDiary(page, review);
-  await page.locator('input[type="file"]').setInputFiles(photo);
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
   await page.getByRole("button", { name: "Attach" }).click();
   const source = (await page.locator("figure img").getAttribute("src"))!;
   expect((await request.get(source)).status()).toBe(200);

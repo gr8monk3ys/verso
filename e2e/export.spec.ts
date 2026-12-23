@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, logSighting, signIn, test } from "./helpers";
+import { expect, logSighting, PHOTO, signIn, test } from "./helpers";
 import { sessionFor, stamp } from "./staff-support";
 
 const WORK = "repose-alexander";
@@ -131,14 +131,9 @@ test("an export never contains another person's sightings or private notes, in e
   await Promise.all([ivo.context.close(), ines.context.close()]);
 });
 
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
-
 async function attachPhoto(page: Page, sightingPath: string): Promise<string> {
   await page.goto(sightingPath);
-  await page.locator('input[type="file"]').setInputFiles({ name: "wall.png", mimeType: "image/png", buffer: PNG });
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
   await page.getByRole("button", { name: "Attach" }).click();
   const photo = page.locator('img[src^="/api/media/"]');
   await expect(photo).toBeVisible();
@@ -155,7 +150,7 @@ test("a photo on a private sighting is served to its owner and to nobody else", 
 
   const own = await ines.page.request.get(src);
   expect(own.status()).toBe(200);
-  expect(own.headers()["content-type"]).toBe("image/png");
+  expect(own.headers()["content-type"]).toBe("image/jpeg");
   expect(own.headers()["cache-control"]).toContain("no-store");
 
   const ivo = await sessionFor(browser, baseURL, "ivo18");
@@ -178,7 +173,7 @@ test("a photo on a public sighting is public, and deleting the sighting removes 
   const anonymous = await browser.newContext({ baseURL });
   const served = await anonymous.request.get(src);
   expect(served.status()).toBe(200);
-  expect(served.headers()["content-type"]).toBe("image/png");
+  expect(served.headers()["content-type"]).toBe("image/jpeg");
 
   await ines.page.getByRole("button", { name: "Delete" }).click();
   await expect(ines.page).toHaveURL(/\/diary$/);
