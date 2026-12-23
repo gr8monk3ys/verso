@@ -75,7 +75,8 @@ async function main() {
   const db = await openDb();
 
   if (command === "migrate") {
-    console.log(`schema applied to ${DB_PATH}`);
+    // A postgres:// URL carries the password.
+    console.log(`schema applied to ${isRemoteUrl(DB_PATH) ? new URL(DB_PATH).host : DB_PATH}`);
   } else if (command === "seed") {
     // venues.json first: its names and slugs win over the world list's.
     let venues = 0;
@@ -123,6 +124,8 @@ async function main() {
           `)`,
       );
     }
+    // A server gathers planner statistics in its own time; the first visitors should not wait for it.
+    await db.exec("ANALYZE");
   } else if (command === "demo") {
     const summary = await seedDemo(db);
     // Mark the dataset as generated, so the metric gates can say so instead of

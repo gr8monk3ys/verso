@@ -2,9 +2,9 @@
  * The database driver, in one place.
  *
  * Postgres, two backends behind one async interface:
- *   Neon  (@neondatabase/serverless Pool)  when DATABASE_URL is set — the
- *         serverless/production path.
- *   PGlite (in-process Postgres, WASM)      otherwise — tests, local dev, and
+ *   A Postgres server (pg)              when DATABASE_URL is set: Neon in
+ *         production, or any other server.
+ *   PGlite (in-process Postgres, WASM)  otherwise: tests, local dev, and
  *         the scripts. A file path persists; ":memory:" does not.
  *
  * Verso began on synchronous SQLite (node:sqlite, then libsql). Postgres has no
@@ -21,12 +21,11 @@
  * safe at this scale, and there are no wide-integer or exact-decimal columns.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-
-let NeonPool = null;
-let neonTypes = null;
 
 /** Convert `?` placeholders to Postgres `$1,$2,…`, in order. */
 function toPositional(sql) {
@@ -35,10 +34,7 @@ function toPositional(sql) {
 }
 
 /** COUNT/SUM (int8, oid 20) and AVG (numeric, oid 1700) → Number, not string. */
-function installNumberParsers(types) {
-  types.setTypeParser(20, (value) => (value == null ? null : Number(value)));
-  types.setTypeParser(1700, (value) => (value == null ? null : Number(value)));
-}
+const NUMBER_PARSERS = { 20: Number, 1700: Number };
 
 /** Is this a remote Postgres connection string rather than a local PGlite path? */
 export function isRemoteUrl(target) {
@@ -69,21 +65,33 @@ function statement(query, sql) {
   };
 }
 
-/** Wrap a low-level {rows, rowCount} query into the adapter surface. */
-function adapter(runQuery, { exec, transaction, close } = {}) {
-  const query = async (sql, params, opts) => {
-    const result = await runQuery(sql, params);
+/**
+ * The adapter surface over one backend. `query` and `exec` run on whatever
+ * connection they are given, and `begin` runs a callback in a transaction and
+ * hands it that connection.
+ *
+ * Every statement made while a transaction's callback runs belongs to that
+ * transaction, whichever handle it is made on. On a server the other choice is
+ * another connection of the pool: those writes would stay when the rest is
+ * rolled back, and would not see what the transaction has written so far.
+ */
+function adapter({ outside, query, exec, begin, close }) {
+  const inside = new AsyncLocalStorage();
+  const on = () => inside.getStore() ?? outside;
+  const run = async (sql, params, opts) => {
+    const result = await query(on(), sql, params);
     const rows = result.rows ?? [];
     if (opts?.wantCount) rows.__count = result.rowCount ?? rows.length;
     return rows;
   };
-  return {
-    prepare: (sql) => statement(query, sql),
-    exec: exec ?? (async (sql) => void (await runQuery(sql, []))),
-    transaction,
-    close: close ?? (async () => {}),
-    _query: query,
+  const db = {
+    prepare: (sql) => statement(run, sql),
+    exec: async (sql) => void (await exec(on(), sql)),
+    transaction: (fn) =>
+      inside.getStore() ? fn(db) : begin((connection) => inside.run(connection, () => fn(db))),
+    close,
   };
+  return db;
 }
 
 const openHere = new Set();
@@ -160,34 +168,18 @@ async function openPglite(target, { restoreFrom } = {}) {
     release();
     throw error;
   }
-  // PGlite parses int8 already but hands numeric back as a string; align both.
-  pg.runtimeParsers?.set?.(1700, (value) => Number(value));
-
-  const runQuery = async (sql, params) => {
-    const result = await pg.query(sql, params, {
-      parsers: { 20: (v) => Number(v), 1700: (v) => Number(v) },
-    });
-    return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
-  };
-
-  const base = adapter(runQuery, {
-    exec: async (sql) => void (await pg.exec(sql)),
+  const base = adapter({
+    outside: pg,
+    query: async (connection, sql, params) => {
+      const result = await connection.query(sql, params, { parsers: NUMBER_PARSERS });
+      return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
+    },
+    exec: (connection, sql) => connection.exec(sql),
+    // PGlite has one connection: its own transaction() keeps everyone else's statements out until it ends.
+    begin: (fn) => pg.transaction(fn),
     close: async () => {
       await pg.close();
       release();
-    },
-    transaction: async (fn) => {
-      // PGlite runs one statement at a time; a plain BEGIN/COMMIT around the
-      // callback gives us an interactive transaction on the same connection.
-      await pg.exec("BEGIN");
-      try {
-        const out = await fn(base);
-        await pg.exec("COMMIT");
-        return out;
-      } catch (error) {
-        await pg.exec("ROLLBACK");
-        throw error;
-      }
     },
   });
   // The whole store as one gzipped tarball, as of this instant: PGlite takes it
@@ -197,67 +189,85 @@ async function openPglite(target, { restoreFrom } = {}) {
   return base;
 }
 
-async function openNeon(target) {
-  if (!NeonPool) {
-    const mod = await import("@neondatabase/serverless");
-    NeonPool = mod.Pool;
-    neonTypes = mod.types;
-    installNumberParsers(neonTypes);
+async function openServer(target) {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({
+    connectionString: target,
+    max: 10,
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
+    types: { getTypeParser: (oid, format) => NUMBER_PARSERS[oid] ?? pg.types.getTypeParser(oid, format) },
+  });
+  // A server that restarts, or a Neon database that goes to sleep, drops idle
+  // connections. The pool replaces them; without a listener Node would exit.
+  pool.on("error", (error) => console.error("[db] idle connection lost:", error.message));
+  if (process.env.VERCEL) {
+    const { attachDatabasePool } = await import("@vercel/functions");
+    attachDatabasePool(pool);
   }
-  const pool = new NeonPool({ connectionString: target });
 
-  const runQuery = async (sql, params) => {
-    const result = await pool.query(sql, params);
-    return { rows: result.rows, rowCount: result.rowCount };
-  };
-
-  const base = adapter(runQuery, {
-    exec: async (sql) => void (await pool.query(sql)),
-    close: async () => pool.end(),
-    transaction: async (fn) => {
+  return adapter({
+    outside: pool,
+    query: (connection, sql, params) => connection.query(sql, params),
+    exec: (connection, sql) => connection.query(sql),
+    begin: async (fn) => {
       const client = await pool.connect();
-      // A dedicated client for the life of the transaction; the pool driver
-      // cannot interleave BEGIN/COMMIT across borrowed connections otherwise.
-      const txQuery = async (sql, params, opts) => {
-        const result = await client.query(sql, params);
-        const rows = result.rows ?? [];
-        if (opts?.wantCount) rows.__count = result.rowCount ?? rows.length;
-        return rows;
-      };
-      const tx = {
-        prepare: (sql) => statement(txQuery, sql),
-        exec: async (sql) => void (await client.query(sql)),
-      };
+      let broken;
       try {
         await client.query("BEGIN");
-        const out = await fn(tx);
+        const out = await fn(client);
         await client.query("COMMIT");
         return out;
       } catch (error) {
-        await client.query("ROLLBACK");
+        await client.query("ROLLBACK").catch((lost) => (broken = lost));
         throw error;
       } finally {
-        client.release();
+        client.release(broken);
       }
     },
+    close: () => pool.end(),
   });
-  return base;
 }
 
 /**
- * Apply the schema, which is idempotent, then gather planner statistics on a
- * local store. PGlite has no autovacuum, so nothing else ever gathers them and
- * every join is planned as if each table held one row. Managed Postgres
- * analyses itself.
+ * Apply the schema, which is idempotent.
  *
- * @param {{exec: (sql: string) => Promise<unknown>}} db
+ * A server is asked first whether it already has this very schema, because
+ * every new instance of a serverless deployment opens the database again: the
+ * full file takes locks that wait for, and block, the people using the site,
+ * and two instances creating the same table at once is an error in Postgres.
+ *
+ * A local store has no autovacuum, so nothing else ever gathers planner
+ * statistics and every join is planned as if each table held one row.
+ *
+ * @param {any} db
  * @param {string} target what the database was opened with
  * @param {string} schema the contents of schema.sql
  */
 export async function prepareDatabase(db, target, schema) {
-  await db.exec(schema);
-  // shortcut: statistics are as of boot; re-run on a timer if a one-box server stays up for months while the data grows.
-  if (!isRemoteUrl(target)) await db.exec("ANALYZE");
+  if (!isRemoteUrl(target)) {
+    await db.exec(schema);
+    // shortcut: statistics are as of boot; re-run on a timer if a one-box server stays up for months while the data grows.
+    await db.exec("ANALYZE");
+    return;
+  }
+  const version = createHash("sha256").update(schema).digest("hex");
+  const applied = async () => {
+    const { meta } = await db.prepare("SELECT to_regclass('meta') IS NOT NULL AS meta").get();
+    if (!meta) return false;
+    return (await db.prepare("SELECT value FROM meta WHERE key = 'schema'").get())?.value === version;
+  };
+  if (await applied()) return;
+  await db.transaction(async (tx) => {
+    await tx.exec("SELECT pg_advisory_xact_lock(hashtext('verso-schema'))");
+    if (await applied()) return;
+    await tx.exec(schema);
+    await tx
+      .prepare(
+        "INSERT INTO meta (key, value) VALUES ('schema', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+      )
+      .run(version);
+  });
 }
 
 /**
@@ -268,5 +278,5 @@ export async function prepareDatabase(db, target, schema) {
  * @returns {Promise<object>} the async database adapter
  */
 export function openDatabase(target, options) {
-  return isRemoteUrl(target) ? openNeon(target) : openPglite(target, options);
+  return isRemoteUrl(target) ? openServer(target) : openPglite(target, options);
 }

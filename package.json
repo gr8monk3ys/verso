@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
+    "build:vercel": "node scripts/preflight.mjs --before-vercel-build && npm run build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -44,12 +45,14 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
     "@fontsource-variable/besley": "^5.3.1",
-    "@neondatabase/serverless": "^1.1.0",
     "@vercel/blob": "^2.7.0",
+    "@vercel/functions": "^4.0.7",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "stripe": "^23.4.0",
     "zod": "4.6.6"
   },

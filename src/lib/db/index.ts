@@ -5,7 +5,7 @@ import { openDatabase, prepareDatabase } from "@/lib/db/driver.mjs";
 export type Row = Record<string, unknown>;
 
 /**
- * Where the database is. DATABASE_URL (a Neon Postgres connection string) is the
+ * Where the database is. DATABASE_URL (a Postgres server, Neon in production) is the
  * serverless path; VERSO_PGLITE_PATH (a local PGlite directory) is the local
  * path and the default. Both flow through the same async driver.
  */
