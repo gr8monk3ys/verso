@@ -19,7 +19,7 @@ export default async function Image({
   const profile = await userByHandle(handle);
   if (!profile || profile.is_private) return ogCard({ title: "Verso" });
 
-  const data = await yearInArt(profile.id, Number(year));
+  const data = await yearInArt(profile.id, Number(year), null);
   return ogCard({
     eyebrow: `@${profile.handle}`,
     title: `${year} in art`,

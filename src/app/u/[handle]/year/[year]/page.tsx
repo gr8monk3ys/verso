@@ -30,7 +30,7 @@ export default async function YearPage({
   const viewer = await currentUser();
   if (profile.is_private && viewer?.id !== profile.id) notFound();
 
-  const data = await yearInArt(profile.id, year);
+  const data = await yearInArt(profile.id, year, viewer?.id ?? null);
   const maxMonth = Math.max(1, ...data.byMonth.map((month) => month.n));
   const months = Array.from({ length: 12 }, (_, index) => {
     const key = String(index + 1).padStart(2, "0");

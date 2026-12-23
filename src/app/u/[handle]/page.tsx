@@ -71,7 +71,7 @@ export default async function ProfilePage({
   const lists = (await listsForUser(profile.id, viewerId)).slice(0, 4);
   const counts = await followCounts(profile.id);
   const followed = viewer ? await isFollowing(viewer.id, profile.id) : false;
-  const years = await loggedYears(profile.id);
+  const years = await loggedYears(profile.id, viewerId);
   const path = `/u/${profile.handle}`;
   const blocked = viewer ? await isBlockedEitherWay(await db(), viewer.id, profile.id) : false;
   const favourites = await favouritesForUser(profile.id, viewerId);

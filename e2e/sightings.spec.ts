@@ -233,6 +233,23 @@ test("changing the work moves a sighting: its page, the diary and both work page
   await expect(entry(page, review)).toContainText(right);
 });
 
+test("Year in Art counts a private sighting for its owner and for nobody else", async ({ page, browser, baseURL }) => {
+  await signIn(page, "caro12");
+  await logSighting(page, DIARY_WORK, { seenOn: "1987-05-04", rating: "5 stars", private: true });
+  const nothing = "Nothing logged in 1987.";
+  await page.goto("/u/caro12/year/1987");
+  await expect(page.getByRole("heading", { name: "Month by month" })).toBeVisible();
+  await expect(page.getByText(nothing)).toBeHidden();
+
+  const visitor = await browser.newContext({ baseURL });
+  const anon = await visitor.newPage();
+  await anon.goto("/u/caro12/year/1987");
+  await expect(anon.getByText(nothing)).toBeVisible();
+  await anon.goto("/u/caro12");
+  await expect(anon.locator('a[href="/u/caro12/year/1987"]')).toHaveCount(0);
+  await visitor.close();
+});
+
 test("making a sighting private in an edit hides it from everyone else", async ({
   page,
   request,
