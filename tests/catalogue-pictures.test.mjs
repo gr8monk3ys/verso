@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { testDb, addVenue } from "./helpers.mjs";
 import { seedCatalogue, seedVenues } from "../scripts/lib/catalogue.mjs";
 import { metImage } from "../scripts/ingest/met-images.mjs";
-import { commonsImage, commonsPictures, outOfCopyright, toWorldRecords } from "../scripts/ingest/world.mjs";
+import { cityName, commonsImage, commonsPictures, outOfCopyright, toWorldRecords } from "../scripts/ingest/world.mjs";
 
 const met = (extra = {}) => ({
   source: "met", sourceId: "436535", accession: "93.1", title: "Wheat Field with Cypresses",
@@ -163,6 +164,40 @@ test("a Commons picture is used only when the file itself is free of rights", ()
   assert.equal(commonsImage(info("Public domain", { Restrictions: { value: "copyrighted" } })), null);
   assert.equal(commonsImage({ ...info("CC0"), thumburl: "https://example.org/x.jpg" }), null);
   assert.equal(commonsImage(undefined), null);
+});
+
+test("a resized Commons picture is taken from its own address, and the site may show it", () => {
+  // As the API answered on 2026-12-23.
+  const { imageUrl } = commonsImage({
+    thumburl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/The_Night_Watch_-_HD.jpg/1280px-The_Night_Watch_-_HD.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    extmetadata: { LicenseShortName: { value: "Public domain" } },
+  });
+  assert.equal(imageUrl, "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/The_Night_Watch_-_HD.jpg/1280px-The_Night_Watch_-_HD.jpg");
+  const allowed = readFileSync("src/proxy.ts", "utf8").match(/"img-src [^"]+"/)[0];
+  for (const host of ["https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://images.metmuseum.org", "https://www.artic.edu"]) {
+    assert.ok(allowed.includes(host), `add ${host} to img-src in src/proxy.ts, or its pictures stay blank`);
+  }
+});
+
+test("a work Wikidata places only in a department is at the museum itself", () => {
+  const { works, venues } = toWorldRecords([
+    row({}),
+    row({
+      item: cell("http://www.wikidata.org/entity/Q29530"), itemLabel: cell("Liberty Leading the People"), museum: undefined,
+      place: cell("http://www.wikidata.org/entity/Q9"), placeLabel: cell("Department of Paintings of the Louvre Museum"),
+    }),
+  ]);
+  assert.deepEqual(works.map((work) => work.venueSlug), ["louvre-museum", "louvre-museum"]);
+  assert.equal(venues.length, 1);
+});
+
+test("a place is named by its city, not its borough", () => {
+  assert.equal(cityName("City of Westminster", "United Kingdom"), "London");
+  assert.equal(cityName("1st arrondissement of Paris", "France"), "Paris");
+  assert.equal(cityName("Copenhagen Municipality", "Denmark"), "Copenhagen");
+  assert.equal(cityName("Russia", "Russia"), "");
+  assert.equal(cityName("Vatican City", "Vatican City"), "Vatican City");
+  assert.equal(cityName("Madrid", "Spain"), "Madrid");
 });
 
 test("an answer Commons gives in parts is followed to its end", async () => {

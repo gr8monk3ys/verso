@@ -80,6 +80,32 @@ const isLabel = (text) => Boolean(text) && !/^Q\d+$/.test(text);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
+/** Wikidata files a museum under its borough or quarter; a visitor knows the city. */
+const CITIES = {
+  "Manhattan": "New York", "Brooklyn": "New York", "Queens": "New York",
+  "City of Westminster": "London", "Royal Borough of Kensington and Chelsea": "London",
+  "Saint-Germain-l'Auxerrois": "Paris", "Quartier Saint-Merri": "Paris",
+  "Bezirk Mitte": "Berlin", "Hamburg-Mitte": "Hamburg", "Altstadt-Nord": "Cologne",
+  "Maxvorstadt": "Munich", "Altstadt-Lehel": "Munich", "Landstraße": "Vienna",
+  "borough 1": "Florence", "Roma Capitale": "Rome", "Venezia-Murano-Burano": "Venice",
+  "Khamovniki District": "Moscow", "Śródmieście": "Warsaw",
+  "Montjuïc": "Barcelona", "Sants-Montjuïc": "Barcelona",
+  "Brussels-Capital Region": "Brussels", "Dublin City": "Dublin", "Glasgow City": "Glasgow",
+};
+
+export function cityName(city, country) {
+  if (city === country && city !== "Vatican City") return "";
+  return (
+    CITIES[city] ??
+    city
+      .replace(/^\d+\w+ arrondissement of /, "")
+      .replace(/^London Borough of .+/, "London")
+      .replace(/^City of /, "")
+      .replace(/ Municipality$/, "")
+      .replace(/^(Budapest) district .+/, "$1")
+  );
+}
+
 /** Wikidata dates carry how exactly they are known: 9 a year, 8 a decade, 7 a century. */
 function period(year, precision) {
   if (year == null) return { dateDisplay: "", dateBegin: null, dateEnd: null };
@@ -109,8 +135,10 @@ export function commonsImage(info) {
   const licence = info?.extmetadata?.LicenseShortName?.value?.trim() ?? "";
   if (!/^(public domain|cc0( 1\.0)?|pdm-owner)$/i.test(licence)) return null;
   if (/copyright/i.test(info.extmetadata.Restrictions?.value ?? "")) return null;
-  if (!info.thumburl?.startsWith("https://upload.wikimedia.org/")) return null;
-  return { imageUrl: info.thumburl, imageCredit: "Wikimedia Commons", imageLicence: licence };
+  // Resized pictures come from thumb.wikimedia.org since 2026, small originals from upload.
+  const url = URL.parse(info.thumburl ?? "");
+  if (!["https://upload.wikimedia.org", "https://thumb.wikimedia.org"].includes(url?.origin)) return null;
+  return { imageUrl: url.origin + url.pathname, imageCredit: "Wikimedia Commons", imageLicence: licence };
 }
 
 /**
@@ -202,8 +230,7 @@ export function toWorldRecords(rows) {
         slug: slugify(place.placeLabel.value),
         name: place.placeLabel.value,
         kind: place.museum?.value === "true" ? "museum" : "other",
-        // "1st arrondissement of Paris" is not what anyone calls the city.
-        city: (place.cityLabel?.value ?? "").replace(/^\d+\w+ arrondissement of /, ""),
+        city: cityName(place.cityLabel?.value ?? "", place.countryLabel?.value ?? ""),
         country: place.countryLabel?.value ?? "",
         lat: point ? Number(point[2]) : null,
         lon: point ? Number(point[1]) : null,
@@ -242,6 +269,19 @@ export function toWorldRecords(rows) {
       fame: Number(first.sitelinks?.value ?? 0),
       commonsFile: free && file ? decodeURIComponent(file) : null,
     });
+  }
+
+  // Nobody visits the Department of Paintings: its works are at the Louvre.
+  const museums = [...venues.values()].filter((venue) => venue.kind === "museum");
+  for (const [qid, venue] of venues) {
+    const whole = museums.find(
+      (museum) =>
+        (venue.name.startsWith("Department of ") && venue.name.endsWith(` of the ${museum.name}`)) ||
+        venue.name.startsWith(`${museum.name} Department of `),
+    );
+    if (!whole) continue;
+    for (const work of works) if (work.venueQid === qid) Object.assign(work, { venueSlug: whole.slug, venueQid: whole.wikidata_qid });
+    venues.delete(qid);
   }
 
   // Two museums can share a name; the second gets its Q-number.

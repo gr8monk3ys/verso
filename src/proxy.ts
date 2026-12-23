@@ -36,7 +36,7 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://www.artic.edu https://images.metmuseum.org https://upload.wikimedia.org",
+    "img-src 'self' data: blob: https://www.artic.edu https://images.metmuseum.org https://upload.wikimedia.org https://thumb.wikimedia.org",
     "font-src 'self'",
     // The offline queue only ever syncs back to this origin.
     "connect-src 'self'",
