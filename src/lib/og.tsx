@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 /**
@@ -18,22 +20,24 @@ import { ImageResponse } from "next/og";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-const INK = "#12100e";
-const PAPER = "#f7f4ee";
-const MUTED = "#8a8378";
-const ACCENT = "#c9a227";
-const LINE = "#2a2724";
+// The same materials as globals.css.
+const LINEN = "#c5b9a0";
+const PINE = "#bb925e";
+const LABEL = "#ece7d8";
+const INK = "#241a12";
+const MUTED = "#4a4033";
+const PRINT = "#36566e";
+const STAMP = "#4b2a86";
 
-const SERIF =
-  '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif';
+const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 
 /** The mark, inlined — an OG renderer cannot fetch our own static files. */
 function Mark({ size = 44 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 128 128">
-      <rect x="22" y="14" width="84" height="100" fill="none" stroke={PAPER} strokeWidth="8" />
-      <rect x="22" y="61" width="84" height="6" fill={PAPER} opacity="0.5" />
-      <rect x="32" y="82" width="26" height="20" fill={ACCENT} />
+      <rect x="22" y="14" width="84" height="100" fill="none" stroke={INK} strokeWidth="8" />
+      <rect x="22" y="61" width="84" height="6" fill={INK} opacity="0.5" />
+      <rect x="32" y="82" width="26" height="20" fill={STAMP} />
     </svg>
   );
 }
@@ -52,7 +56,7 @@ function Stars({ rating }: { rating: number | null }) {
         const half = rating % 2 === 1 && index === Math.floor(rating / 2);
         return (
           <svg key={index} width={half ? 20 : 40} height={40} viewBox={half ? "0 0 12 24" : "0 0 24 24"}>
-            <path d={star} fill={ACCENT} />
+            <path d={star} fill={STAMP} />
           </svg>
         );
       })}
@@ -60,7 +64,7 @@ function Stars({ rating }: { rating: number | null }) {
   );
 }
 
-export function ogCard({
+export async function ogCard({
   eyebrow,
   title,
   subtitle,
@@ -75,8 +79,24 @@ export function ogCard({
   stats?: { label: string; value: string }[];
   footer?: string;
 }) {
+  const [latin, latinExt] = await Promise.all([
+    font("besley-latin-600-normal.woff"),
+    font("besley-latin-ext-600-normal.woff"),
+  ]);
   return new ImageResponse(
     (
+      // The stretcher bar around the linen, and one label filling it.
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: LINEN,
+          border: `26px solid ${PINE}`,
+          padding: 26,
+          fontFamily: "Besley, Besley Ext",
+        }}
+      >
       <div
         style={{
           width: "100%",
@@ -84,12 +104,10 @@ export function ogCard({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: INK,
-          color: PAPER,
-          padding: 64,
-          // A hairline of gold along the top: the only ornament, and it makes
-          // the card recognisable at thumbnail size in a timeline.
-          borderTop: `10px solid ${ACCENT}`,
+          background: LABEL,
+          color: INK,
+          border: `3px solid ${PRINT}`,
+          padding: 40,
         }}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -98,8 +116,6 @@ export function ogCard({
               style={{
                 display: "flex",
                 fontSize: 24,
-                letterSpacing: 6,
-                textTransform: "uppercase",
                 color: MUTED,
                 marginBottom: 18,
               }}
@@ -110,11 +126,10 @@ export function ogCard({
           <div
             style={{
               display: "flex",
-              fontFamily: SERIF,
-              fontSize: title.length > 60 ? 64 : 84,
-              lineHeight: 1.05,
+              fontSize: title.length > 60 ? 52 : 72,
+              lineHeight: 1.2,
               letterSpacing: -1,
-              maxHeight: 300,
+              maxHeight: 262,
               overflow: "hidden",
             }}
           >
@@ -136,15 +151,13 @@ export function ogCard({
           <div style={{ display: "flex", gap: 48 }}>
             {(stats ?? []).map((stat) => (
               <div key={stat.label} style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", fontFamily: SERIF, fontSize: 52 }}>
+                <div style={{ display: "flex", fontSize: 52 }}>
                   {stat.value}
                 </div>
                 <div
                   style={{
                     display: "flex",
                     fontSize: 20,
-                    letterSpacing: 3,
-                    textTransform: "uppercase",
                     color: MUTED,
                   }}
                 >
@@ -156,16 +169,23 @@ export function ogCard({
 
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {footer && <div style={{ display: "flex", fontSize: 24, color: MUTED }}>{footer}</div>}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, borderLeft: `1px solid ${LINE}`, paddingLeft: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, borderLeft: `1px solid ${MUTED}`, paddingLeft: 16 }}>
               <Mark />
-              <div style={{ display: "flex", fontFamily: SERIF, fontSize: 30, letterSpacing: 8 }}>
+              <div style={{ display: "flex", fontSize: 30, letterSpacing: 2 }}>
                 VERSO
               </div>
             </div>
           </div>
         </div>
       </div>
+      </div>
     ),
-    OG_SIZE,
+    {
+      ...OG_SIZE,
+      fonts: [
+        { name: "Besley", data: latin, weight: 600 },
+        { name: "Besley Ext", data: latinExt, weight: 600 },
+      ],
+    },
   );
 }

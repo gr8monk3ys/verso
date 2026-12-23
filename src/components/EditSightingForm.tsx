@@ -56,7 +56,7 @@ export function EditSightingForm({
         <input type="hidden" name="date_precision" value={precision} />
 
         <div>
-          <span className="label-caps">Rating</span>
+          <span className="caption">Rating</span>
           <div className="mt-1">
             <StarInput name="rating" defaultValue={sighting.rating} />
           </div>
@@ -64,7 +64,7 @@ export function EditSightingForm({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="label-caps">When</span>
+            <span className="caption">When</span>
             <input
               type="date"
               name="seen_on"
@@ -74,7 +74,7 @@ export function EditSightingForm({
             />
           </label>
           <label className="block">
-            <span className="label-caps">How sure of the date</span>
+            <span className="caption">How sure of the date</span>
             <select
               className="field mt-1"
               value={precision}
@@ -89,7 +89,7 @@ export function EditSightingForm({
         </div>
 
         <label className="block">
-          <span className="label-caps">Where</span>
+          <span className="caption">Where</span>
           <select
             name="venue_id"
             defaultValue={sighting.venueId ?? ""}
@@ -101,7 +101,7 @@ export function EditSightingForm({
         </label>
 
         <div>
-          <label htmlFor="review" className="label-caps block">
+          <label htmlFor="review" className="caption block">
             Review
           </label>
           <textarea
@@ -114,7 +114,7 @@ export function EditSightingForm({
         </div>
 
         <label className="block">
-          <span className="label-caps">Tags</span>
+          <span className="caption">Tags</span>
           <input
             name="tags"
             defaultValue={sighting.tags}
@@ -124,7 +124,7 @@ export function EditSightingForm({
         </label>
 
         <label className="block">
-          <span className="label-caps">Private note</span>
+          <span className="caption">Private note</span>
           <input
             name="private_note"
             defaultValue={sighting.privateNote ?? ""}
@@ -133,7 +133,7 @@ export function EditSightingForm({
         </label>
 
         <div>
-          <span className="label-caps">Your photo</span>
+          <span className="caption">Your photo</span>
           {sighting.photoUrl && (
             <div className="mt-1">
               <img src={sighting.photoUrl} alt="" className="max-h-48 border rule" />

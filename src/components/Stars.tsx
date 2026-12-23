@@ -13,7 +13,7 @@ function Star({ fill, className = "" }: { fill: 0 | 0.5 | 1; className?: string 
       <span className="text-[var(--color-line)]">★</span>
       {fill > 0 && (
         <span
-          className="absolute inset-0 overflow-hidden text-[var(--color-accent)]"
+          className="absolute inset-0 overflow-hidden text-[var(--color-stamp)]"
           style={{ width: fill === 1 ? "100%" : "50%" }}
         >
           ★

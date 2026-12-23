@@ -33,7 +33,7 @@ export default async function EditSightingPage({
 
   return (
     <div className="pb-10">
-      <p className="label-caps">
+      <p className="caption">
         <Link href={`/sighting/${sighting.id}`}>← Back</Link>
       </p>
       <h1 className="display mt-1 text-2xl">{displayTitle(sighting.work_title)}</h1>
@@ -47,7 +47,7 @@ export default async function EditSightingPage({
       </p>
 
       {typeof error === "string" && (
-        <p className="mt-4 border border-[var(--color-accent)] px-3 py-2 text-sm">{error}</p>
+        <p className="mt-4 border border-[var(--color-stamp)] px-3 py-2 text-sm">{error}</p>
       )}
 
       <EditSightingForm

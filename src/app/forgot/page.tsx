@@ -14,7 +14,7 @@ export default function ForgotPage() {
 
       <AccountForm action={requestResetAction} submitLabel="Send the link">
         <label className="block">
-          <span className="label-caps">Handle or email</span>
+          <span className="caption">Handle or email</span>
           <input
             name="identifier"
             autoComplete="username"

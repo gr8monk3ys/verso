@@ -52,7 +52,7 @@ export default async function HomePage({
     return query.size ? `/?${query}` : "/";
   };
   const chip = (on: boolean) =>
-    `py-1.5 ${on ? "text-[var(--color-paper)]" : "text-[var(--color-muted)]"}`;
+    `py-1.5 ${on ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]"}`;
   const liked = await likedByUser(
     user.id,
     feed.map((item) => item.id),
@@ -65,7 +65,7 @@ export default async function HomePage({
       {unrated > 0 && (
         <Link
           href="/me/queue"
-          className="mb-4 flex items-center justify-between border rule bg-[var(--color-ink-soft)] px-4 py-3"
+          className="mb-4 flex items-center justify-between slip px-4 py-3"
         >
           <span className="text-sm">
             <strong className="font-semibold">
@@ -77,7 +77,7 @@ export default async function HomePage({
         </Link>
       )}
 
-      <h1 className="label-caps mb-2">Recent</h1>
+      <h1 className="section-title mb-2">Recent</h1>
 
       <nav aria-label="Narrow the feed" className="mb-2 flex flex-wrap items-center gap-x-4 text-xs">
         <Link
@@ -121,7 +121,7 @@ export default async function HomePage({
       </nav>
 
       {feed.length === 0 && narrowed ? (
-        <div className="border rule p-6 text-center">
+        <div className="slip p-6 text-center">
           <p className="display text-xl">Nothing here yet.</p>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
             No sighting in your feed fits what you narrowed it to.
@@ -131,7 +131,7 @@ export default async function HomePage({
           </Link>
         </div>
       ) : feed.length === 0 ? (
-        <div className="border rule p-6 text-center">
+        <div className="slip p-6 text-center">
           <p className="display text-xl">Your feed is empty.</p>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
             Follow a few people, an artist or a museum, or log something — a feed is
@@ -170,8 +170,8 @@ export default async function HomePage({
 
       {suggestions.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">People who log what you log</h2>
-          <ul className="border rule divide-y divide-[var(--color-line)]">
+          <h2 className="section-title mb-2">People who log what you log</h2>
+          <ul className="slip divide-y divide-[var(--color-line)]">
             {suggestions.map((person) => (
               <li key={person.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -202,51 +202,61 @@ async function Landing() {
   const venues = await activeVenues();
   const exhibitions = await currentExhibitions(3);
   const chart = await popularChart(6);
+  const top = chart.works[0];
 
   return (
     <div className="pb-8">
-      <section className="border-b rule pb-8 pt-6">
-        <h1 className="display text-4xl leading-[1.05] md:text-6xl">
-          Log the art
-          <br />
-          you actually see.
-        </h1>
-        <p className="mt-4 max-w-xl text-[var(--color-muted)]">
-          Verso is a diary for artworks. Not exhibitions — <em>works</em>. Every painting,
-          bronze and altarpiece you stop in front of, with a date, a rating and a
-          note, kept somewhere you can search in ten years and take with you if you
-          leave.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/sign-up" className="btn btn-primary">
-            Start your diary
-          </Link>
-          <Link href="/search" className="btn">
-            Browse the catalogue
-          </Link>
+      <section className="grid items-center gap-8 pb-10 pt-6 md:grid-cols-[1fr_18rem]">
+        <div>
+          <h1 className="display text-4xl leading-[1.08] md:text-5xl">
+            Log the art you actually see.
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            Verso is a diary for artworks. Every painting, bronze and altarpiece you
+            stop in front of, with a date, a rating and a note. Search it in ten
+            years, and take it with you if you leave.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/sign-up" className="btn btn-primary">
+              Start your diary
+            </Link>
+            <Link href="/search" className="btn">
+              Browse the catalogue
+            </Link>
+          </div>
         </div>
+        {/* The top of the chart, shown the way the diary keeps it. */}
+        {top && (
+          <Link href={`/work/${top.slug}`} className="block" aria-hidden tabIndex={-1}>
+            <Plate title={top.title} artist={top.artist_display} imageUrl={top.image_url} ratio="aspect-square" />
+            <div className="pasted relative -mt-10 ml-5 mr-[-0.5rem]">
+              <p className="display text-lg leading-tight">{displayTitle(top.title)}</p>
+              <p className="mt-1 text-sm text-[var(--color-muted)]">
+                {[displayArtist(top.artist_display), top.date_display].filter(Boolean).join(", ")}
+              </p>
+              {top.logger_count > 0 && (
+                <div
+                  className="stamp mt-4"
+                  data-word="Seen by"
+                  data-day={pluralize(top.logger_count, "person", "people")}
+                />
+              )}
+            </div>
+          </Link>
+        )}
       </section>
 
-      <section className="grid grid-cols-2 gap-px border-b rule bg-[var(--color-line)] md:grid-cols-4">
-        {[
-          ["Works catalogued", stats.works.toLocaleString()],
-          ["On view now", stats.on_view.toLocaleString()],
-          ["Reconciled to Wikidata", `${Math.round((100 * stats.reconciled) / Math.max(1, stats.works))}%`],
-          ["Sightings logged", stats.sightings.toLocaleString()],
-        ].map(([label, value]) => (
-          <div key={label} className="bg-[var(--color-ink)] px-4 py-5">
-            <div className="display text-2xl">{value}</div>
-            <div className="label-caps mt-1">{label}</div>
-          </div>
-        ))}
-      </section>
+      <p className="border-y rule py-4 text-sm">
+        {stats.works.toLocaleString()} works to log, {stats.on_view.toLocaleString()} of them on
+        view now, at {venues.length.toLocaleString()} places.
+      </p>
 
       {/* A chart rather than a sample. What a stranger needs from a landing page
           is evidence that somebody is using this, and six arbitrary works from
           the catalogue prove only that the catalogue exists. */}
       <section className="py-8">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="label-caps">Popular {chart.label}</h2>
+          <h2 className="section-title">Popular {chart.label}</h2>
           <Link href="/popular" className="text-xs text-[var(--color-muted)]">
             the whole chart →
           </Link>
@@ -268,7 +278,7 @@ async function Landing() {
 
       <section className="grid gap-6 border-t rule py-8 md:grid-cols-2">
         <div>
-          <h2 className="label-caps mb-2">Where you can log</h2>
+          <h2 className="section-title mb-2">Where you can log</h2>
           <ul className="space-y-1 text-sm">
             {venues.slice(0, 8).map((venue) => (
               <li key={venue.id}>
@@ -288,7 +298,7 @@ async function Landing() {
           </p>
         </div>
         <div>
-          <h2 className="label-caps mb-2">On now</h2>
+          <h2 className="section-title mb-2">On now</h2>
           <ul className="space-y-1 text-sm">
             {exhibitions.map((exhibition) => (
               <li key={exhibition.id}>

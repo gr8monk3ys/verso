@@ -48,8 +48,8 @@ export default async function ListsPage({ params }: { params: Promise<{ handle: 
       )}
 
       {isSelf && (
-        <form action={createListAction} className="mt-8 space-y-3 border rule p-4">
-          <h2 className="label-caps">New list</h2>
+        <form action={createListAction} className="mt-8 space-y-3 slip p-4">
+          <h2 className="section-title">New list</h2>
           <input name="title" className="field" placeholder="Hands, badly painted" required />
           <input name="description" className="field" placeholder="What is this list for?" />
           <div className="flex flex-wrap gap-4 text-sm">

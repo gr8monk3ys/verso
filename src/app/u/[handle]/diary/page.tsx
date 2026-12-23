@@ -61,11 +61,11 @@ export default async function DiaryPage({
 
       {[...groups.entries()].map(([day, entries]) => (
         <section key={day} className="mt-6">
-          <h2 className="label-caps sticky top-16 z-10 bg-[var(--color-ink)] py-1">
+          <h2 className="section-title sticky top-16 z-10 bg-[var(--color-label)] py-1">
             {day === "undated"
               ? "From memory, undated"
               : formatSeenOn(day, entries[0]?.date_precision)}
-            <span className="ml-2 normal-case tracking-normal">{entries.length} works</span>
+            <span className="ml-2">{entries.length} works</span>
           </h2>
           {entries.map((sighting) => (
             <SightingItem

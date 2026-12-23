@@ -359,7 +359,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           permission denied, or a desktop. Collapse the viewfinder rather than
           leaving a black rectangle between the user and the shortlist. */}
       {cameraError ? (
-        <div className="flex items-center justify-between gap-3 border rule px-3 py-2">
+        <div className="flex items-center justify-between gap-3 slip px-3 py-2">
           <p className="text-xs text-[var(--color-muted)]">{cameraError}</p>
           <button
             type="button"
@@ -391,7 +391,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
 
       {candidates.length > 0 && (
         <section>
-          <h2 className="label-caps mb-2">
+          <h2 className="section-title mb-2">
             {usesImage
               ? "Best match"
               : candidates.some((candidate) => candidate.locationLabel)
@@ -399,7 +399,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
                 : "Kept here"}
             {provider === "offline" && " · offline"}
           </h2>
-          <ul className="border rule divide-y divide-[var(--color-line)]">
+          <ul className="slip divide-y divide-[var(--color-line)]">
             {candidates.map((candidate, index) => (
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
@@ -447,7 +447,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           </p>
         )}
         {results.length > 0 && (
-          <ul className="mt-2 border rule divide-y divide-[var(--color-line)]">
+          <ul className="mt-2 slip divide-y divide-[var(--color-line)]">
             {results.map((candidate) => (
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
@@ -471,14 +471,14 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       </section>
 
       {unsaved && (
-        <p role="alert" className="border border-[var(--color-accent)] px-3 py-2 text-sm">
+        <p role="alert" className="border border-[var(--color-stamp)] px-3 py-2 text-sm">
           <strong>{unsaved}</strong> could not be saved on this device. Free some space or leave
           private browsing, then try again.
         </p>
       )}
 
       {pendingRating && (
-        <section className="border rule p-3">
+        <section className="slip p-3">
           <p className="text-sm">
             Logged <strong>{pendingRating.title}</strong>. Rate it now, or leave it —
             you&apos;ll be asked this evening.
@@ -495,8 +495,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
 
       {logged.length > 0 && (
         <section>
-          <h2 className="label-caps mb-2">This visit</h2>
-          <ul className="border rule divide-y divide-[var(--color-line)] text-sm">
+          <h2 className="section-title mb-2">This visit</h2>
+          <ul className="slip divide-y divide-[var(--color-line)] text-sm">
             {logged.map((item) => (
               <li key={item.clientUuid} className="flex items-center justify-between px-3 py-2">
                 <span className="truncate">{item.title}</span>

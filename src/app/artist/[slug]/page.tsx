@@ -87,7 +87,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
           {summary.average !== null && (
             <>
               {" · "}
-              <span className="text-[var(--color-fg)]">{summary.average.toFixed(1)}</span> from{" "}
+              <span className="text-[var(--color-ink)]">{summary.average.toFixed(1)}</span> from{" "}
               {pluralize(summary.count, "rating")}
             </>
           )}
@@ -117,9 +117,9 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
       </header>
 
       {viewer && progress.total > 0 && (
-        <section className="mt-5 border rule p-3">
+        <section className="mt-5 slip p-3">
           <div className="flex items-baseline justify-between">
-            <span className="label-caps">Your progress</span>
+            <span className="caption">Your progress</span>
             <span className="text-sm">
               {progress.seen} of {progress.total}
             </span>
@@ -133,7 +133,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             aria-label={`${progress.seen} of ${progress.total} works seen`}
           >
             <div
-              className="h-full bg-[var(--color-accent)]"
+              className="h-full bg-[var(--color-stamp)]"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -147,12 +147,12 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
 
       {summary.count > 0 && (
         <section className="mt-6">
-          <h2 className="label-caps mb-2">Ratings</h2>
+          <h2 className="section-title mb-2">Ratings</h2>
           <div className="flex items-end gap-1">
             {summary.distribution.map((bucket) => (
               <div key={bucket.stars} className="flex-1 text-center">
                 <div
-                  className="mx-auto w-full bg-[var(--color-accent)]/70"
+                  className="mx-auto w-full bg-[var(--color-stamp)]/70"
                   style={{ height: `${Math.max(2, (bucket.count / maxBar) * 60)}px` }}
                   title={`${bucket.stars} stars · ${bucket.count}`}
                 />
@@ -166,7 +166,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
       )}
 
       <section className="mt-8">
-        <h2 className="label-caps mb-2">
+        <h2 className="section-title mb-2">
           On view
           {works.length < artist.work_count && (
             <span className="ml-2 font-normal normal-case text-[var(--color-muted)]">
@@ -199,7 +199,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
 
       {reviews.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Reviews</h2>
+          <h2 className="section-title mb-2">Reviews</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {reviews.map((review) => (
               <li key={review.id} className="py-3">

@@ -21,15 +21,15 @@ export default async function ExportPage() {
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-px bg-[var(--color-line)]">
-        <div className="bg-[var(--color-ink)] px-4 py-4">
+        <div className="bg-[var(--color-label)] px-4 py-4">
           <dt className="display text-2xl">{rows.length.toLocaleString()}</dt>
-          <dd className="label-caps">sightings</dd>
+          <dd className="caption">sightings</dd>
         </div>
-        <div className="bg-[var(--color-ink)] px-4 py-4">
+        <div className="bg-[var(--color-label)] px-4 py-4">
           <dt className="display text-2xl">
             {rows.length ? Math.round((100 * reconciled) / rows.length) : 0}%
           </dt>
-          <dd className="label-caps">carry a Wikidata id</dd>
+          <dd className="caption">carry a Wikidata id</dd>
         </div>
       </dl>
 

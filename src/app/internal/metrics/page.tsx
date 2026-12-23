@@ -35,7 +35,7 @@ export default async function MetricsPage({
       </p>
 
       {generated && (
-        <p role="note" className="mt-4 max-w-prose border rule px-3 py-2 text-sm">
+        <p role="note" className="mt-4 max-w-prose slip px-3 py-2 text-sm">
           <strong>GENERATED DATA</strong> — these gates are checking the instrument, not the
           product. Behaviour here comes from the personas in scripts/lib/demo.mjs, which are tuned
           to clear these thresholds, so a PASS is not evidence about users.
@@ -149,10 +149,10 @@ function Gate({
   return (
     <section className="mt-8">
       <h2 className="flex items-baseline justify-between">
-        <span className="label-caps">{title}</span>
+        <span className="caption">{title}</span>
         <span
           className={`text-xs font-semibold ${
-            pass ? "text-[var(--color-accent)]" : "text-[var(--color-paper)]"
+            pass ? "text-[var(--color-stamp)]" : "text-[var(--color-ink)]"
           }`}
         >
           {pass ? "PASS" : "FAIL"}
@@ -169,7 +169,7 @@ function Gate({
               </td>
               <td
                 className={`py-2 text-right text-xs ${
-                  check.pass ? "text-[var(--color-accent)]" : "text-[var(--color-muted)]"
+                  check.pass ? "text-[var(--color-stamp)]" : "text-[var(--color-muted)]"
                 }`}
               >
                 {check.pass ? "pass" : "fail"}

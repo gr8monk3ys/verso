@@ -88,9 +88,9 @@ export default async function ReconciliationPage() {
           ["conflicted", counts.conflicted],
           ["in queue", counts.pending],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-ink)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
             <dt className="display text-xl">{Number(value).toLocaleString()}</dt>
-            <dd className="label-caps mt-1">{label}</dd>
+            <dd className="caption mt-1">{label}</dd>
           </div>
         ))}
       </dl>
@@ -103,7 +103,7 @@ export default async function ReconciliationPage() {
 
       {conflicts.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">One Q-number, two works</h2>
+          <h2 className="section-title mb-2">One Q-number, two works</h2>
           <p className="mb-3 max-w-prose text-sm text-[var(--color-muted)]">
             A Q-number identifies one physical object, so these cannot both be right.
             They arrived this way from the source rather than from a bad match, which
@@ -170,7 +170,7 @@ export default async function ReconciliationPage() {
         </section>
       )}
 
-      <h2 className="label-caps mt-8 mb-2">Waiting for a person</h2>
+      <h2 className="section-title mt-8 mb-2">Waiting for a person</h2>
       {queue.length === 0 ? (
         <p className="text-sm text-[var(--color-muted)]">
           Nothing queued. Run{" "}

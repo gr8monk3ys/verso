@@ -94,7 +94,7 @@ export default async function SightingPage({
       {reported && <ReportedNotice />}
       {unchecked && <UncheckedNotice status={unchecked.status} />}
       {hidden && (
-        <div role="status" className="mb-4 border rule px-4 py-3 text-sm">
+        <div role="status" className="mb-4 slip px-4 py-3 text-sm">
           <p>
             Staff hid this review from other people after a report. The sighting and its rating
             still show. You can ask staff to look again, once.
@@ -103,7 +103,7 @@ export default async function SightingPage({
         </div>
       )}
 
-      <header className="flex gap-4">
+      <header className="pasted flex gap-4">
         <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32" aria-hidden tabIndex={-1}>
           <Plate
             title={sighting.work_title}
@@ -132,8 +132,16 @@ export default async function SightingPage({
           <div className="mt-2">
             <Stars value={sighting.rating} size="md" />
           </div>
+          {sighting.seen_on && (
+            <div
+              aria-hidden
+              className="stamp mt-5"
+              data-word={sighting.encounter === "reproduction" ? "Reproduction" : "Seen"}
+              data-day={formatSeenOn(sighting.seen_on, sighting.date_precision)}
+            />
+          )}
           {sighting.encounter === "reproduction" && (
-            <p className="mt-2 inline-block border rule px-2 py-0.5 text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
+            <p className="mt-2 inline-block slip px-2 py-0.5 text-[11px] text-[var(--color-muted)]">
               Saw a reproduction, not the original
             </p>
           )}
@@ -156,8 +164,8 @@ export default async function SightingPage({
       )}
 
       {isOwner && !photo && (
-        <form action={attachPhotoAction} className="mt-6 border rule p-4">
-          <p className="label-caps mb-2">Add your photo</p>
+        <form action={attachPhotoAction} className="mt-6 slip p-4">
+          <p className="caption mb-2">Add your photo</p>
           <input type="hidden" name="sighting_id" value={sighting.id} />
           <input type="file" name="photo" accept="image/*" className="field text-sm" />
           <button className="btn mt-2 px-3 py-1.5 text-sm">Attach</button>
@@ -169,7 +177,7 @@ export default async function SightingPage({
 
       {sighting.private_note && isOwner && (
         <p className="mt-4 border-l-2 rule pl-3 text-sm text-[var(--color-muted)]">
-          <span className="label-caps mr-2">Private note</span>
+          <span className="caption mr-2">Private note</span>
           {sighting.private_note}
         </p>
       )}
@@ -180,7 +188,7 @@ export default async function SightingPage({
             <li key={tag}>
               <Link
                 href={`/search?tag=${encodeURIComponent(tag)}`}
-                className="border rule px-2 py-0.5 text-xs text-[var(--color-muted)]"
+                className="slip px-2 py-0.5 text-xs text-[var(--color-muted)]"
               >
                 {tag}
               </Link>
@@ -194,7 +202,7 @@ export default async function SightingPage({
           <form action={toggleLikeAction}>
             <input type="hidden" name="sighting_id" value={sighting.id} />
             <input type="hidden" name="next" value={path} />
-            <button className={liked ? "text-[var(--color-accent)]" : ""}>
+            <button className={liked ? "text-[var(--color-stamp)]" : ""}>
               ♥ {sighting.like_count}
             </button>
           </form>
@@ -219,7 +227,7 @@ export default async function SightingPage({
       </div>
 
       <section className="mt-6">
-        <h2 className="label-caps mb-2">
+        <h2 className="section-title mb-2">
           {replies ? `${replies} ${replies === 1 ? "reply" : "replies"}` : "Replies"}
         </h2>
         {comments.map((comment) =>

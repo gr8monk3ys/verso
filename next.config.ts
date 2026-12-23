@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
   // tracing does not follow a readFileSync of a .sql path. Without this it is
   // absent from the serverless bundle and the first request 500s on ENOENT.
   outputFileTracingIncludes: {
-    "/**": ["./src/lib/db/schema.sql"],
+    "/**": ["./src/lib/db/schema.sql", "./assets/fonts/*.woff"],
   },
   poweredByHeader: false,
   // CLAUDE.md is this repo's agent file; without these two `next dev` writes an AGENTS.md.

@@ -53,7 +53,7 @@ export default async function PatronPage({
 
       {!patron && (
         <>
-          <h2 className="label-caps mt-8 mb-2">What patrons get</h2>
+          <h2 className="section-title mt-8 mb-2">What patrons get</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule text-sm">
             <li className="py-3">A work you have logged, across the top of your profile</li>
             <li className="py-3">Your diary counted by century, kind and place, and where you disagree with everyone</li>
@@ -83,11 +83,11 @@ export default async function PatronPage({
       {patron && user && record && (
         <>
           <section className="mt-8 border-t rule pt-6">
-            <h2 className="label-caps mb-2">Backdrop</h2>
+            <h2 className="section-title mb-2">Backdrop</h2>
             <Backdrop userId={user.id} />
           </section>
           <section className="mt-8 border-t rule pt-6 text-sm">
-            <h2 className="label-caps mb-2">Payment</h2>
+            <h2 className="section-title mb-2">Payment</h2>
             <p>
               {record.status === "past_due"
                 ? "Your last payment did not go through. Check your card to keep your patronage."

@@ -40,7 +40,7 @@ export default async function ResetPage({
       <AccountForm action={completeResetAction} submitLabel="Set password">
         <input type="hidden" name="token" value={token} />
         <label className="block">
-          <span className="label-caps">New password</span>
+          <span className="caption">New password</span>
           <input
             name="password"
             type="password"

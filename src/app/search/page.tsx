@@ -61,7 +61,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <Link
           href={`/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
-          className={venueSlug ? "text-[var(--color-muted)]" : "text-[var(--color-paper)]"}
+          className={venueSlug ? "text-[var(--color-muted)]" : "text-[var(--color-ink)]"}
         >
           All venues
         </Link>
@@ -70,7 +70,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
             key={item.id}
             href={`/search?venue=${item.slug}${query ? `&q=${encodeURIComponent(query)}` : ""}`}
             className={
-              item.slug === venueSlug ? "text-[var(--color-paper)]" : "text-[var(--color-muted)]"
+              item.slug === venueSlug ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]"
             }
           >
             {item.name}
@@ -81,7 +81,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       {tag && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-sm text-[var(--color-muted)]">
-            Works tagged <span className="text-[var(--color-paper)]">{tag}</span>.
+            Works tagged <span className="text-[var(--color-ink)]">{tag}</span>.
           </p>
           {tagViewer && tagKey && (
             <FollowInterest
@@ -98,7 +98,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
           should offer his 98 works as one destination, not ninety-eight rows. */}
       {artists.length > 0 && (
         <section className="mt-4">
-          <h2 className="label-caps mb-2">Artists</h2>
+          <h2 className="section-title mb-2">Artists</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {artists.map((artist) => (
               <li key={artist.id}>
@@ -119,7 +119,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
 
       {people.length > 0 && (
         <section className="mt-4">
-          <h2 className="label-caps mb-2">People</h2>
+          <h2 className="section-title mb-2">People</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {people.map((person) => (
               <li key={person.id}>
@@ -135,7 +135,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
 
       {lists.length > 0 && (
         <section className="mt-4">
-          <h2 className="label-caps mb-2">Lists</h2>
+          <h2 className="section-title mb-2">Lists</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {lists.map((list) => (
               <li key={list.id}>
@@ -156,7 +156,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
 
       {reviews.length > 0 && (
         <section className="mt-4">
-          <h2 className="label-caps mb-2">Reviews</h2>
+          <h2 className="section-title mb-2">Reviews</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {reviews.map((review) => (
               <li key={review.id}>
@@ -172,13 +172,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
         </section>
       )}
 
-      <p className="mt-4 label-caps">
+      <p className="mt-4 caption">
         {results.length === 60 ? "First 60" : pluralize(results.length, "work")}
         {query && ` for “${query}”`}
       </p>
 
       {results.length === 0 ? (
-        <div className="mt-6 border rule p-6 text-center text-sm text-[var(--color-muted)]">
+        <div className="mt-6 slip p-6 text-center text-sm text-[var(--color-muted)]">
           <p>Nothing matched.</p>
           <p className="mt-2">
             If you saw it and it is not here,{" "}

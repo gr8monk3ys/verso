@@ -43,7 +43,7 @@ export default async function VenueDashboard({
 
   return (
     <div className="pb-10">
-      <p className="label-caps">Institutional view</p>
+      <p className="caption">Institutional view</p>
       <h1 className="display text-2xl">{venue.name}</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         Derived from sightings people chose to log publicly. Not beacons, not dwell
@@ -51,7 +51,7 @@ export default async function VenueDashboard({
       </p>
 
       {overview.suppressed ? (
-        <p className="mt-6 border rule p-6 text-sm text-[var(--color-muted)]">
+        <p className="mt-6 slip p-6 text-sm text-[var(--color-muted)]">
           Fewer than {K_ANONYMITY} visitors have logged here. Nothing is reported
           until there are enough people to report about.
         </p>
@@ -67,20 +67,20 @@ export default async function VenueDashboard({
                 overview.avg_rating != null ? overview.avg_rating.toFixed(2) : "—",
               ],
             ].map(([label, value]) => (
-              <div key={String(label)} className="bg-[var(--color-ink)] px-3 py-4">
+              <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
                 <dt className="display text-xl">{value}</dt>
-                <dd className="label-caps mt-1">{label}</dd>
+                <dd className="caption mt-1">{label}</dd>
               </div>
             ))}
           </dl>
 
           <section className="mt-8">
-            <h2 className="label-caps mb-2">Sightings by week</h2>
+            <h2 className="section-title mb-2">Sightings by week</h2>
             <div className="flex h-20 items-end gap-1">
               {weeks.map((week) => (
                 <div
                   key={week.week}
-                  className="flex-1 bg-[var(--color-accent)]/70"
+                  className="flex-1 bg-[var(--color-stamp)]/70"
                   style={{ height: `${Math.max(2, (week.sightings / maxWeek) * 80)}px` }}
                   title={`${week.week}: ${week.suppressed ? "suppressed" : week.sightings}`}
                 />
@@ -89,7 +89,7 @@ export default async function VenueDashboard({
           </section>
 
           <section className="mt-8">
-            <h2 className="label-caps mb-2">What people stop at</h2>
+            <h2 className="section-title mb-2">What people stop at</h2>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b rule text-left text-xs text-[var(--color-muted)]">
@@ -131,7 +131,7 @@ export default async function VenueDashboard({
 
           {rooms.length > 0 && (
             <section className="mt-8">
-              <h2 className="label-caps mb-2">Rooms</h2>
+              <h2 className="section-title mb-2">Rooms</h2>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b rule text-left text-xs text-[var(--color-muted)]">
@@ -161,7 +161,7 @@ export default async function VenueDashboard({
 
           {overlooked.length > 0 && (
             <section className="mt-8">
-              <h2 className="label-caps mb-2">In busy rooms, never logged</h2>
+              <h2 className="section-title mb-2">In busy rooms, never logged</h2>
               <ul className="space-y-1 text-sm">
                 {overlooked.map((work) => (
                   <li key={work.id} className="flex justify-between gap-4">
@@ -187,7 +187,7 @@ export default async function VenueDashboard({
       )}
 
       <section className="mt-10 border-t rule pt-4 text-xs text-[var(--color-muted)]">
-        <h2 className="label-caps mb-2">Anonymisation policy</h2>
+        <h2 className="section-title mb-2">Anonymisation policy</h2>
         <ul className="max-w-prose list-disc space-y-1 pl-4">
           <li>
             Nothing is keyed to a person. No user identifiers, no visit sequences, no

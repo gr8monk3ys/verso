@@ -53,7 +53,7 @@ export default async function ArtistsPage({
 
       {featured.length > 0 && (
         <section className="border-b rule py-6">
-          <h2 className="label-caps mb-3">Largest bodies of work</h2>
+          <h2 className="section-title mb-3">Largest bodies of work</h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 md:grid-cols-4">
             {featured.map((artist) => (
               <li key={artist.id}>
@@ -73,7 +73,7 @@ export default async function ArtistsPage({
       )}
 
       <section className="py-6">
-        <h2 className="label-caps mb-3">A–Z</h2>
+        <h2 className="section-title mb-3">A–Z</h2>
         <ul className="columns-1 gap-8 text-sm sm:columns-2 md:columns-3">
           {artists.map((artist) => (
             <li key={artist.id} className="mb-1 break-inside-avoid">

@@ -80,14 +80,14 @@ export default async function RelationPage({
 
       {interests.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Artists, venues and tags</h2>
+          <h2 className="section-title mb-2">Artists, venues and tags</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {interests.map((item) => (
               <li key={`${item.kind}:${item.key}`} className="flex items-center justify-between gap-3 py-3">
                 <Link href={`${interestHref[item.kind]}${encodeURIComponent(item.key)}`} className="truncate">
                   {item.name}
                 </Link>
-                <span className="label-caps shrink-0">{item.kind}</span>
+                <span className="caption shrink-0">{item.kind}</span>
               </li>
             ))}
           </ul>

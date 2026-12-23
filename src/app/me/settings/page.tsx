@@ -29,15 +29,15 @@ export default async function SettingsPage() {
 
       <form action={updateProfileAction} className="mt-6 space-y-4">
         <label className="block">
-          <span className="label-caps">Name</span>
+          <span className="caption">Name</span>
           <input name="display_name" defaultValue={user.display_name} className="field mt-1" />
         </label>
         <label className="block">
-          <span className="label-caps">Bio</span>
+          <span className="caption">Bio</span>
           <textarea name="bio" defaultValue={user.bio} rows={3} className="field mt-1" />
         </label>
         <label className="block">
-          <span className="label-caps">Home city</span>
+          <span className="caption">Home city</span>
           <input
             name="home_city"
             defaultValue={user.home_city ?? ""}
@@ -57,7 +57,7 @@ export default async function SettingsPage() {
       </form>
 
       <section className="mt-10 border-t rule pt-6 text-sm">
-        <h2 className="label-caps mb-2">Email</h2>
+        <h2 className="section-title mb-2">Email</h2>
         {address ? (
           <form action={updateMailAction} className="space-y-2">
             <p className="text-[var(--color-muted)]">
@@ -88,7 +88,7 @@ export default async function SettingsPage() {
       </section>
 
       <section className="mt-10 border-t rule pt-6 text-sm">
-        <h2 className="label-caps mb-2">Your data</h2>
+        <h2 className="section-title mb-2">Your data</h2>
         <p className="text-[var(--color-muted)]">
           <Link href="/me/export" className="underline">
             Export everything
@@ -98,10 +98,10 @@ export default async function SettingsPage() {
       </section>
 
       <section className="mt-10 border-t rule pt-6">
-        <h2 className="label-caps mb-2">Password</h2>
+        <h2 className="section-title mb-2">Password</h2>
         <AccountForm action={changePasswordAction} submitLabel="Change password">
           <label className="block">
-            <span className="label-caps">Current password</span>
+            <span className="caption">Current password</span>
             <input
               name="current_password"
               type="password"
@@ -111,7 +111,7 @@ export default async function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className="label-caps">New password</span>
+            <span className="caption">New password</span>
             <input
               name="new_password"
               autoComplete="new-password"
@@ -126,7 +126,7 @@ export default async function SettingsPage() {
 
       {blocked.length > 0 && (
         <section className="mt-10 border-t rule pt-6">
-          <h2 className="label-caps mb-2">Blocked</h2>
+          <h2 className="section-title mb-2">Blocked</h2>
           <ul className="space-y-1 text-sm">
             {blocked.map((person) => (
               <li key={person.id} className="flex items-center justify-between gap-3">
@@ -150,8 +150,8 @@ export default async function SettingsPage() {
         <button className="btn">Sign out</button>
       </form>
 
-      <section className="mt-10 border-t border-[var(--color-accent)]/40 pt-6">
-        <h2 className="label-caps mb-2">Delete your account</h2>
+      <section className="mt-10 border-t border-[var(--color-stamp)]/40 pt-6">
+        <h2 className="section-title mb-2">Delete your account</h2>
         <p className="max-w-prose text-sm text-[var(--color-muted)]">
           This removes your diary, reviews, lists, watchlist and follows, permanently
           and immediately. The catalogue stays — works and venues are shared facts,
@@ -165,7 +165,7 @@ export default async function SettingsPage() {
         <div className="mt-4 max-w-sm">
           <AccountForm action={deleteAccountAction} submitLabel="Delete my account" destructive>
             <label className="block">
-              <span className="label-caps">Type your handle to confirm</span>
+              <span className="caption">Type your handle to confirm</span>
               <input
                 name="confirm"
                 className="field mt-1"
@@ -175,7 +175,7 @@ export default async function SettingsPage() {
               />
             </label>
             <label className="block">
-              <span className="label-caps">Password</span>
+              <span className="caption">Password</span>
               <input
                 name="password"
                 type="password"

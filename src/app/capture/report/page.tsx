@@ -50,8 +50,8 @@ export default async function MissingWorkPage({
       )}
 
       {similar.length > 0 && (
-        <section className="mt-6 border rule px-4 py-3">
-          <h2 className="label-caps">Is it one of these?</h2>
+        <section className="mt-6 slip px-4 py-3">
+          <h2 className="section-title">Is it one of these?</h2>
           <ul className="mt-1 divide-y divide-[var(--color-line)]">
             {similar.map((work) => (
               <li key={work.id}>
@@ -76,7 +76,7 @@ export default async function MissingWorkPage({
       <form action={addMissingWorkAction} className="mt-6 space-y-4">
         {checked && <input type="hidden" name="sure" value="1" />}
         <label className="block">
-          <span className="label-caps">Title</span>
+          <span className="caption">Title</span>
           <input
             name="title"
             className="field mt-1"
@@ -87,22 +87,22 @@ export default async function MissingWorkPage({
           />
         </label>
         <label className="block">
-          <span className="label-caps">Artist</span>
+          <span className="caption">Artist</span>
           <input name="artist" className="field mt-1" maxLength={300} defaultValue={typed("artist")} />
         </label>
         <label className="block">
-          <span className="label-caps">When it was made</span>
+          <span className="caption">When it was made</span>
           <input name="date" className="field mt-1" maxLength={80} placeholder="1931" defaultValue={typed("date")} />
         </label>
         <label className="block">
-          <span className="label-caps">Where</span>
+          <span className="caption">Where</span>
           <select name="venue_id" defaultValue={typed("venue_id") || typed("venue")} className="field mt-1">
             <option value="">Not listed</option>
             <VenueOptions venues={venues} />
           </select>
         </label>
         <label className="block">
-          <span className="label-caps">Room or gallery number</span>
+          <span className="caption">Room or gallery number</span>
           <input
             name="location"
             className="field mt-1"
@@ -112,7 +112,7 @@ export default async function MissingWorkPage({
           />
         </label>
         <label className="block">
-          <span className="label-caps">Day you saw it</span>
+          <span className="caption">Day you saw it</span>
           <input
             type="date"
             name="seen_on"
@@ -122,7 +122,7 @@ export default async function MissingWorkPage({
           />
         </label>
         <label className="block">
-          <span className="label-caps">Anything else</span>
+          <span className="caption">Anything else</span>
           <input
             name="note"
             className="field mt-1"

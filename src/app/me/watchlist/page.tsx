@@ -28,14 +28,14 @@ export default async function WatchlistPage() {
 
       {onView.length > 0 && (
         <section className="mt-6">
-          <h2 className="label-caps mb-2">On view now</h2>
+          <h2 className="section-title mb-2">On view now</h2>
           <Grid items={onView} />
         </section>
       )}
 
       {elsewhere.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Not currently on view</h2>
+          <h2 className="section-title mb-2">Not currently on view</h2>
           <Grid items={elsewhere} />
         </section>
       )}

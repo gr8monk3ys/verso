@@ -57,7 +57,7 @@ export default async function PopularPage() {
                     artist={work.artist_display}
                     imageUrl={work.image_url}
                   />
-                  <span className="display absolute left-0 top-0 bg-[var(--color-ink)]/90 px-1.5 py-0.5 text-xs">
+                  <span className="display absolute left-0 top-0 bg-[var(--color-label)]/90 px-1.5 py-0.5 text-xs">
                     {index + 1}
                   </span>
                 </div>

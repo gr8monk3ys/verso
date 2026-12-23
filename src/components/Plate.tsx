@@ -3,8 +3,8 @@
  *
  * Works still in copyright have no image we are allowed to show (§10.5), and
  * neither do some older ones nobody has photographed freely. A text-only Work page is an accepted fallback, so
- * the fallback has to look like a decision rather than a broken <img>. It
- * shows the artist's initials in the plate, like a stencilled crate mark.
+ * the fallback has to look like a decision rather than a broken <img>. The work
+ * hangs face to the wall, with the artist's initials on the label at its back.
  *
  * Everywhere but the work page the title is printed right beside the plate, so
  * the picture is silent to a screen reader: with the title as its `alt`, every
@@ -57,10 +57,10 @@ export function Plate({
 
   return (
     <div
-      className={`${ratio} w-full plate flex items-center justify-center ${className}`}
+      className={`${ratio} w-full plate-back flex items-end p-[8%] ${className}`}
       aria-hidden
     >
-      <span className="display text-[var(--color-muted)] text-lg tracking-[0.2em] opacity-70">
+      <span className="display bg-[var(--color-label)] px-1.5 text-sm text-[var(--color-ink)]">
         {initials || "—"}
       </span>
     </div>

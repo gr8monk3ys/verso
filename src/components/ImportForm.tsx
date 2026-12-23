@@ -39,7 +39,7 @@ export function ImportForm({ maxBytes, tooLargeMessage }: { maxBytes: number; to
       }}
     >
       <div>
-        <label htmlFor="import-file" className="label-caps block">
+        <label htmlFor="import-file" className="caption block">
           Verso JSON export
         </label>
         <input
@@ -54,9 +54,9 @@ export function ImportForm({ maxBytes, tooLargeMessage }: { maxBytes: number; to
       <Submit />
 
       <div role="status">
-        {error && <p className="border border-[var(--color-accent)] px-3 py-2 text-sm">{error}</p>}
+        {error && <p className="border border-[var(--color-stamp)] px-3 py-2 text-sm">{error}</p>}
         {result && (
-          <div className="border rule px-3 py-2 text-sm">
+          <div className="slip px-3 py-2 text-sm">
             <p>
               Added {pluralize(result.added, "sighting")} to your diary.
               {result.already > 0 && ` ${result.already.toLocaleString()} already there, left as they are.`}

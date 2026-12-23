@@ -112,7 +112,7 @@ export default async function VenuePage({
 
       {topRated.length > 0 && (
         <section className="border-b rule py-6">
-          <h2 className="label-caps mb-2">Best rated here</h2>
+          <h2 className="section-title mb-2">Best rated here</h2>
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
             {topRated.map((work) => (
               <li key={work.id}>
@@ -135,7 +135,7 @@ export default async function VenuePage({
 
       {exhibitions.length > 0 && (
         <section className="border-b rule py-6">
-          <h2 className="label-caps mb-2">Exhibitions</h2>
+          <h2 className="section-title mb-2">Exhibitions</h2>
           <ul className="space-y-1 text-sm">
             {exhibitions.map((exhibition) => (
               <li key={exhibition.id}>
@@ -152,7 +152,7 @@ export default async function VenuePage({
       )}
 
       <section className="py-6">
-        <h2 className="label-caps mb-2">{counts.on_view > 0 ? "On view" : "Kept here"}</h2>
+        <h2 className="section-title mb-2">{counts.on_view > 0 ? "On view" : "Kept here"}</h2>
         <ul className="divide-y divide-[var(--color-line)] border-y rule">
           {works.map((work) => (
             <li key={work.id}>

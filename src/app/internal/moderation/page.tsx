@@ -92,7 +92,7 @@ export default async function ModerationPage({
         Reports are queue items, not verdicts. Nothing is hidden by report count.
       </p>
 
-      <h2 className="label-caps mt-8 mb-2">Reports ({reports.length})</h2>
+      <h2 className="section-title mt-8 mb-2">Reports ({reports.length})</h2>
       {reports.length === 0 ? (
         <p className="text-sm text-[var(--color-muted)]">Nothing open.</p>
       ) : (
@@ -100,7 +100,7 @@ export default async function ModerationPage({
           {reports.map((report) => (
             <li key={report.id} className="py-3">
               <p className="text-sm">
-                <span className="label-caps mr-2">{report.subject_type}</span>
+                <span className="caption mr-2">{report.subject_type}</span>
                 {report.subject_type === "sighting" ? (
                   <Link href={`/sighting/${report.subject_id}`} className="underline">
                     {report.subject_summary ?? `#${report.subject_id}`}
@@ -143,7 +143,7 @@ export default async function ModerationPage({
         </ul>
       )}
 
-      <h2 className="label-caps mt-10 mb-2">Appeals ({appeals.length})</h2>
+      <h2 className="section-title mt-10 mb-2">Appeals ({appeals.length})</h2>
       <p className="mb-2 max-w-prose text-xs text-[var(--color-muted)]">
         The owner of something hidden here asks for a second look. Each review or reply gets one.
       </p>
@@ -154,7 +154,7 @@ export default async function ModerationPage({
           {appeals.map((appeal) => (
             <li key={appeal.id} className="py-3">
               <p className="text-sm">
-                <span className="label-caps mr-2">{appeal.subject_type === "sighting" ? "review" : "reply"}</span>
+                <span className="caption mr-2">{appeal.subject_type === "sighting" ? "review" : "reply"}</span>
                 {appeal.subject_summary ?? "(deleted since)"}
                 <span className="text-[var(--color-muted)]"> · by @{appeal.owner_handle}</span>
               </p>
@@ -187,7 +187,7 @@ export default async function ModerationPage({
         </ul>
       )}
 
-      <h2 className="label-caps mt-10 mb-2">Missing works ({requests.length})</h2>
+      <h2 className="section-title mt-10 mb-2">Missing works ({requests.length})</h2>
       <p className="mb-2 max-w-prose text-xs text-[var(--color-muted)]">
         Somebody stood in front of a work that isn&apos;t in the catalogue and logged it. Only
         they can see it until you decide. Correct the title and artist before you add it.

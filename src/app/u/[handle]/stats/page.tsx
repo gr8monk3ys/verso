@@ -41,20 +41,20 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
           ["Days out", stats.totals.days],
           ["Venues", stats.totals.venues],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-ink)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
             <div className="display text-2xl">{Number(value).toLocaleString()}</div>
-            <div className="label-caps mt-1">{label}</div>
+            <div className="caption mt-1">{label}</div>
           </div>
         ))}
       </section>
 
       <section className="mt-8">
-        <h2 className="label-caps mb-2">Logging by month</h2>
+        <h2 className="section-title mb-2">Logging by month</h2>
         <div className="flex h-24 items-end gap-1">
           {[...stats.byMonth].reverse().map((month) => (
             <div key={month.month} className="flex-1" title={`${month.month}: ${month.n}`}>
               <div
-                className="w-full bg-[var(--color-accent)]/70"
+                className="w-full bg-[var(--color-stamp)]/70"
                 style={{ height: `${Math.max(2, (month.n / maxMonth) * 90)}px` }}
               />
             </div>
@@ -68,10 +68,10 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
 
       {stats.ratingHistogram.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">
+          <h2 className="section-title mb-2">
             How you rate
             {stats.totals.avg_rating != null && (
-              <span className="ml-2 normal-case tracking-normal">
+              <span className="ml-2">
                 average {stats.totals.avg_rating.toFixed(2)}
               </span>
             )}
@@ -81,7 +81,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
               <li key={bucket.rating} className="flex items-center gap-2 text-xs">
                 <Stars value={bucket.rating} />
                 <div
-                  className="h-2 bg-[var(--color-accent)]/70"
+                  className="h-2 bg-[var(--color-stamp)]/70"
                   style={{ width: `${(bucket.n / maxRating) * 70}%` }}
                 />
                 <span className="text-[var(--color-muted)]">{bucket.n}</span>
@@ -93,7 +93,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
 
       {stats.mostRevisited.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Gone back to</h2>
+          <h2 className="section-title mb-2">Gone back to</h2>
           <ul className="space-y-1 text-sm">
             {stats.mostRevisited.map((work) => (
               <li key={work.slug} className="flex justify-between gap-4">
@@ -116,7 +116,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
 
       {stats.venues.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Where</h2>
+          <h2 className="section-title mb-2">Where</h2>
           <ul className="space-y-1 text-sm">
             {stats.venues.map((venue) => (
               <li key={venue.slug} className="flex justify-between gap-4">
@@ -132,12 +132,12 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
 
       {stats.topTags.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Your tags</h2>
+          <h2 className="section-title mb-2">Your tags</h2>
           <ul className="flex flex-wrap gap-1.5">
             {stats.topTags.map((tag) => (
               <li
                 key={tag.tag}
-                className="border rule px-2 py-0.5 text-xs text-[var(--color-muted)]"
+                className="slip px-2 py-0.5 text-xs text-[var(--color-muted)]"
               >
                 {tag.tag} {tag.n}
               </li>

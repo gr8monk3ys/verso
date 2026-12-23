@@ -55,7 +55,7 @@ export default async function OnboardingPage() {
       </ul>
 
       <section className="mt-10 border-t rule pt-6">
-        <h2 className="label-caps mb-2">Where you can log right now</h2>
+        <h2 className="section-title mb-2">Where you can log right now</h2>
         <ul className="space-y-1 text-sm">
           {venues.slice(0, 8).map((venue) => (
             <li key={venue.id}>

@@ -21,8 +21,18 @@ export default defineConfig({
     launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"] },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts$/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(phone|look)\.spec\.ts$/ },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts$/ },
+    {
+      name: "look-desktop",
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: [] } },
+      testMatch: /look\.spec\.ts$/,
+    },
+    {
+      name: "look-phone",
+      use: { ...devices["Pixel 7"], launchOptions: { args: [] } },
+      testMatch: /look\.spec\.ts$/,
+    },
   ],
   webServer: [
     {

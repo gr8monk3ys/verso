@@ -2,8 +2,8 @@
   <title>Verso</title>
   <!-- Small-size variant: the cross brace is dropped below ~32px, where a 5px
        stroke turns to mud. Frame plus label still reads as the same object. -->
-  <rect width="128" height="128" fill="#12100e"/>
-  <rect x="22" y="14" width="84" height="100" fill="none" stroke="#f7f4ee" stroke-width="8"/>
-  <path d="M22 64 H106" stroke="#f7f4ee" stroke-width="6" opacity="0.5"/>
-  <rect x="32" y="82" width="26" height="20" fill="#c9a227"/>
+  <rect width="128" height="128" fill="#c5b9a0"/>
+  <rect x="22" y="14" width="84" height="100" fill="none" stroke="#7a4f22" stroke-width="8"/>
+  <path d="M22 64 H106" stroke="#7a4f22" stroke-width="6"/>
+  <rect x="32" y="82" width="26" height="20" fill="#4b2a86"/>
 </svg>

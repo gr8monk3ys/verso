@@ -61,7 +61,7 @@ export function SightingItem({
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-muted)]">
           {showUser && (
-            <Link href={`/u/${sighting.handle}`} className="text-[var(--color-paper)]">
+            <Link href={`/u/${sighting.handle}`} className="text-[var(--color-ink)]">
               @{sighting.handle}
             </Link>
           )}
@@ -71,7 +71,7 @@ export function SightingItem({
             <Link href={`/venue/${sighting.venue_slug}`}>{sighting.venue_name}</Link>
           )}
           {sighting.encounter === "reproduction" && (
-            <span className="border rule px-1 py-px uppercase tracking-wider">
+            <span className="slip px-1 py-px">
               reproduction
             </span>
           )}
@@ -89,7 +89,7 @@ export function SightingItem({
               <li key={tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(tag)}`}
-                  className="border rule px-1.5 py-0.5 text-[11px] text-[var(--color-muted)]"
+                  className="slip px-1.5 py-0.5 text-[11px] text-[var(--color-muted)]"
                 >
                   {tag}
                 </Link>
@@ -105,7 +105,7 @@ export function SightingItem({
               <input type="hidden" name="next" value={next} />
               <button
                 type="submit"
-                className={`cursor-pointer ${liked ? "text-[var(--color-accent)]" : ""}`}
+                className={`cursor-pointer ${liked ? "text-[var(--color-stamp)]" : ""}`}
               >
                 ♥ {sighting.like_count}
               </button>

@@ -56,10 +56,10 @@ export function OfflineQueue() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center md:bottom-6">
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border rule bg-[var(--color-ink-soft)] px-3 py-1.5 text-xs text-[var(--color-muted)] shadow-lg">
+      <div className="pointer-events-auto flex items-center gap-2 rounded-full border rule bg-[var(--color-label)] px-3 py-1.5 text-xs text-[var(--color-muted)] shadow-lg">
         <span
           className={`inline-block h-1.5 w-1.5 rounded-full ${
-            online ? "bg-[var(--color-accent)] pulsing" : "bg-[var(--color-muted)]"
+            online ? "bg-[var(--color-stamp)] pulsing" : "bg-[var(--color-muted)]"
           }`}
         />
         {online

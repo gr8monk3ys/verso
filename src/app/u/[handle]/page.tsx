@@ -61,7 +61,7 @@ export default async function ProfilePage({
 
   if (profile.is_private && !isSelf) {
     return (
-      <div className="border rule p-6 text-center">
+      <div className="slip p-6 text-center">
         <h1 className="display text-2xl">@{profile.handle}</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">This diary is private.</p>
       </div>
@@ -95,11 +95,11 @@ export default async function ProfilePage({
           </figcaption>
         </figure>
       )}
-      <header className="border-b rule pb-4">
+      <header className="pasted">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="display text-2xl">{profile.display_name}</h1>
-            {patron && <p className="label-caps text-[var(--color-accent)]">Patron</p>}
+            {patron && <p className="caption font-semibold text-[var(--color-stamp)]">Patron</p>}
             <p className="text-sm text-[var(--color-muted)]">
               @{profile.handle}
               {profile.home_city ? ` · ${profile.home_city}` : ""}
@@ -124,11 +124,11 @@ export default async function ProfilePage({
           <Stat label="reviews" value={stats.totals.reviewed} />
           <Link href={`${path}/following`} className="flex flex-col">
             <span className="display text-xl">{counts.following}</span>
-            <span className="label-caps">following</span>
+            <span className="caption">following</span>
           </Link>
           <Link href={`${path}/followers`} className="flex flex-col">
             <span className="display text-xl">{counts.followers}</span>
-            <span className="label-caps">followers</span>
+            <span className="caption">followers</span>
           </Link>
         </dl>
 
@@ -149,9 +149,9 @@ export default async function ProfilePage({
       </header>
 
       {(favourites.length > 0 || isSelf) && (
-        <section className="border-b rule py-6">
+        <section className="py-6">
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="label-caps">Favourites</h2>
+            <h2 className="section-title">Favourites</h2>
             {isSelf && favourites.length < MAX_FAVOURITES && (
               <span className="text-xs text-[var(--color-muted)]">
                 {favourites.length} of {MAX_FAVOURITES} — add from any work you&apos;ve logged
@@ -201,7 +201,7 @@ export default async function ProfilePage({
 
       <section className="py-6">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="label-caps">Seen</h2>
+          <h2 className="section-title">Seen</h2>
           <Link href={`${path}/diary`} className="text-xs text-[var(--color-muted)]">
             all {stats.totals.works} →
           </Link>
@@ -232,7 +232,7 @@ export default async function ProfilePage({
 
       {stats.topArtists.length > 0 && (
         <section className="border-t rule py-6">
-          <h2 className="label-caps mb-2">Most seen artists</h2>
+          <h2 className="section-title mb-2">Most seen artists</h2>
           <ul className="space-y-1 text-sm">
             {stats.topArtists.map((artist) => (
               <li key={artist.id} className="flex justify-between gap-4">
@@ -251,7 +251,7 @@ export default async function ProfilePage({
 
       {lists.length > 0 && (
         <section className="border-t rule py-6">
-          <h2 className="label-caps mb-2">Lists</h2>
+          <h2 className="section-title mb-2">Lists</h2>
           <ul className="space-y-1 text-sm">
             {lists.map((list) => (
               <li key={list.id}>
@@ -301,7 +301,7 @@ export default async function ProfilePage({
       )}
 
       <section className="border-t rule pt-4">
-        <h2 className="label-caps mb-2">Recent activity</h2>
+        <h2 className="section-title mb-2">Recent activity</h2>
         {recent.map((sighting) => (
           <SightingItem key={sighting.id} sighting={sighting} showUser={false} next={path} />
         ))}
@@ -314,7 +314,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
       <dt className="display text-xl">{value.toLocaleString()}</dt>
-      <dd className="label-caps">{label}</dd>
+      <dd className="caption">{label}</dd>
     </div>
   );
 }

@@ -60,7 +60,7 @@ function Section({
   if (shows.length === 0) return null;
   return (
     <section className="border-b rule py-6">
-      <h2 className="label-caps mb-2">{title}</h2>
+      <h2 className="section-title mb-2">{title}</h2>
       <ul className="divide-y divide-[var(--color-line)]">
         {shows.map((show) => (
           <li key={show.id} className="flex items-baseline justify-between gap-4 py-2">

@@ -58,14 +58,14 @@ export function LogForm({
   }
 
   return (
-    <form action={logSightingAction} className="space-y-3 border rule p-4">
+    <form action={logSightingAction} className="space-y-3 slip p-4">
       <input type="hidden" name="work_id" value={workId} />
       <input type="hidden" name="source" value="backfill" />
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="date_precision" value={precision} />
 
       <div>
-        <span className="label-caps">Rating</span>
+        <span className="caption">Rating</span>
         <div className="mt-1">
           <StarInput name="rating" />
         </div>
@@ -73,7 +73,7 @@ export function LogForm({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="label-caps">When</span>
+          <span className="caption">When</span>
           <input
             type="date"
             name="seen_on"
@@ -84,7 +84,7 @@ export function LogForm({
           />
         </label>
         <label className="block">
-          <span className="label-caps">How sure of the date</span>
+          <span className="caption">How sure of the date</span>
           <select
             className="field mt-1"
             value={precision}
@@ -101,7 +101,7 @@ export function LogForm({
       </div>
 
       <label className="block">
-        <span className="label-caps">Where</span>
+        <span className="caption">Where</span>
         <select name="venue_id" defaultValue={defaultVenueId ?? ""} className="field mt-1">
           <option value="">Not sure</option>
           <VenueOptions venues={venues} />
@@ -110,7 +110,7 @@ export function LogForm({
 
       {exhibitions.length > 0 && (
         <label className="block">
-          <span className="label-caps">Part of a show?</span>
+          <span className="caption">Part of a show?</span>
           <select name="exhibition_id" defaultValue="" className="field mt-1">
             <option value="">No — the permanent collection</option>
             {exhibitions.map((show) => (
@@ -123,7 +123,7 @@ export function LogForm({
       )}
 
       <label className="block">
-        <span className="label-caps">Review</span>
+        <span className="caption">Review</span>
         <textarea
           name="review"
           rows={4}
@@ -133,7 +133,7 @@ export function LogForm({
       </label>
 
       <label className="block">
-        <span className="label-caps">Tags</span>
+        <span className="caption">Tags</span>
         <input
           name="tags"
           className="field mt-1"
@@ -143,7 +143,7 @@ export function LogForm({
       </label>
 
       <label className="block">
-        <span className="label-caps">Private note</span>
+        <span className="caption">Private note</span>
         <input
           name="private_note"
           className="field mt-1"

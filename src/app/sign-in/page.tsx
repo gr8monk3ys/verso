@@ -19,11 +19,11 @@ export default async function SignInPage({
       <AuthForm action={signInAction} submitLabel="Sign in">
         {typeof next === "string" && <input type="hidden" name="next" value={next} />}
         <label className="block">
-          <span className="label-caps">Handle or email</span>
+          <span className="caption">Handle or email</span>
           <input name="identifier" autoComplete="username" className="field mt-1" autoCapitalize="none" required />
         </label>
         <label className="block">
-          <span className="label-caps">Password</span>
+          <span className="caption">Password</span>
           <input
             name="password"
             type="password"
@@ -40,12 +40,12 @@ export default async function SignInPage({
       </p>
 
       {demoUsers.length > 0 && (
-        <div className="mt-8 border rule p-4 text-sm text-[var(--color-muted)]">
-          <p className="label-caps mb-2">Demo data</p>
+        <div className="mt-8 slip p-4 text-sm text-[var(--color-muted)]">
+          <p className="caption mb-2">Demo data</p>
           <p>
             This instance is seeded with demo accounts —{" "}
             {demoUsers.map((user) => `@${user.handle}`).join(", ")} — all with the
-            password <code className="text-[var(--color-paper)]">verso-demo</code>.
+            password <code className="text-[var(--color-ink)]">verso-demo</code>.
           </p>
         </div>
       )}

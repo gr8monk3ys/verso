@@ -36,7 +36,7 @@ export default async function ChangeWorkPage({
 
   return (
     <div className="pb-10">
-      <p className="label-caps">
+      <p className="caption">
         <Link href={`/sighting/${sighting.id}/edit`}>← Back</Link>
       </p>
       <h1 className="display mt-1 text-2xl">Which work was it?</h1>

@@ -39,7 +39,7 @@ export default async function YearPage({
 
   return (
     <div className="pb-12">
-      <p className="label-caps">
+      <p className="caption">
         <Link href={`/u/${profile.handle}`}>@{profile.handle}</Link>
       </p>
       <h1 className="display text-5xl leading-none md:text-7xl">{year}</h1>
@@ -56,20 +56,20 @@ export default async function YearPage({
               ["days out", data.totals.days],
               ["venues", data.totals.venues],
             ].map(([label, value]) => (
-              <div key={String(label)} className="bg-[var(--color-ink)] px-4 py-6">
+              <div key={String(label)} className="bg-[var(--color-label)] px-4 py-6">
                 <div className="display text-4xl">{Number(value).toLocaleString()}</div>
-                <div className="label-caps mt-1">{label}</div>
+                <div className="caption mt-1">{label}</div>
               </div>
             ))}
           </section>
 
           <section className="mt-8">
-            <h2 className="label-caps mb-2">Month by month</h2>
+            <h2 className="section-title mb-2">Month by month</h2>
             <div className="flex h-28 items-end gap-1">
               {months.map((count, index) => (
                 <div key={index} className="flex-1 text-center">
                   <div
-                    className="w-full bg-[var(--color-accent)]/70"
+                    className="w-full bg-[var(--color-stamp)]/70"
                     style={{ height: `${Math.max(2, (count / maxMonth) * 100)}px` }}
                     title={`${count}`}
                   />
@@ -91,7 +91,7 @@ export default async function YearPage({
 
           {data.highestRated.length > 0 && (
             <section className="mt-8">
-              <h2 className="label-caps mb-2">What you rated highest</h2>
+              <h2 className="section-title mb-2">What you rated highest</h2>
               <ol className="divide-y divide-[var(--color-line)] border-y rule">
                 {data.highestRated.map((work) => (
                   <li key={`${work.slug}-${work.seen_on}`} className="flex gap-3 py-2 text-sm">
@@ -110,7 +110,7 @@ export default async function YearPage({
 
           {data.newArtists.length > 0 && (
             <section className="mt-8">
-              <h2 className="label-caps mb-2">First time you&apos;d seen</h2>
+              <h2 className="section-title mb-2">First time you&apos;d seen</h2>
               <p className="text-sm">
                 {data.newArtists.map((artist) => displayArtist(artist.artist_display)).join(" · ")}
               </p>
@@ -119,7 +119,7 @@ export default async function YearPage({
 
           {data.venues.length > 0 && (
             <section className="mt-8">
-              <h2 className="label-caps mb-2">Where you went</h2>
+              <h2 className="section-title mb-2">Where you went</h2>
               <ul className="space-y-1 text-sm">
                 {data.venues.map((venue) => (
                   <li key={venue.slug} className="flex justify-between">

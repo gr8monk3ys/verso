@@ -35,3 +35,6 @@ CLAUDE.local.md
 
 # The e2e suite builds its own database and media directory here.
 data/e2e/
+
+# Screenshots from e2e/look.spec.ts
+ui-evidence/

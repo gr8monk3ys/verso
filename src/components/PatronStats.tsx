@@ -9,12 +9,12 @@ function Bars({ title, rows }: { title: string; rows: { name: string; n: number 
   const most = Math.max(...rows.map((row) => row.n));
   return (
     <section className="mt-8">
-      <h2 className="label-caps mb-2">{title}</h2>
+      <h2 className="section-title mb-2">{title}</h2>
       <ul className="space-y-1 text-sm">
         {rows.map((row) => (
           <li key={row.name} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-2">
             <span className="truncate">{row.name}</span>
-            <span className="h-2 bg-[var(--color-accent)]/70" style={{ width: `${(row.n / most) * 100}%` }} aria-hidden />
+            <span className="h-2 bg-[var(--color-stamp)]/70" style={{ width: `${(row.n / most) * 100}%` }} aria-hidden />
             <span className="text-[var(--color-muted)]">{row.n}</span>
           </li>
         ))}
@@ -35,7 +35,7 @@ export function PatronStats({ stats }: { stats: Awaited<ReturnType<typeof patron
       <Bars title="Where it comes from" rows={stats.cultures} />
       {stats.apart.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Against the crowd</h2>
+          <h2 className="section-title mb-2">Against the crowd</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule text-sm">
             {stats.apart.map((work: { slug: string; title: string; artist_display: string; mine: number; others: number }) => (
               <li key={work.slug} className="py-2">

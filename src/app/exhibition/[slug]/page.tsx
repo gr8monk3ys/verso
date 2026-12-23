@@ -64,7 +64,7 @@ export default async function ExhibitionPage({
   return (
     <div className="pb-10">
       <header className="border-b rule pb-4">
-        <p className="label-caps">
+        <p className="caption">
           <Link href={`/venue/${exhibition.venue_slug}`}>{exhibition.venue_name}</Link>
         </p>
         <h1 className="display mt-1 text-3xl">{exhibition.title}</h1>
@@ -100,15 +100,15 @@ export default async function ExhibitionPage({
             summary.avg_rating != null ? summary.avg_rating.toFixed(1) : "—",
           ],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-ink)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
             <div className="display text-xl">{value}</div>
-            <div className="label-caps mt-1">{label}</div>
+            <div className="caption mt-1">{label}</div>
           </div>
         ))}
       </section>
 
       <section className="py-6">
-        <h2 className="label-caps mb-2">In the show</h2>
+        <h2 className="section-title mb-2">In the show</h2>
         {works.length === 0 && (
           <p className="text-sm text-[var(--color-muted)]">
             The museum doesn&apos;t publish an object list, so this builds itself:
@@ -136,7 +136,7 @@ export default async function ExhibitionPage({
       </section>
 
       <section className="border-t rule pt-4">
-        <h2 className="label-caps mb-2">
+        <h2 className="section-title mb-2">
           {pluralize(sightings.length, "sighting")} from this show
         </h2>
         {sightings.length === 0 ? (

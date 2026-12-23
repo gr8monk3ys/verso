@@ -28,7 +28,7 @@ export default async function QueuePage() {
       </p>
 
       {pending.length === 0 ? (
-        <div className="mt-6 border rule p-6 text-center text-sm text-[var(--color-muted)]">
+        <div className="mt-6 slip p-6 text-center text-sm text-[var(--color-muted)]">
           <p>Nothing waiting.</p>
           <Link href="/capture" className="btn mt-4">
             Log something

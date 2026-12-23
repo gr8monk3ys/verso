@@ -27,7 +27,7 @@ export function AuthForm({
     <form action={formAction} className="mt-6 space-y-4">
       {children}
       {state?.error && (
-        <p className="border border-[var(--color-accent)] px-3 py-2 text-sm">{state.error}</p>
+        <p className="border border-[var(--color-stamp)] px-3 py-2 text-sm">{state.error}</p>
       )}
       <Submit label={submitLabel} />
     </form>
