@@ -1,4 +1,5 @@
-import { expect, signIn, test } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, signIn, signOut, test } from "./helpers";
 import {
   arriveAtVenue,
   diaryEntries,
@@ -173,4 +174,53 @@ test("a rating given to a sighting while it is still queued goes with it when it
   await expect(
     entries.filter({ has: page.getByLabel("4 out of 5", { exact: true }) }),
   ).toHaveCount(ratedBefore + 1);
+});
+
+/** What the device has kept of pages it showed, by path. */
+const pagesOnDevice = (page: Page) =>
+  page.evaluate(async () =>
+    (await (await caches.open("verso-pages")).keys()).map((request) => new URL(request.url).pathname),
+  );
+
+test("signing out takes the pages kept for offline off the device", async ({ page, context }) => {
+  await signIn(page, "emeka14");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.goto("/u/emeka14/diary");
+  await page.goto("/me/settings");
+  await expect.poll(() => pagesOnDevice(page)).toEqual(expect.arrayContaining(["/u/emeka14/diary", "/me/settings"]));
+
+  await signOut(page);
+  await expect.poll(() => pagesOnDevice(page)).not.toContain("/me/settings");
+  expect(await pagesOnDevice(page)).not.toContain("/u/emeka14/diary");
+
+  await context.setOffline(true);
+  await page.goto("/u/emeka14/diary");
+  await expect(page.getByRole("heading", { name: "No signal." })).toBeVisible();
+  await expect(page.getByText("@emeka14")).toHaveCount(0);
+});
+
+test("a sighting one person logged with no signal waits for them when somebody else signs in", async ({
+  page,
+  context,
+}) => {
+  const work = await pickWork(page.request);
+  await signIn(page, "emeka14");
+  const mine = (await diaryEntries(page, "emeka14", work.title)).count;
+  await arriveAtVenue(page);
+  await context.setOffline(true);
+  await logFromSearch(page, work.title);
+
+  await context.clearCookies();
+  await context.setOffline(false);
+  await signIn(page, "fen15");
+  await page.goto("/capture");
+  await expect(page.getByText(/saved here|Syncing/)).toBeHidden();
+  expect((await diaryEntries(page, "fen15", work.title)).count).toBe(0);
+  expect(await queuedOnDevice(page)).toEqual([work.title]);
+
+  await signOut(page);
+  await signIn(page, "emeka14");
+  await expect.poll(() => queuedOnDevice(page)).toEqual([]);
+  await expect((await diaryEntries(page, "emeka14", work.title)).entries).toHaveCount(mine + 1);
 });

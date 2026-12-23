@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { isRealTime } from "./dates.mjs";
 import { hasLink, reportVolume } from "./screening.mjs";
-import { setTags } from "./sighting-store.mjs";
+import { setTags, workFor } from "./sighting-store.mjs";
 
 export const EXPORT_FORMAT = "verso-export/1";
 
@@ -153,7 +153,7 @@ export async function importSightings(db, userId, file) {
           row.wikidata_qid ?? null,
           row.met_object_id ?? null,
         );
-        works.set(key, found?.id ?? null);
+        works.set(key, (await workFor(tx, userId, found?.id)) ?? null);
       }
       const workId = works.get(key);
       if (workId == null) {

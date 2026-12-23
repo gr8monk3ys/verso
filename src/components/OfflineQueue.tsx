@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { flush, onQueueChange } from "@/lib/offline/queue";
+import { forgetPagesOfOthers } from "@/lib/offline/account";
+import { flush, onQueueChange, setAccount } from "@/lib/offline/queue";
 
 /**
  * Sync status.
@@ -10,13 +11,18 @@ import { flush, onQueueChange } from "@/lib/offline/queue";
  * Visible only when there is something to say — pending sightings, or no
  * connection. A permanent "you are online" badge is noise; a silent queue that
  * drops your afternoon is worse.
+ *
+ * Signed out, it is here only to put away what the last person left behind.
  */
-export function OfflineQueue() {
+export function OfflineQueue({ userId }: { userId: number | null }) {
   const [count, setCount] = useState(0);
   const [online, setOnline] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
+    setAccount(userId);
+    void forgetPagesOfOthers(userId);
+    if (userId == null) return;
     setOnline(navigator.onLine);
     const unsubscribe = onQueueChange(setCount);
 
@@ -50,9 +56,9 @@ export function OfflineQueue() {
       window.removeEventListener("offline", goOffline);
       clearInterval(timer);
     };
-  }, [router]);
+  }, [router, userId]);
 
-  if (online && count === 0) return null;
+  if (userId == null || (online && count === 0)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center md:bottom-6">

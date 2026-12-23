@@ -29,6 +29,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "too many sightings in one batch" }, { status: 413 });
   }
 
+  // A phone two people share can hold one's sightings while the other is signed
+  // in. Those wait for whoever logged them, as they do when nobody is.
+  const loggedBy = (item: unknown) => (item as { userId?: unknown } | null)?.userId ?? user.id;
+  if (items.some((item) => loggedBy(item) !== user.id)) {
+    return NextResponse.json({ error: "logged by another account" }, { status: 401 });
+  }
+
   const created: { clientUuid: string | null; id: number }[] = [];
   const rejected: { clientUuid: string | null; error: string }[] = [];
 
@@ -48,6 +55,10 @@ export async function POST(request: Request) {
     // uuid another account happens to hold is simply their own key, not a
     // reason to reject this one.
     const sighting = await createSighting({ ...parsed, userId: user.id });
+    if (!sighting) {
+      rejected.push({ clientUuid, error: "There is no such work." });
+      continue;
+    }
     created.push({ clientUuid, id: sighting.id });
 
     const recognition = (item as { recognition?: { rank?: number | null; topWorkId?: number | null; score?: number | null } })

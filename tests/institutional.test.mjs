@@ -141,3 +141,43 @@ test("a room reports its visitors against everything hanging in it, and a thin r
     { room: "Gallery 632", visitors: K_ANONYMITY, sightings: K_ANONYMITY, works_logged: 1, works_on_view: 3, avg_rating: 4 },
   ]);
 });
+
+test("an average needs five people who rated, not five who came", async () => {
+  const { db, venue } = await venueWith(K_ANONYMITY);
+  const hide = await db.prepare("SELECT min(id) AS id FROM sightings").get();
+  await db.prepare("UPDATE sightings SET rating = NULL WHERE id = ?").run(hide.id);
+
+  assert.equal((await attentionByWork(db, venue))[0].avg_rating, null);
+  assert.equal((await attentionByRoom(db, venue))[0].avg_rating, null);
+  const overview = await venueOverview(db, venue);
+  assert.deepEqual([overview.suppressed, overview.avg_rating], [false, null]);
+
+  await db.prepare("UPDATE sightings SET rating = 6 WHERE id = ?").run(hide.id);
+  assert.notEqual((await attentionByWork(db, venue))[0].avg_rating, null);
+  assert.notEqual((await attentionByRoom(db, venue))[0].avg_rating, null);
+  assert.notEqual((await venueOverview(db, venue)).avg_rating, null);
+});
+
+test("a work staff have not taken into the catalogue is in no museum figure", async () => {
+  const { db, venue, work } = await venueWith(K_ANONYMITY);
+  const owner = await addUser(db, "owner");
+  await db.prepare("INSERT INTO work_requests (user_id, venue_id, title, work_id) VALUES (?,?,?,?)").run(owner, venue, "x", work);
+
+  assert.equal((await venueOverview(db, venue)).visitors, 0);
+  assert.deepEqual(await attentionByWork(db, venue), []);
+  assert.deepEqual(await attentionByRoom(db, venue), []);
+  assert.ok((await visitsByWeek(db, venue, 5000)).every((week) => week.suppressed));
+  assert.deepEqual(await overlookedWorks(db, venue), []);
+});
+
+test("a private sighting does not show in the list of works nobody logs", async () => {
+  const { db, venue } = await venueWith(K_ANONYMITY);
+  const quiet = await addWork(db, "quiet");
+  await db
+    .prepare("INSERT INTO displays (work_id, venue_id, location_label, source, ended_on) VALUES (?, ?, 'Gallery 632', 'institutional', NULL)")
+    .run(quiet, venue);
+  const ada = await addUser(db, "ada");
+  await createSighting(db, { userId: ada, workId: quiet, venueId: venue, seenOn: "2026-07-01", isPrivate: true });
+
+  assert.deepEqual((await overlookedWorks(db, venue)).map((row) => row.id), [quiet]);
+});

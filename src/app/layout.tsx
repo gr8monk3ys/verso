@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             comes from. Verso is not affiliated with any museum.
           </p>
         </footer>
-        {user && <OfflineQueue />}
+        <OfflineQueue userId={user?.id ?? null} />
       </body>
     </html>
   );

@@ -62,6 +62,8 @@ export async function setTags(db, sightingId, tags) {
  * The earlier code-level refusal is gone with the global constraint that forced
  * it: refusing meant a stranger's insert became a fact about yours, which let
  * anyone who learned a queued uuid pre-insert it and block that sync forever.
+ *
+ * Undefined when the work is not one this member may log (workFor).
  */
 /**
  * The id a work answers to now, as an SQL value taking one parameter: its own,
@@ -70,6 +72,38 @@ export async function setTags(db, sightingId, tags) {
  */
 export const CURRENT_WORK_ID = `(SELECT COALESCE(r.work_id, v.id)
     FROM (VALUES (?::integer)) v(id) LEFT JOIN work_redirects r ON r.old_id = v.id)`;
+
+/**
+ * True for a work a member added that staff have not taken into the catalogue
+ * (missing-works.mjs), given the column that holds the work's id. Only the
+ * member who added it is shown it, so any query that lists works for other
+ * people leaves these out.
+ */
+export const UNLISTED = (workId) =>
+  `EXISTS (SELECT 1 FROM work_requests mw WHERE mw.work_id = ${workId} AND mw.status <> 'added')`;
+
+/**
+ * The work a member may put in their diary, a list or their watchlist, given
+ * the id they sent: the id it answers to now, or undefined when there is no
+ * such work or it is one another member added that staff have not taken in. An
+ * id or an address arrives from a form or a file, and guessing one must not
+ * show whose bronze it is. Every write that attaches a work to a member asks here.
+ *
+ * @param {any} db @param {number} userId @param {number} workId
+ * @returns {Promise<number | undefined>}
+ */
+export async function workFor(db, userId, workId) {
+  if (!Number.isInteger(workId)) return undefined;
+  const row = await db
+    .prepare(
+      `SELECT w.id FROM works w
+        WHERE w.id = ${CURRENT_WORK_ID}
+          AND (NOT ${UNLISTED("w.id")}
+               OR EXISTS (SELECT 1 FROM work_requests o WHERE o.work_id = w.id AND o.user_id = ?))`,
+    )
+    .get(workId, userId);
+  return row?.id;
+}
 
 const screenReview = (db, sighting) =>
   screenVolume(db, {
@@ -100,7 +134,8 @@ export async function createSighting(db, input) {
     }
   }
 
-  const workId = (await db.prepare(`SELECT ${CURRENT_WORK_ID} AS id`).get(input.workId)).id;
+  const workId = await workFor(db, input.userId, input.workId);
+  if (workId === undefined) return undefined;
   const seenOn = input.seenOn ?? null;
   const precision = input.datePrecision ?? (seenOn ? "day" : "unknown");
   const encounter = input.encounter ?? "original";
@@ -181,9 +216,9 @@ export async function changeSightingWork(db, id, userId, toWorkId) {
     const sighting = await tx
       .prepare("SELECT * FROM sightings WHERE id = ? AND user_id = ?")
       .get(id, userId);
-    const work = await tx.prepare(`SELECT id FROM works WHERE id = ${CURRENT_WORK_ID}`).get(toWorkId);
-    if (!sighting || !work) return undefined;
-    if (work.id === sighting.work_id) return sighting;
+    const workId = await workFor(tx, userId, toWorkId);
+    if (!sighting || workId === undefined) return undefined;
+    if (workId === sighting.work_id) return sighting;
 
     await tx
       .prepare(
@@ -194,22 +229,13 @@ export async function changeSightingWork(db, id, userId, toWorkId) {
                 updated_at = ${NOW}
           WHERE id = ?`,
       )
-      .run(work.id, work.id, id);
+      .run(workId, workId, id);
     const moved = await tx.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
     await recordWhereSeen(tx, moved);
     await pruneUnseenFavourites(tx, userId);
     return moved;
   });
 }
-
-/**
- * True for a work a member added that staff have not taken into the catalogue
- * (missing-works.mjs), given the column that holds the work's id. Only the
- * member who added it is shown it, so any query that lists works for other
- * people leaves these out.
- */
-export const UNLISTED = (workId) =>
-  `EXISTS (SELECT 1 FROM work_requests mw WHERE mw.work_id = ${workId} AND mw.status <> 'added')`;
 
 /**
  * What anyone other than the owner may see of a sighting: nothing when it or

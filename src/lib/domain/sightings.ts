@@ -89,8 +89,8 @@ export const NOT_BLOCKED = store.notBlocked("s.user_id");
  * display inference and watchlist notification — lives in sighting-store.mjs
  * so the test suite can exercise it directly against an in-memory database.
  */
-export async function createSighting(input: SightingInput): Promise<Sighting> {
-  return transact(async (tx) => (await store.createSighting(tx, input)) as Sighting);
+export async function createSighting(input: SightingInput): Promise<Sighting | undefined> {
+  return transact(async (tx) => (await store.createSighting(tx, input)) as Sighting | undefined);
 }
 
 export async function setTags(sightingId: number, tags: string[]) {

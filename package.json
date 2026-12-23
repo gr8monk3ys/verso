@@ -26,6 +26,7 @@
     "metrics": "node scripts/metrics.mjs",
     "preflight": "node scripts/preflight.mjs",
     "backup": "node scripts/backup.mjs",
+    "mail": "node scripts/mail-run.mjs",
     "backup:verify": "node scripts/restore.mjs --latest --verify",
     "backup:drill": "node scripts/restore.mjs --latest --into .drill && rm -rf .drill",
     "restore": "node scripts/restore.mjs",

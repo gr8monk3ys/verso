@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addMissingWork, missingWork, settleMissingWork, similarWorks } from "../src/lib/domain/missing-works.mjs";
-import { canSeeSighting, createSighting, PUBLIC_SIGHTINGS } from "../src/lib/domain/sighting-store.mjs";
+import { canSeeSighting, changeSightingWork, createSighting, PUBLIC_SIGHTINGS, workFor } from "../src/lib/domain/sighting-store.mjs";
+import { EXPORT_FORMAT, importSightings } from "../src/lib/domain/export-store.mjs";
 import { mergeWork } from "../src/lib/domain/reconciliation.mjs";
 import { venuesWithWorks, worksAt } from "../src/lib/domain/venue-store.mjs";
 import { buildArtists } from "../src/lib/domain/artist-store.mjs";
@@ -143,4 +144,41 @@ test("a work that may already be there is offered before a second one is made", 
   assert.deepEqual(await slugs({ title: "The Sunflowers", artist: "V. van Gogh" }), ["sunflowers-gogh"]);
   assert.equal((await slugs({ title: "sunflowers" })).length, 2);
   assert.deepEqual(await slugs({ title: "Irises", artist: "van Gogh" }), []);
+});
+
+test("nobody else can log, list, watch or import a work staff have not taken in, by its id or its address", async () => {
+  const { db, ada, ben, work } = await adaAddsABronze();
+  const known = await addWork(db, "known");
+  const bens = await createSighting(db, { userId: ben, workId: known, seenOn: "2026-12-20" });
+
+  assert.equal(await workFor(db, ben, work.id), undefined);
+  assert.equal(await createSighting(db, { userId: ben, workId: work.id, seenOn: "2026-12-20" }), undefined);
+  assert.equal(await changeSightingWork(db, bens.id, ben, work.id), undefined);
+  const file = {
+    format: EXPORT_FORMAT,
+    user: { handle: "ben" },
+    sightings: [
+      {
+        sighting_id: 1, seen_on: "2026-12-20", date_precision: "day", logged_at: "2026-12-20 10:00:00",
+        title: "x", artist: "", venue: null, exhibition: null, rating_out_of_5: null, review: null,
+        private_note: null, tags: "", encounter: "original", is_private: 0, wikidata_qid: null,
+        met_object_id: null, verso_work_slug: work.slug,
+      },
+    ],
+  };
+  const imported = await importSightings(db, ben, file);
+  assert.deepEqual([imported.added, imported.unknown.length], [0, 1], JSON.stringify(imported));
+  assert.equal(await count(db, "sightings WHERE user_id = ? AND work_id = ?", ben, work.id), 0);
+
+  // It is still Ada's, and it is everybody's once staff add it.
+  assert.equal(await workFor(db, ada, work.id), work.id);
+  await db.prepare("UPDATE work_requests SET status = 'added' WHERE work_id = ?").run(work.id);
+  assert.equal(await workFor(db, ben, work.id), work.id);
+});
+
+test("logging a work that does not exist is refused, not an error the phone retries for ever", async () => {
+  const db = await testDb();
+  const ada = await addUser(db, "ada");
+  assert.equal(await createSighting(db, { userId: ada, workId: 987654, seenOn: "2026-12-20" }), undefined);
+  assert.equal(await workFor(db, ada, Number.NaN), undefined);
 });

@@ -22,6 +22,8 @@ const CATALOGUE_STORE = "catalogue";
 
 export type QueuedSighting = {
   clientUuid: string;
+  /** Who logged it. It is sent only while they are the one signed in. */
+  userId: number | null;
   workId: number;
   workTitle: string;
   workArtist: string;
@@ -97,6 +99,14 @@ export function newClientUuid(): string {
   return `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+let account: number | null = null;
+
+/** Who is signed in. The device keeps other people's sightings until they are back. */
+export function setAccount(userId: number | null) {
+  account = userId;
+  void announce();
+}
+
 const listeners = new Set<(count: number) => void>();
 
 export function onQueueChange(listener: (count: number) => void): () => void {
@@ -111,10 +121,11 @@ async function announce() {
 }
 
 export async function enqueue(
-  sighting: Omit<QueuedSighting, "queuedAt" | "attempts" | "clientUuid"> & { clientUuid?: string },
+  sighting: Omit<QueuedSighting, "queuedAt" | "attempts" | "clientUuid" | "userId"> & { clientUuid?: string },
 ): Promise<QueuedSighting> {
   const record: QueuedSighting = {
     ...sighting,
+    userId: account,
     clientUuid: sighting.clientUuid ?? newClientUuid(),
     queuedAt: Date.now(),
     attempts: 0,
@@ -127,16 +138,17 @@ export async function enqueue(
   return record;
 }
 
+/** What the person signed in has waiting to sync, oldest first. */
 export async function pending(): Promise<QueuedSighting[]> {
   const all = await tx<QueuedSighting[]>(QUEUE_STORE, "readonly", (store) =>
     store.getAll() as IDBRequest<QueuedSighting[]>,
   );
-  return all.sort((a, b) => a.queuedAt - b.queuedAt);
+  return all.filter((item) => item.userId === account).sort((a, b) => a.queuedAt - b.queuedAt);
 }
 
 export async function pendingCount(): Promise<number> {
   try {
-    return await tx<number>(QUEUE_STORE, "readonly", (store) => store.count());
+    return (await pending()).length;
   } catch {
     return 0;
   }
@@ -165,6 +177,7 @@ export async function flush(): Promise<{ synced: number; failed: number }> {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             clientUuid: item.clientUuid,
+            userId: item.userId,
             workId: item.workId,
             venueId: item.venueId,
             seenOn: item.seenOn,
@@ -190,7 +203,7 @@ export async function flush(): Promise<{ synced: number; failed: number }> {
 
         // 4xx means this payload will never be accepted; keeping it would jam
         // the queue behind a permanently poisoned entry. 401 is the exception:
-        // the session may come back.
+        // the session may come back, or the one here belongs to somebody else.
         if (response.status >= 400 && response.status < 500 && response.status !== 401) {
           await remove(item.clientUuid);
           failed++;

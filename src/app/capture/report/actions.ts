@@ -40,5 +40,5 @@ export async function addMissingWorkAction(formData: FormData) {
 
   const seenOn = /^\d{4}-\d{2}-\d{2}$/.test(typed.seen_on) && isRealTime(typed.seen_on) ? typed.seen_on : null;
   const sighting = await createSighting({ userId: user.id, workId: work.id, venueId, seenOn, source: "capture" });
-  redirect(`/sighting/${sighting.id}`);
+  redirect(sighting ? `/sighting/${sighting.id}` : `/work/${work.slug}`);
 }

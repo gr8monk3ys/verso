@@ -118,7 +118,9 @@ export async function logSightingAction(formData: FormData) {
     redirect(`/search?error=${encodeURIComponent(input.error)}`);
   }
 
-  await createSighting({ ...input, userId: user.id });
+  if (!(await createSighting({ ...input, userId: user.id }))) {
+    redirect(`/search?error=${encodeURIComponent("There is no such work.")}`);
+  }
 
   // Recognition telemetry, when the capture screen supplied it (§13 guardrail).
   const rank = formData.get("recognition_rank");
