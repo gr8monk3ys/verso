@@ -23,10 +23,13 @@ export async function venuesWithWorks(db) {
   return await db
     .prepare(
       `SELECT v.*, here.works_here, here.work_count,
-              (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s WHERE s.venue_id = v.id) AS sighting_count
+              COALESCE(logged.sightings, 0) AS sighting_count
          FROM venues v
          JOIN (SELECT venue_id, COUNT(*) AS works_here, SUM(on_view) AS work_count
                  FROM ${WORK_PLACES} p GROUP BY venue_id) here ON here.venue_id = v.id
+         -- Counted once for every venue: counting inside each row reads every member's diary for every venue.
+         LEFT JOIN (SELECT venue_id, COUNT(*) AS sightings
+                      FROM ${PUBLIC_SIGHTINGS} s GROUP BY venue_id) logged ON logged.venue_id = v.id
         ORDER BY here.works_here DESC, v.name`,
     )
     .all();
