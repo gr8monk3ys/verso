@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-icon.png",
   },
-  appleWebApp: { capable: true, title: "Verso", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Verso", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     siteName: "Verso",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#12100e",
+  themeColor: "#bb925e",
   width: "device-width",
   initialScale: 1,
   // The capture screen is a camera viewfinder; letting it scale is worse.
@@ -53,10 +53,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           unread={unread}
           unrated={unrated}
         />
+        {/* The upright bars. With the header above, the page is the back of a canvas. */}
+        <div aria-hidden className="bar-upright fixed inset-y-0 left-0 z-10 hidden w-6 shadow-[2px_0_6px_rgb(50_30_10/0.35)] lg:block" />
+        <div aria-hidden className="bar-upright fixed inset-y-0 right-0 z-10 hidden w-6 shadow-[-2px_0_6px_rgb(50_30_10/0.35)] lg:block" />
         <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-4 md:pt-8">{children}</main>
         <footer className="mx-auto w-full max-w-3xl border-t rule px-4 py-6 text-xs text-[var(--color-muted)]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="display tracking-[0.25em]">VERSO</span>
+            <span className="display tracking-[0.06em]">VERSO</span>
             <a href="/search">Catalogue</a>
             <a href="/artists">Artists</a>
             <a href="/lists">Lists</a>
@@ -68,12 +71,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </a>
           </div>
           <p className="mt-3 max-w-prose">
-            Catalogue data from The Metropolitan Museum of Art&apos;s Open Access
-            release (CC0), reconciled against Wikidata. Verso is not affiliated with
-            any museum.
+            Catalogue data from The Metropolitan Museum of Art and the Art Institute
+            of Chicago (both CC0) and Wikidata (CC0). Each work says where its picture
+            comes from. Verso is not affiliated with any museum.
           </p>
         </footer>
-        {user && <OfflineQueue />}
+        <OfflineQueue userId={user?.id ?? null} />
       </body>
     </html>
   );

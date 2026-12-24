@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { StarInput } from "@/components/Stars";
+import { displayTitle } from "@/lib/format";
+import { VenueOptions } from "@/components/VenueOptions";
 import {
   cacheVenueCatalogue,
   cachedVenueCatalogue,
@@ -61,10 +63,13 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Candidate[]>([]);
+  // The query the results on screen answer; until it catches up, "nothing" means "not yet".
+  const [answered, setAnswered] = useState("");
   const [logged, setLogged] = useState<Logged[]>([]);
   const [pendingRating, setPendingRating] = useState<Logged | null>(null);
   const [offlineWorks, setOfflineWorks] = useState<OfflineWork[]>([]);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -189,7 +194,6 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   useEffect(() => {
     if (venueId) void identify();
     // Re-shortlist when the venue changes, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venueId]);
 
   // Search: server when possible, cached catalogue when not.
@@ -199,7 +203,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       setResults([]);
       return;
     }
-    const timer = setTimeout(async () => {
+    let current = true;
+    async function search() {
       const local = searchOffline(offlineWorks, trimmed, 8).map((work) => ({
         workId: work.id,
         slug: work.slug,
@@ -216,7 +221,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
         const params = new URLSearchParams({ q: trimmed, limit: "8" });
         if (venue) params.set("venue", venue.slug);
         const response = await fetch(`/api/catalogue?${params}`);
-        if (!response.ok) return;
+        if (!response.ok) throw new Error(`catalogue search answered ${response.status}`);
         const body = (await response.json()) as {
           results: {
             id: number;
@@ -228,6 +233,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
             image: string | null;
           }[];
         };
+        // A slower answer to an earlier query must not replace this one's.
+        if (!current) return;
         setResults(
           body.results.map((work) => ({
             workId: work.id,
@@ -244,8 +251,13 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       } catch {
         // keep local results
       }
-    }, 180);
-    return () => clearTimeout(timer);
+      if (current) setAnswered(trimmed);
+    }
+    const timer = setTimeout(() => void search(), 180);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [query, offlineWorks, venue]);
 
   const log = useCallback(
@@ -254,31 +266,38 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       const entry: Logged = {
         clientUuid,
         workId: candidate.workId,
-        title: candidate.title,
+        title: displayTitle(candidate.title),
         artist: candidate.artist,
         rating: null,
       };
-      setLogged((current) => [entry, ...current]);
-      setPendingRating(entry);
       setQuery("");
       setResults([]);
+      setUnsaved(null);
 
-      await enqueue({
-        clientUuid,
-        workId: candidate.workId,
-        workTitle: candidate.title,
-        workArtist: candidate.artist,
-        venueId,
-        seenOn: today,
-        rating: null,
-        review: null,
-        tags: [],
-        source: "capture",
-        encounter: "original",
-        recognitionRank: rank,
-        recognitionTopWorkId: candidates[0]?.workId ?? null,
-        recognitionScore: candidates[0]?.score ?? null,
-      });
+      // Written to the device first: "Logged" is only shown once it is true.
+      try {
+        await enqueue({
+          clientUuid,
+          workId: candidate.workId,
+          workTitle: displayTitle(candidate.title),
+          workArtist: candidate.artist,
+          venueId,
+          seenOn: today,
+          rating: null,
+          review: null,
+          tags: [],
+          source: "capture",
+          encounter: "original",
+          recognitionRank: rank,
+          recognitionTopWorkId: candidates[0]?.workId ?? null,
+          recognitionScore: candidates[0]?.score ?? null,
+        });
+      } catch {
+        setUnsaved(entry.title);
+        return;
+      }
+      setLogged((current) => [entry, ...current]);
+      setPendingRating(entry);
 
       // Next work: re-shortlist so the same painting isn't offered twice.
       void identify();
@@ -289,27 +308,33 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
   const rateLast = useCallback(
     async (value: number | null) => {
       if (!pendingRating) return;
+      setUnsaved(null);
+      // Re-queueing the same clientUuid replaces the queued copy while it is
+      // still local; once synced, the rating goes through the same path as any
+      // later edit.
+      try {
+        await enqueue({
+          clientUuid: pendingRating.clientUuid,
+          workId: pendingRating.workId,
+          workTitle: pendingRating.title,
+          workArtist: pendingRating.artist,
+          venueId,
+          seenOn: today,
+          rating: value,
+          review: null,
+          tags: [],
+          source: "capture",
+          encounter: "original",
+        });
+      } catch {
+        setUnsaved(`Your rating of ${pendingRating.title}`);
+        return;
+      }
       setLogged((current) =>
         current.map((item) =>
           item.clientUuid === pendingRating.clientUuid ? { ...item, rating: value } : item,
         ),
       );
-      // Re-queueing the same clientUuid replaces the queued copy while it is
-      // still local; once synced, the rating goes through the same path as any
-      // later edit.
-      await enqueue({
-        clientUuid: pendingRating.clientUuid,
-        workId: pendingRating.workId,
-        workTitle: pendingRating.title,
-        workArtist: pendingRating.artist,
-        venueId,
-        seenOn: today,
-        rating: value,
-        review: null,
-        tags: [],
-        source: "capture",
-        encounter: "original",
-      });
     },
     [pendingRating, venueId, today],
   );
@@ -323,11 +348,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           onChange={(event) => setVenueId(Number(event.target.value))}
           aria-label="Venue"
         >
-          {venues.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
+          <VenueOptions venues={venues} />
         </select>
         <span className="text-xs text-[var(--color-muted)]">
           {logged.length > 0 ? `${logged.length} logged today` : today}
@@ -338,7 +359,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           permission denied, or a desktop. Collapse the viewfinder rather than
           leaving a black rectangle between the user and the shortlist. */}
       {cameraError ? (
-        <div className="flex items-center justify-between gap-3 border rule px-3 py-2">
+        <div className="flex items-center justify-between gap-3 slip px-3 py-2">
           <p className="text-xs text-[var(--color-muted)]">{cameraError}</p>
           <button
             type="button"
@@ -370,16 +391,20 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
 
       {candidates.length > 0 && (
         <section>
-          <h2 className="label-caps mb-2">
-            {usesImage ? "Best match" : "On the wall here"}
+          <h2 className="section-title mb-2">
+            {usesImage
+              ? "Best match"
+              : candidates.some((candidate) => candidate.locationLabel)
+                ? "On the wall here"
+                : "Kept here"}
             {provider === "offline" && " · offline"}
           </h2>
-          <ul className="border rule divide-y divide-[var(--color-line)]">
+          <ul className="slip divide-y divide-[var(--color-line)]">
             {candidates.map((candidate, index) => (
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate">
-                    {candidate.title}{" "}
+                    {displayTitle(candidate.title)}{" "}
                     <span className="text-[var(--color-muted)]">{candidate.dateDisplay}</span>
                   </p>
                   <p className="truncate text-xs text-[var(--color-muted)]">
@@ -412,21 +437,21 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           autoCapitalize="none"
           autoComplete="off"
         />
-        {query.trim().length >= 2 && results.length === 0 && (
+        {query.trim().length >= 2 && answered === query.trim() && results.length === 0 && (
           <p className="mt-2 text-xs text-[var(--color-muted)]">
             Nothing matching here.{" "}
             <Link href={`/capture/report?venue=${venueId ?? ""}`} className="underline">
-              Tell us what&apos;s on the wall
+              Add what&apos;s on the wall
             </Link>{" "}
-            and we&apos;ll add it.
+            and log it now.
           </p>
         )}
         {results.length > 0 && (
-          <ul className="mt-2 border rule divide-y divide-[var(--color-line)]">
+          <ul className="mt-2 slip divide-y divide-[var(--color-line)]">
             {results.map((candidate) => (
               <li key={candidate.workId} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate">{candidate.title}</p>
+                  <p className="truncate">{displayTitle(candidate.title)}</p>
                   <p className="truncate text-xs text-[var(--color-muted)]">
                     {candidate.artist || "Unattributed"}
                     {candidate.locationLabel ? ` · ${candidate.locationLabel}` : ""}
@@ -445,8 +470,15 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
         )}
       </section>
 
+      {unsaved && (
+        <p role="alert" className="border border-[var(--color-stamp)] px-3 py-2 text-sm">
+          <strong>{unsaved}</strong> could not be saved on this device. Free some space or leave
+          private browsing, then try again.
+        </p>
+      )}
+
       {pendingRating && (
-        <section className="border rule p-3">
+        <section className="slip p-3">
           <p className="text-sm">
             Logged <strong>{pendingRating.title}</strong>. Rate it now, or leave it —
             you&apos;ll be asked this evening.
@@ -463,8 +495,8 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
 
       {logged.length > 0 && (
         <section>
-          <h2 className="label-caps mb-2">This visit</h2>
-          <ul className="border rule divide-y divide-[var(--color-line)] text-sm">
+          <h2 className="section-title mb-2">This visit</h2>
+          <ul className="slip divide-y divide-[var(--color-line)] text-sm">
             {logged.map((item) => (
               <li key={item.clientUuid} className="flex items-center justify-between px-3 py-2">
                 <span className="truncate">{item.title}</span>

@@ -10,8 +10,10 @@ agreeing on what a work *is*.
 | Source | Provides | Licence | Status |
 |---|---|---|---|
 | The Met Open Access | 470k+ objects, CSV, with a gallery number and Wikidata links | CC0 | **Ingested** — the launch catalogue |
-| Art Institute of Chicago | Collection, `is_on_view`, gallery titles, IIIF images | CC0 metadata | Adapter written, needs network |
-| Wikidata | Cross-source reconciliation spine | CC0 | **In use** |
+| The Met collection API | Pictures of its public-domain works | CC0 | `met-images.mjs` |
+| Art Institute of Chicago | Collection, `is_on_view`, gallery titles, IIIF images | CC0 metadata; public-domain pictures only | `aic.mjs` |
+| Wikidata | Reconciliation spine, and the best-known works of every museum | CC0 | `world.mjs` |
+| Wikimedia Commons | Pictures for the Wikidata works | Only files marked public domain or CC0 | `world.mjs` |
 | Rijksmuseum, Cleveland, MoMA | Collection metadata | Varies | Not written |
 | Europeana | 60M+ European items | Varies by contributor | Not written |
 
@@ -22,10 +24,22 @@ pretraining a recognition model; useless as a catalogue.
 
 ```bash
 node scripts/ingest/met.mjs --limit 10000    # ~15s after a 318 MB download
-node scripts/ingest/aic.mjs --limit 4000     # needs api.artic.edu
+node scripts/ingest/aic.mjs                  # ~1 min, needs curl and bzip2
 ```
 
-Both write `data/seed/*-catalogue.ndjson.gz`, and `npm run db:seed` loads
+`npm run catalogue:build` runs everything after the Met's own list side by side:
+Chicago, the world list and the Met's pictures, about 20 minutes in all because
+each source asks for slow requests. One that fails does not stop the others, and
+each keeps what it fetched in `data/cache`, so running it again carries on.
+Delete that folder for newer data. `npm run db:seed` then adds what is new, including
+pictures for works that are already in the database.
+
+Chicago comes from the data file the museum publishes, not from its search API,
+which stops at 1,000 results. Its documentation asks for exactly that
+([pagination and data dumps](https://api.artic.edu/docs/#data-dumps), read
+2026-12-23).
+
+The catalogue scripts write `data/seed/*-catalogue.ndjson.gz`, and `npm run db:seed` loads
 everything it finds there, so a third source is a new adapter and nothing else.
 
 ---
@@ -181,17 +195,22 @@ starts nearly empty.
 
 ## Images, and the copyright wall
 
-The Met's dataset **excludes images by design**. Public-domain works are fine;
-everything after roughly 1930 is a copyright wall, and that is precisely the
-work with the most active audience.
+The Met's CSV has no images, but its API does, and the museum releases pictures of
+its public-domain works under CC0. Everything after roughly 1930 is a copyright
+wall, and that is precisely the work with the most active audience.
 
 Verso's position:
 
-- Work pages are **text-only by default**, and the catalogue record on each page
-  says which case applies — *public domain, no image licensed for display here
-  yet* or *in copyright, text-only record*.
-- `image_url` is populated only from a source that licenses it — the Art
-  Institute's CC0 IIIF endpoints — and the licence is shown next to the image.
+- A picture needs a source that licenses it: the Met and the Art Institute for
+  their public-domain works, Commons for files marked public domain or CC0.
+- A Commons file must also be of a work that is out of copyright: every maker dead
+  more than 70 years, or no known maker and made before 1850. A free photograph of
+  a sculpture still in copyright is still a picture of that sculpture.
+- Everything else is **text only**, and the catalogue record on each page says so
+  or names the licence and source of the picture.
+- Checked at the source on 2026-12-22: the Met's Open Access page and API terms,
+  the Art Institute's API documentation (which allows hotlinking), and Wikidata's
+  licensing page.
 - Catalogue images are served from the licensing institution's origin rather
   than proxied through ours. That is a rights question, not a performance one.
 - **User photographs are a different question** and are handled separately: your

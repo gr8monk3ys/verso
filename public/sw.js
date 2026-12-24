@@ -10,26 +10,30 @@
  * What this does:
  *   · keeps the app shell and static assets available offline
  *   · serves the last-seen copy of a page when the network fails
- *   · never caches API responses that mutate state
+ *   · never keeps an answer from the API
+ *
+ * Pages are drawn for whoever is signed in, so they live in a cache of their
+ * own, which src/lib/offline/account.ts empties when that changes.
  */
 
-const VERSION = "verso-v1";
-const SHELL = [
-  "/",
-  "/capture",
-  "/search",
-  "/offline",
-  "/manifest.webmanifest",
-  "/icon.svg",
-];
+const VERSION = "verso-v2";
+const PAGES = "verso-pages";
+const SHELL = ["/", "/capture", "/search", "/offline"];
+
+async function precache() {
+  const cache = await caches.open(VERSION);
+  const pages = await caches.open(PAGES);
+  await cache.addAll(["/manifest.webmanifest", "/icon.svg"]).catch(() => undefined);
+  await pages.addAll(SHELL).catch(() => undefined);
+  // The cached /offline page only renders if the scripts and styles that
+  // hydrate it are cached too, and a visitor who never opened it has none.
+  const html = await (await pages.match("/offline"))?.text();
+  const assets = new Set(html?.match(/_next\/static\/[^"'\\ ]+/g));
+  await cache.addAll([...assets].map((asset) => `/${asset}`)).catch(() => undefined);
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -37,7 +41,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key))),
+        Promise.all(keys.filter((key) => key !== VERSION && key !== PAGES).map((key) => caches.delete(key))),
       )
       .then(() => self.clients.claim()),
   );
@@ -50,8 +54,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never serve a stale sync endpoint; never cache one either.
-  if (url.pathname.startsWith("/api/sightings")) return;
+  // The API answers with one person's data: the export, their photographs.
+  if (url.pathname.startsWith("/api/")) return;
 
   // Immutable build output: cache first.
   if (url.pathname.startsWith("/_next/static")) {
@@ -75,7 +79,7 @@ self.addEventListener("fetch", (event) => {
       .then((response) => {
         if (response.ok && response.type === "basic") {
           const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          caches.open(PAGES).then((cache) => cache.put(request, copy));
         }
         return response;
       })

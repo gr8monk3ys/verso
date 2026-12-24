@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   currentExhibitions,
   pastExhibitions,
@@ -10,10 +10,11 @@ import { formatSeenOn, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/exhibitions",
   title: "Exhibitions · Verso",
   description: "What is on, what is coming, and what people logged before it closed.",
-};
+});
 
 /**
  * The museum's real listings, grouped by the only question a visitor has:
@@ -59,7 +60,7 @@ function Section({
   if (shows.length === 0) return null;
   return (
     <section className="border-b rule py-6">
-      <h2 className="label-caps mb-2">{title}</h2>
+      <h2 className="section-title mb-2">{title}</h2>
       <ul className="divide-y divide-[var(--color-line)]">
         {shows.map((show) => (
           <li key={show.id} className="flex items-baseline justify-between gap-4 py-2">

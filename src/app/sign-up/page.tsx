@@ -16,7 +16,7 @@ export default async function SignUpPage() {
 
       <AuthForm action={signUpAction} submitLabel="Create account">
         <label className="block">
-          <span className="label-caps">Handle</span>
+          <span className="caption">Handle</span>
           <input
             name="handle"
             autoComplete="username"
@@ -27,15 +27,15 @@ export default async function SignUpPage() {
           />
         </label>
         <label className="block">
-          <span className="label-caps">Name</span>
+          <span className="caption">Name</span>
           <input name="display_name" autoComplete="name" className="field mt-1" placeholder="Priya Raghunathan" />
         </label>
         <label className="block">
-          <span className="label-caps">Email (optional)</span>
+          <span className="caption">Email (optional)</span>
           <input name="email" type="email" autoComplete="email" className="field mt-1" autoCapitalize="none" />
         </label>
         <label className="block">
-          <span className="label-caps">Password</span>
+          <span className="caption">Password</span>
           <input
             name="password"
             type="password"

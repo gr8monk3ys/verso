@@ -57,20 +57,35 @@ A user-curated, optionally ranked collection of Works (`lists`, `list_items`).
 **Watchlist**:
 Works a user wants to see (`watchlist`); drives on-display notifications.
 
+**Alert**:
+A notification shown under Alerts (`notifications`); a watchlist alert is the kind that says a watched Work went on display.
+
+**Mail run**:
+One pass that turns unread Alerts into email for members who asked and whose address confirmed: each watchlist alert as its own message, and at most one **Summary** a week of everything else new (`mail_settings`, `mailed_notifications`).
+
 **Favourite**:
 One of up to four Works at the top of a profile (`favourites`), restricted to works the owner has logged.
 
 **Follow**:
 A one-way link from one user to another (`follows`).
 
+**Interest**:
+An artist, venue or tag a user follows (`interests`). Public sightings of that artist's works, at that venue or with that tag reach the follower's feed, whoever logged them. On screen it is also "follow".
+
 **Block**:
 A one-directional, silent relationship where the blocker stops seeing the blocked (`blocks`).
 
 **Report**:
-A user flag on a sighting, comment, user or work, with status open, actioned or dismissed (`reports`).
+A flag on a sighting, comment, user or work (`reports`), from a member or from an automated screen, with status open, actioned, dismissed or overturned. Staff decide each one. An actioned report on a sighting hides its review from everyone but its owner; on a comment it removes the comment for everyone but its author. Nothing is deleted.
+
+**Appeal**:
+The owner's request that staff look again at a review they hid or a comment they removed (`appeals`): open, restored or refused. One per review or comment, ever. Restoring it turns the actioned reports to overturned.
+
+**Patron**:
+A member who pays for Verso yearly (`patrons`). They stay one while Stripe retries a failed renewal, and after cancelling until the time they paid for ends.
 
 **Work request**:
-A user's request to add a work missing from the catalogue (`work_requests`): open, added or rejected.
+A user adding a work the catalogue lacks (`work_requests`): open, added or rejected. They log it at once; until it is added, only they see the work and their sightings of it.
 
 **Reconciliation**:
 Matching catalogue works to Wikidata Q-numbers; low-confidence matches wait in `reconciliation_candidates` for human review.

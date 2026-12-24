@@ -31,7 +31,7 @@ export const MAX_FAVOURITES = 4;
 /**
  * @param {any} db
  * @param {{userId: number, workId: number}} input
- * @returns {{ok: true, position: number} | {ok: false, reason: 'unseen' | 'full'}}
+ * @returns {Promise<{ok: true, position: number} | {ok: false, reason: 'unseen' | 'full'}>}
  *   `unseen` and `full` are both recoverable states the caller must be able to
  *   explain to somebody, which is why this returns a reason instead of throwing.
  */
@@ -66,7 +66,7 @@ export async function addFavourite(db, { userId, workId }) {
  *
  * @param {any} db
  * @param {{userId: number, workId: number}} input
- * @returns {boolean} whether anything was removed
+ * @returns {Promise<boolean>} whether anything was removed
  */
 export async function removeFavourite(db, { userId, workId }) {
   const result = await db
@@ -86,7 +86,7 @@ export async function removeFavourite(db, { userId, workId }) {
  *
  * @param {any} db
  * @param {number} userId
- * @returns {number} how many were dropped
+ * @returns {Promise<number>} how many were dropped
  */
 export async function pruneUnseenFavourites(db, userId) {
   const result = await db

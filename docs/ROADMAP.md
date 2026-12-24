@@ -48,37 +48,13 @@ through whatever is configured. What is not done is choosing a vendor and pointi
 `VERSO_MAIL_WEBHOOK` at it. Until that is done and the test message arrives in a
 real inbox, a locked-out user cannot be recovered.
 
-### Email beyond password reset
-Notifications are in-app only, so a watchlist alert — "the Vermeer you wanted is
-on the wall" — is only seen next time someone opens the app, which is precisely
-when it is least useful. Needs a real transactional sender behind the existing
-`VERSO_MAIL` seam, plus a digest and unsubscribe handling.
-
-### A shared rate-limit store
-The database moved to Postgres (2026-08) — PGlite in-process on one box,
-managed Neon on serverless — so the query layer, the session store and the
-media seam all run the same on Vercel as on a local box. What did **not** make
-the trip is the rate limiter: it is still an in-process fixed window, so on
-serverless the effective limit is the configured value times the number of
-live instances. Fluid Compute concentrating traffic plus scrypt's per-attempt
-cost make that a real brake at launch scale, but the honest fix is a
-`rate_limits` table on the same Postgres database, shared by every instance. The
-per-user write limits on comments, follows and likes share this.
-
-### One-box backups, ported to Postgres
-On serverless this is Neon's job — managed backups and point-in-time restore.
-On one box it is unfinished: `scripts/backup.mjs` / `scripts/restore.mjs` and the
-`ops/verso-backup.*` timer still speak SQLite (`VACUUM INTO`,
-`PRAGMA integrity_check`) and predate the Postgres move. They need porting to a
-`pg_dump` of the PGlite store (or a local Postgres server), keeping the
-checksummed manifest and the restore drill that made the SQLite version worth
-trusting. Until then a one-box deploy has no rehearsed backup path and `data/`
-must be copied offsite by hand — the sightings rebuild from nothing.
-
 ### Abuse and safety, past the basics
-Report, block, a staff moderation queue and per-user write limits on comments,
-follows, likes and lists all exist. What a real launch still wants is spam
-heuristics on new accounts, an appeals path, and someone whose job this is.
+Report, block, a staff moderation queue, one appeal per hidden review or
+removed reply, and per-user write limits on comments, follows, likes and lists
+all exist. An account in its first week that posts three things with links in
+a day is reported automatically. What a real launch still wants is someone
+whose job this is, and heuristics tuned on real abuse: the one rule here was
+chosen without any.
 
 ### Style-src still allows inline
 `script-src` carries a per-request nonce with `strict-dynamic`, which is the half
@@ -115,26 +91,12 @@ doesn't). See [`DECISIONS.md`](DECISIONS.md) on why New York.
 Outdoor, geolocated, free, and almost entirely uncatalogued. Low competition and
 a near-total cold start.
 
-### Following artists, venues and tags
-You can follow people. Following *Bruegel*, or *the Cloisters*, or `#bronze`
-would give the feed something to say on the many days when nobody you follow
-went anywhere.
-
-### Global search
-Search covers the catalogue. It should also cover people, lists and reviews.
-
 ---
 
 ## Smaller, and genuinely missing
 
-- **Merging duplicate works.** The reconciliation queue can accept and reject a
-  match; it cannot yet merge two catalogue rows that turned out to be the same
-  object, which is the other half of §10.2.
-- **Editing a sighting's work.** You can fix every field except *which work it
-  was* — a mis-tapped suggestion currently needs delete and re-log.
-- **Followed-only feed filters** (reviews only, venue only).
-- **Import** from a spreadsheet or another app. Export exists; the door only
-  opens one way.
+- **Import** from a spreadsheet or another app. A Verso JSON export imports
+  at `/me/import` (sightings only); nothing else does yet.
 - **Accessibility audit.** Semantics and contrast are considered throughout but
   nothing has been tested with a screen reader.
 - **Internationalisation.** English only, and the catalogue carries titles in

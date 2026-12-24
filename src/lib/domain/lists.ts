@@ -1,6 +1,7 @@
 import "server-only";
-import { all, get, run, transact } from "@/lib/db";
+import { all, db, get, run, transact } from "@/lib/db";
 import { slugify } from "@/lib/text.mjs";
+import { UNLISTED, workFor } from "@/lib/domain/sighting-store.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
@@ -108,14 +109,14 @@ export async function listPreviewWorks(listId: number, limit = 4) {
   return all<{ id: number; slug: string; title: string; artist_display: string; image_url: string | null }>(
     `SELECT w.id, w.slug, w.title, w.artist_display, w.image_url
        FROM list_items i JOIN works w ON w.id = i.work_id
-      WHERE i.list_id = ?
+      WHERE i.list_id = ? AND NOT ${UNLISTED("w.id")}
       ORDER BY i.position LIMIT ?`,
     listId,
     limit,
   );
 }
 
-export async function listItems(listId: number) {
+export async function listItems(listId: number, isOwner: boolean) {
   return all<{
     id: number;
     position: number;
@@ -130,7 +131,8 @@ export async function listItems(listId: number) {
     `SELECT i.id, i.position, i.note, i.work_id,
             w.slug, w.title, w.artist_display, w.date_display, w.image_url
        FROM list_items i LEFT JOIN works w ON w.id = i.work_id
-      WHERE i.list_id = ? ORDER BY i.position, i.id`,
+      WHERE i.list_id = ? ${isOwner ? "" : `AND NOT ${UNLISTED("i.work_id")}`}
+      ORDER BY i.position, i.id`,
     listId,
   );
 }
@@ -143,6 +145,8 @@ export async function listItems(listId: number) {
  */
 export async function addToList(listId: number, userId: number, workId: number, note = "") {
   if (!(await get("SELECT 1 FROM lists WHERE id = ? AND user_id = ?", listId, userId))) return;
+  const work = await workFor(await db(), userId, workId);
+  if (work === undefined) return;
   const next = (await get<{ n: number }>(
     "SELECT COALESCE(MAX(position), -1) + 1 AS n FROM list_items WHERE list_id = ?",
     listId,
@@ -150,7 +154,7 @@ export async function addToList(listId: number, userId: number, workId: number, 
   await run(
     "INSERT INTO list_items (list_id, work_id, position, note) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
     listId,
-    workId,
+    work,
     next,
     note,
   );
@@ -255,6 +259,8 @@ export async function toggleWatch(userId: number, workId: number): Promise<boole
     await run("DELETE FROM watchlist WHERE user_id = ? AND work_id = ?", userId, workId);
     return false;
   }
-  await run("INSERT INTO watchlist (user_id, work_id) VALUES (?, ?)", userId, workId);
+  const work = await workFor(await db(), userId, workId);
+  if (work === undefined) return false;
+  await run("INSERT INTO watchlist (user_id, work_id) VALUES (?, ?) ON CONFLICT DO NOTHING", userId, work);
   return true;
 }

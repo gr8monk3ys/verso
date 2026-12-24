@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { flush, onQueueChange } from "@/lib/offline/queue";
+import { forgetPagesOfOthers } from "@/lib/offline/account";
+import { flush, onQueueChange, setAccount } from "@/lib/offline/queue";
 
 /**
  * Sync status.
@@ -10,13 +11,18 @@ import { flush, onQueueChange } from "@/lib/offline/queue";
  * Visible only when there is something to say — pending sightings, or no
  * connection. A permanent "you are online" badge is noise; a silent queue that
  * drops your afternoon is worse.
+ *
+ * Signed out, it is here only to put away what the last person left behind.
  */
-export function OfflineQueue() {
+export function OfflineQueue({ userId }: { userId: number | null }) {
   const [count, setCount] = useState(0);
   const [online, setOnline] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
+    setAccount(userId);
+    void forgetPagesOfOthers(userId);
+    if (userId == null) return;
     setOnline(navigator.onLine);
     const unsubscribe = onQueueChange(setCount);
 
@@ -36,7 +42,7 @@ export function OfflineQueue() {
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
     void sync();
-    const timer = setInterval(sync, 30_000);
+    const timer = setInterval(() => void sync(), 30_000);
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {
@@ -50,16 +56,16 @@ export function OfflineQueue() {
       window.removeEventListener("offline", goOffline);
       clearInterval(timer);
     };
-  }, [router]);
+  }, [router, userId]);
 
-  if (online && count === 0) return null;
+  if (userId == null || (online && count === 0)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center md:bottom-6">
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border rule bg-[var(--color-ink-soft)] px-3 py-1.5 text-xs text-[var(--color-muted)] shadow-lg">
+      <div className="pointer-events-auto flex items-center gap-2 rounded-full border rule bg-[var(--color-label)] px-3 py-1.5 text-xs text-[var(--color-muted)] shadow-lg">
         <span
           className={`inline-block h-1.5 w-1.5 rounded-full ${
-            online ? "bg-[var(--color-accent)] pulsing" : "bg-[var(--color-muted)]"
+            online ? "bg-[var(--color-stamp)] pulsing" : "bg-[var(--color-muted)]"
           }`}
         />
         {online

@@ -32,7 +32,7 @@ function hashToken(token) {
 /**
  * @param {any} db
  * @param {string} identifier handle or email
- * @returns {{token: string, userId: number, handle: string, email: string|null} | null}
+ * @returns {Promise<{token: string, userId: number, handle: string, email: string|null} | null>}
  *   null when no account matches — the caller must not reveal which.
  */
 export async function createResetToken(db, identifier) {
@@ -53,7 +53,7 @@ export async function createResetToken(db, identifier) {
   return { token, userId: user.id, handle: user.handle, email: user.email };
 }
 
-/** @returns {{userId: number, handle: string} | null} */
+/** @returns {Promise<{userId: number, handle: string} | null>} */
 export async function verifyResetToken(db, token) {
   if (!token) return null;
   const row = await db
@@ -78,7 +78,7 @@ export async function verifyResetToken(db, token) {
  * Consume the token and set the new password. Also drops every other reset
  * token and every session for that user.
  *
- * @returns {{ok: true, userId: number} | {ok: false, error: string}}
+ * @returns {Promise<{ok: true, userId: number} | {ok: false, error: string}>}
  */
 export async function consumeResetToken(db, token, newPassword) {
   const verified = await verifyResetToken(db, token);
@@ -89,19 +89,27 @@ export async function consumeResetToken(db, token, newPassword) {
     return { ok: false, error: "Use at least 8 characters." };
   }
 
-  await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
-    hashPassword(newPassword),
-    verified.userId,
-  );
-  await db.prepare(`UPDATE password_resets SET used_at = ${NOW} WHERE token_hash = ?`).run(
-    hashToken(token),
-  );
-  await db.prepare(
-    `UPDATE password_resets SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`,
-  ).run(verified.userId);
-  await db.prepare("DELETE FROM sessions WHERE user_id = ?").run(verified.userId);
+  // The token being used is one of the user's outstanding ones, so it goes too.
+  await changePassword(db, verified.userId, newPassword);
 
   return { ok: true, userId: verified.userId };
+}
+
+/**
+ * Set a new password for a signed-in user. A reset link asked for before the
+ * change dies with the old password, as does every session; the caller signs
+ * the current device back in.
+ *
+ * @param {any} db
+ * @param {number} userId
+ * @param {string} newPassword
+ */
+export async function changePassword(db, userId, newPassword) {
+  await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(newPassword), userId);
+  await db.prepare(
+    `UPDATE password_resets SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`,
+  ).run(userId);
+  await db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
 }
 
 /** Housekeeping. */

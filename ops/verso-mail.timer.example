@@ -1,0 +1,13 @@
+# Every ten minutes: a watchlist alert is worth having the same afternoon, not
+# the same second. A run with nothing to send costs two queries.
+
+[Unit]
+Description=Run the Verso mail run every ten minutes
+
+[Timer]
+OnCalendar=*:0/10
+RandomizedDelaySec=30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

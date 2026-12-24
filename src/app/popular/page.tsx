@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { popularChart } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
@@ -7,10 +7,11 @@ import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/popular",
   title: "Popular · Verso",
   description: "The works people are logging right now.",
-};
+});
 
 /**
  * The way in that is not a search box.
@@ -56,7 +57,7 @@ export default async function PopularPage() {
                     artist={work.artist_display}
                     imageUrl={work.image_url}
                   />
-                  <span className="display absolute left-0 top-0 bg-[var(--color-ink)]/90 px-1.5 py-0.5 text-xs">
+                  <span className="display absolute left-0 top-0 bg-[var(--color-label)]/90 px-1.5 py-0.5 text-xs">
                     {index + 1}
                   </span>
                 </div>

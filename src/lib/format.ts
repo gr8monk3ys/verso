@@ -61,3 +61,10 @@ export function pluralize(count: number, singular: string, plural?: string): str
  * place.
  */
 export { displayArtist, displayTitle, lifeDates, originalTitle } from "./catalogue-fields.mjs";
+
+/** How many works a place has, saying "on view" only when that is known. */
+export function worksHere(venue: { works_here: number; work_count: number }): string {
+  return venue.work_count > 0
+    ? `${venue.work_count.toLocaleString()} works on view`
+    : pluralize(venue.works_here, "work");
+}

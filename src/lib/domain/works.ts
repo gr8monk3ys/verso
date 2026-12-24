@@ -1,4 +1,6 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS, UNLISTED } from "@/lib/domain/sighting-store.mjs";
+import { WORK_MATCH, ftsQuery } from "@/lib/domain/search-store.mjs";
 import { all, get } from "@/lib/db";
 import { currentDisplay } from "@/lib/domain/display.mjs";
 import { db } from "@/lib/db";
@@ -48,9 +50,9 @@ const CARD_COLUMNS = `
   v.name AS venue_name,
   v.slug AS venue_slug,
   d.location_label AS location_label,
-  (SELECT AVG(rating) / 2.0 FROM sightings s
-    WHERE s.work_id = w.id AND s.rating IS NOT NULL AND s.is_private = 0) AS avg_rating,
-  (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id AND s.is_private = 0) AS sighting_count
+  (SELECT AVG(rating) / 2.0 FROM ${PUBLIC_SIGHTINGS} s
+    WHERE s.work_id = w.id AND s.rating IS NOT NULL) AS avg_rating,
+  (SELECT COUNT(*) FROM ${PUBLIC_SIGHTINGS} s WHERE s.work_id = w.id) AS sighting_count
 `;
 
 const CARD_JOINS = `
@@ -61,6 +63,15 @@ const CARD_JOINS = `
 
 export async function workBySlug(slug: string): Promise<WorkCard | undefined> {
   return await get<WorkCard>(`SELECT ${CARD_COLUMNS} ${CARD_JOINS} WHERE w.slug = ?`, slug);
+}
+
+/** Where a slug leads now, if the work it named was merged into another. */
+export async function mergedWorkSlug(slug: string): Promise<string | undefined> {
+  const row = await get<{ slug: string }>(
+    "SELECT w.slug FROM work_redirects r JOIN works w ON w.id = r.work_id WHERE r.slug = ?",
+    slug,
+  );
+  return row?.slug;
 }
 
 export async function workById(id: number): Promise<WorkCard | undefined> {
@@ -78,23 +89,6 @@ export async function worksByIds(ids: number[]): Promise<WorkCard[]> {
   return ids.map((id) => byId.get(id)).filter(Boolean) as WorkCard[];
 }
 
-/**
- * FTS5 query builder. User input is never interpolated into MATCH syntax —
- * each token is quoted as a literal and given a prefix wildcard, so typing
- * `van gogh sun` behaves like an incremental search rather than throwing on a
- * stray quote or a bare `AND`.
- */
-export function ftsQuery(input: string): string | null {
-  const tokens = input
-    .toLowerCase()
-    .replace(/["&|!():*'\\]/g, " ")
-    .split(/\s+/)
-    .filter((token) => token.length > 0)
-    .slice(0, 8);
-  if (!tokens.length) return null;
-  return tokens.map((token) => `${token}:*`).join(" & ");
-}
-
 export type SearchOptions = {
   limit?: number;
   offset?: number;
@@ -106,20 +100,20 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
   const { limit = 30, offset = 0, venueId = null, onViewOnly = false } = options;
   const match = ftsQuery(query);
 
-  const filters: string[] = [];
+  const filters: string[] = [`NOT ${UNLISTED("w.id")}`];
   const params: unknown[] = [];
   if (venueId) {
     filters.push("COALESCE(d.venue_id, w.home_venue_id) = ?");
     params.push(venueId);
   }
   if (onViewOnly) filters.push("d.id IS NOT NULL");
-  const where = filters.length ? `AND ${filters.join(" AND ")}` : "";
+  const where = `AND ${filters.join(" AND ")}`;
 
   if (!match) {
     return await all<WorkCard>(
       `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
         WHERE 1 = 1 ${where}
-        ORDER BY sighting_count DESC, w.id
+        ORDER BY sighting_count DESC, w.fame DESC, w.id
         LIMIT ? OFFSET ?`,
       ...params,
       limit,
@@ -129,10 +123,10 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
 
   // bm25 weights: a title hit beats an artist hit beats everything else.
   return await all<WorkCard>(
-    `SELECT ${CARD_COLUMNS}, ts_rank('{0.1, 0.2, 0.4, 1.0}'::float4[], w.search, to_tsquery('simple', ?)) AS rank
+    `SELECT ${CARD_COLUMNS}, ts_rank('{0.1, 0.2, 0.4, 1.0}'::float4[], w.search_text, to_tsquery('simple', ?)) AS rank
      ${CARD_JOINS}
-      WHERE w.search @@ to_tsquery('simple', ?) ${where}
-      ORDER BY rank DESC, sighting_count DESC
+      WHERE ${WORK_MATCH} ${where}
+      ORDER BY rank DESC, sighting_count DESC, w.fame DESC
       LIMIT ? OFFSET ?`,
     match,
     match,
@@ -156,8 +150,8 @@ export async function worksByTag(tag: string, limit = 60): Promise<WorkCard[]> {
     `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
       WHERE w.id IN (
         SELECT s.work_id FROM sighting_tags t
-          JOIN sightings s ON s.id = t.sighting_id
-         WHERE t.tag = ? AND s.is_private = 0)
+          JOIN ${PUBLIC_SIGHTINGS} s ON s.id = t.sighting_id
+         WHERE t.tag = ?)
       ORDER BY sighting_count DESC, w.id
       LIMIT ?`,
     tag,
@@ -202,18 +196,16 @@ export async function popularWorks(options: { days?: number | null; limit?: numb
       : `AND s.created_at >= to_char((now() AT TIME ZONE 'utc') - make_interval(days => ?), 'YYYY-MM-DD HH24:MI:SS')`;
   const params: unknown[] = days == null ? [] : [days];
 
-  // Postgres, unlike SQLite, cannot reference a SELECT-list alias (logger_count)
-  // in WHERE, so the aggregate is computed in a subquery and filtered outside it.
+  // Counted once over the sightings in the window and joined to the works that
+  // have any, so the cost follows the logging, not the size of the catalogue.
   return await all<PopularWork>(
-    `SELECT * FROM (
-       SELECT ${CARD_COLUMNS},
-              (SELECT COUNT(DISTINCT s.user_id) FROM sightings s JOIN users u ON u.id = s.user_id
-                WHERE s.work_id = w.id AND s.is_private = 0 AND u.is_private = 0 ${window})
-                AS logger_count
-       ${CARD_JOINS}
-     ) ranked
-      WHERE logger_count > 0
-      ORDER BY logger_count DESC, avg_rating DESC, id
+    `SELECT ${CARD_COLUMNS}, logged.logger_count
+     ${CARD_JOINS}
+       JOIN (SELECT s.work_id, COUNT(DISTINCT s.user_id) AS logger_count
+               FROM ${PUBLIC_SIGHTINGS} s
+              WHERE TRUE ${window}
+              GROUP BY s.work_id) logged ON logged.work_id = w.id
+      ORDER BY logged.logger_count DESC, avg_rating DESC, w.id
       LIMIT ?`,
     ...params,
     limit,
@@ -254,14 +246,14 @@ export async function countSearchWorks(query: string, options: SearchOptions = {
   if (!match) {
     return (await get<{ n: number }>(
       `SELECT COUNT(*) AS n FROM works w
-        WHERE (? IS NULL OR w.home_venue_id = ?)`,
+        WHERE NOT ${UNLISTED("w.id")} AND (? IS NULL OR w.home_venue_id = ?)`,
       venueId,
       venueId,
     ))!.n;
   }
   return (await get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM works w
-      WHERE w.search @@ to_tsquery('simple', ?) AND (? IS NULL OR w.home_venue_id = ?)`,
+      WHERE ${WORK_MATCH} AND NOT ${UNLISTED("w.id")} AND (? IS NULL OR w.home_venue_id = ?)`,
     match,
     venueId,
     venueId,
@@ -277,8 +269,8 @@ export type RatingSummary = {
 /** Aggregate rating for a public Work page (V1). */
 export async function ratingSummary(workId: number): Promise<RatingSummary> {
   const rows = await all<{ rating: number; n: number }>(
-    `SELECT rating, COUNT(*) AS n FROM sightings
-      WHERE work_id = ? AND rating IS NOT NULL AND is_private = 0
+    `SELECT rating, COUNT(*) AS n FROM ${PUBLIC_SIGHTINGS} s
+      WHERE work_id = ? AND rating IS NOT NULL
       GROUP BY rating`,
     workId,
   );
@@ -315,7 +307,7 @@ export async function relatedWorks(work: Work, limit = 6): Promise<WorkCard[]> {
   const sameArtist = work.artist_display
     ? await all<WorkCard>(
         `SELECT ${CARD_COLUMNS} ${CARD_JOINS}
-          WHERE w.artist_display = ? AND w.id <> ?
+          WHERE w.artist_display = ? AND w.id <> ? AND NOT ${UNLISTED("w.id")}
           ORDER BY sighting_count DESC LIMIT ?`,
         work.artist_display,
         work.id,
@@ -329,7 +321,7 @@ export async function relatedWorks(work: Work, limit = 6): Promise<WorkCard[]> {
       WHERE d.location_label = (
               SELECT location_label FROM displays
                WHERE work_id = ? AND ended_on IS NULL LIMIT 1)
-        AND w.id <> ?
+        AND w.id <> ? AND NOT ${UNLISTED("w.id")}
       ORDER BY sighting_count DESC LIMIT ?`,
     work.id,
     work.id,
@@ -343,8 +335,8 @@ export async function topTagsForWork(workId: number, limit = 8) {
   return await all<{ tag: string; n: number }>(
     `SELECT t.tag, COUNT(*) AS n
        FROM sighting_tags t
-       JOIN sightings s ON s.id = t.sighting_id
-      WHERE s.work_id = ? AND s.is_private = 0
+       JOIN ${PUBLIC_SIGHTINGS} s ON s.id = t.sighting_id
+      WHERE s.work_id = ?
       GROUP BY t.tag ORDER BY n DESC LIMIT ?`,
     workId,
     limit,

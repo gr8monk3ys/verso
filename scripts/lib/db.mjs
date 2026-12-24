@@ -1,6 +1,6 @@
 import { readFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { isRemoteUrl, openDatabase } from "../../src/lib/db/driver.mjs";
+import { isRemoteUrl, openDatabase, prepareDatabase } from "../../src/lib/db/driver.mjs";
 
 export const DB_PATH =
   process.env.DATABASE_URL ?? process.env.VERSO_PGLITE_PATH ?? path.join("data", "pgdata");
@@ -11,7 +11,7 @@ export async function openDb(dbPath = DB_PATH) {
     mkdirSync(dbPath, { recursive: true });
   }
   const db = await openDatabase(dbPath);
-  await db.exec(readFileSync(SCHEMA_PATH, "utf8"));
+  await prepareDatabase(db, dbPath, readFileSync(SCHEMA_PATH, "utf8"));
   return db;
 }
 

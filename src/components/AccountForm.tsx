@@ -30,10 +30,10 @@ export function AccountForm({
     <form action={formAction} className="mt-6 space-y-4">
       {children}
       {state?.error && (
-        <p className="border border-[var(--color-accent)] px-3 py-2 text-sm">{state.error}</p>
+        <p className="border border-[var(--color-stamp)] px-3 py-2 text-sm">{state.error}</p>
       )}
       {state?.done && (
-        <p className="border rule px-3 py-2 text-sm">{state.done}</p>
+        <p className="slip px-3 py-2 text-sm">{state.done}</p>
       )}
       {destructive ? (
         <button type="submit" className="btn w-full">

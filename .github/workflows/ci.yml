@@ -19,13 +19,20 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      # What production runs on; everything else here uses the embedded one.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          # Node 24 — Vercel's default. The database is libsql (a native addon,
-          # no experimental flag), so the floor is really just "modern LTS".
+          # Node 24, Vercel's default.
           node-version: "24"
           cache: npm
 
@@ -33,9 +40,16 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm run lint
+
       - run: npm run depcruise
 
       - run: npm test
+
+      - name: The same tests on a Postgres server
+        run: npm test
+        env:
+          VERSO_TEST_SERVER: postgres://postgres:postgres@127.0.0.1:5432/postgres
 
       - run: npm run build
 
@@ -58,3 +72,30 @@ jobs:
       # scorer or threshold change that moves the guardrail cannot land unnoticed.
       - name: Catalogue accuracy (replay, no network)
         run: npm run eval:catalogue:replay
+
+      # The user journeys in a real browser, against a production build on its
+      # own seeded database (playwright.config.ts starts both).
+      - name: End-to-end (Playwright)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      # A journey that fails only here can be read afterwards: each failed test
+      # leaves its trace in test-results.
+      - name: Keep the traces of failed journeys
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+      # What the main screens look like, desktop and phone, on every run.
+      - name: Keep the pictures of the main screens
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-evidence
+          path: ui-evidence/
+          if-no-files-found: ignore
+          retention-days: 14

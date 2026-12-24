@@ -1,21 +1,20 @@
 "use server";
 
+import { billing } from "@/lib/billing";
+import { endPatronage } from "@/lib/domain/patrons.mjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { baseUrl } from "@/lib/base-url";
 import { all, db, get, run } from "@/lib/db";
 import { deleteMedia } from "@/lib/media";
-import { currentUser, endSession, createSession, setSessionCookie } from "@/lib/auth/session";
-import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
-import { createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
+import { createSession, endSession, requireUser, setSessionCookie } from "@/lib/auth/session";
+import { verifyPassword } from "@/lib/auth/password.mjs";
+import { changePassword, createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
 import { resetEmail, sendMail } from "@/lib/mailer.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 import { block, unblock } from "@/lib/domain/moderation.mjs";
 
 export type FormState = { error?: string; done?: string } | undefined;
-
-function baseUrl() {
-  return (process.env.VERSO_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
 
 // -------------------------------------------------------------- password ---
 
@@ -23,8 +22,7 @@ export async function changePasswordAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/settings");
 
   const current = String(formData.get("current_password") ?? "");
   const next = String(formData.get("new_password") ?? "");
@@ -38,10 +36,9 @@ export async function changePasswordAction(
   }
   if (next.length < 8) return { error: "Use at least 8 characters." };
 
-  run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(next), user.id);
   // Every other device is signed out; the one changing the password keeps a
   // fresh session so this doesn't read as being kicked out of your own account.
-  run("DELETE FROM sessions WHERE user_id = ?", user.id);
+  await changePassword(await db(), user.id, next);
   await setSessionCookie(await createSession(user.id));
 
   return { done: "Password changed. Any other devices have been signed out." };
@@ -64,7 +61,7 @@ export async function requestResetAction(
     done: "If that matches an account, a reset link is on its way. It expires in an hour.",
   };
 
-  const limit = checkRateLimit(`reset:${identifier.toLowerCase()}`, { max: 5 });
+  const limit = await checkRateLimit(await db(), `reset:${identifier.toLowerCase()}`, { max: 5 });
   if (!limit.ok) return { error: limit.error };
   if (!identifier) return generic;
 
@@ -107,8 +104,7 @@ export async function deleteAccountAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/settings");
 
   const confirmation = String(formData.get("confirm") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -124,6 +120,14 @@ export async function deleteAccountAction(
     return { error: "That password doesn't match." };
   }
 
+  // Before anything else: once the account is gone, nobody can stop its payments.
+  try {
+    await endPatronage(await db(), billing()?.stripe ?? null, user.id);
+  } catch (error) {
+    console.error("[patron] subscription not ended, so the account was not deleted", error);
+    return { error: "We could not end your patron payments just now, so nothing was deleted. Try again in a minute." };
+  }
+
   // Collected before the cascade takes the rows that name them: photographs live
   // on disk, and only the sighting rows know which files were theirs.
   const photos = await all<{ photo_path: string }>(
@@ -131,7 +135,7 @@ export async function deleteAccountAction(
     user.id,
   );
 
-  run("DELETE FROM users WHERE id = ?", user.id);
+  await run("DELETE FROM users WHERE id = ?", user.id);
   await Promise.all(photos.map((row) => deleteMedia(row.photo_path)));
 
   await endSession();
@@ -141,8 +145,7 @@ export async function deleteAccountAction(
 // ------------------------------------------------------------ moderation ---
 
 export async function blockUserAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   const targetId = Number(formData.get("user_id"));
   if (formData.get("undo") === "1") await unblock(await db(), user.id, targetId);
   else await block(await db(), user.id, targetId);

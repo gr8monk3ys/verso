@@ -10,7 +10,10 @@
  * is itself async.
  */
 
+import { isRealTime } from "./dates.mjs";
 import { assertDisplay } from "./display.mjs";
+import { pruneUnseenFavourites } from "./favourites-store.mjs";
+import { screenVolume } from "./screening.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
@@ -59,7 +62,57 @@ export async function setTags(db, sightingId, tags) {
  * The earlier code-level refusal is gone with the global constraint that forced
  * it: refusing meant a stranger's insert became a fact about yours, which let
  * anyone who learned a queued uuid pre-insert it and block that sync forever.
+ *
+ * Undefined when the work is not one this member may log (workFor).
  */
+/**
+ * The id a work answers to now, as an SQL value taking one parameter: its own,
+ * or the id of the work it was merged into. A phone that was offline through a
+ * merge still sends the old id, and the record it named is gone.
+ */
+export const CURRENT_WORK_ID = `(SELECT COALESCE(r.work_id, v.id)
+    FROM (VALUES (?::integer)) v(id) LEFT JOIN work_redirects r ON r.old_id = v.id)`;
+
+/**
+ * True for a work a member added that staff have not taken into the catalogue
+ * (missing-works.mjs), given the column that holds the work's id. Only the
+ * member who added it is shown it, so any query that lists works for other
+ * people leaves these out.
+ */
+export const UNLISTED = (workId) =>
+  `EXISTS (SELECT 1 FROM work_requests mw WHERE mw.work_id = ${workId} AND mw.status <> 'added')`;
+
+/**
+ * The work a member may put in their diary, a list or their watchlist, given
+ * the id they sent: the id it answers to now, or undefined when there is no
+ * such work or it is one another member added that staff have not taken in. An
+ * id or an address arrives from a form or a file, and guessing one must not
+ * show whose bronze it is. Every write that attaches a work to a member asks here.
+ *
+ * @param {any} db @param {number} userId @param {number} workId
+ * @returns {Promise<number | undefined>}
+ */
+export async function workFor(db, userId, workId) {
+  if (!Number.isInteger(workId)) return undefined;
+  const row = await db
+    .prepare(
+      `SELECT w.id FROM works w
+        WHERE w.id = ${CURRENT_WORK_ID}
+          AND (NOT ${UNLISTED("w.id")}
+               OR EXISTS (SELECT 1 FROM work_requests o WHERE o.work_id = w.id AND o.user_id = ?))`,
+    )
+    .get(workId, userId);
+  return row?.id;
+}
+
+const screenReview = (db, sighting) =>
+  screenVolume(db, {
+    userId: sighting.user_id,
+    subjectType: "sighting",
+    subjectId: sighting.id,
+    text: sighting.review,
+  });
+
 export async function createSighting(db, input) {
   if (input.clientUuid) {
     const existing = await db
@@ -73,12 +126,16 @@ export async function createSighting(db, input) {
           .prepare(`UPDATE sightings SET rating = ?, review = ?, updated_at = ${NOW} WHERE id = ?`)
           .run(rating, review, existing.id);
         if (input.tags?.length) await setTags(db, existing.id, input.tags);
-        return db.prepare("SELECT * FROM sightings WHERE id = ?").get(existing.id);
+        const replayed = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(existing.id);
+        if (review !== existing.review) await screenReview(db, replayed);
+        return replayed;
       }
       return existing;
     }
   }
 
+  const workId = await workFor(db, input.userId, input.workId);
+  if (workId === undefined) return undefined;
   const seenOn = input.seenOn ?? null;
   const precision = input.datePrecision ?? (seenOn ? "day" : "unknown");
   const encounter = input.encounter ?? "original";
@@ -93,7 +150,7 @@ export async function createSighting(db, input) {
     .get(
       input.clientUuid ?? null,
       input.userId,
-      input.workId,
+      workId,
       input.venueId ?? null,
       input.exhibitionId ?? null,
       seenOn,
@@ -110,48 +167,131 @@ export async function createSighting(db, input) {
   const id = created.id;
   await setTags(db, id, input.tags ?? []);
 
-  // A sighting of the original is evidence about where the work is. A sighting
-  // of a reproduction is evidence about nothing (R2).
-  if (encounter === "original" && input.venueId && seenOn) {
-    const hadOpenDisplay = Boolean(
-      await db
-        .prepare("SELECT 1 FROM displays WHERE work_id = ? AND venue_id = ? AND ended_on IS NULL")
-        .get(input.workId, input.venueId),
-    );
-    await assertDisplay(db, {
-      workId: input.workId,
-      venueId: input.venueId,
-      seenOn,
-      exhibitionId: input.exhibitionId ?? null,
-    });
-    if (!hadOpenDisplay) {
-      await notifyWatchers(db, input.workId, input.venueId, input.userId);
-    }
-  }
-
-  return db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  const sighting = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  await screenReview(db, sighting);
+  await recordWhereSeen(db, sighting);
+  return sighting;
 }
 
 /**
- * Who may see a sighting at all, resolved the same way its photograph is
- * (photoViewer / the /api/media route): a sighting inherits its owner's
- * account privacy as well as its own flag. A private diary must not be
- * readable one enumerable URL below the closed door on the profile page.
- * Returns null when the sighting does not exist.
+ * A sighting of the original is evidence about where the work is, and watchers
+ * hear when it puts the work on display. A sighting of a reproduction is
+ * evidence about nothing (R2).
  */
-export async function sightingVisibility(db, sightingId) {
+async function recordWhereSeen(db, sighting) {
+  if (sighting.encounter !== "original" || !sighting.venue_id || !sighting.seen_on) return;
+  const hadOpenDisplay = Boolean(
+    await db
+      .prepare("SELECT 1 FROM displays WHERE work_id = ? AND venue_id = ? AND ended_on IS NULL")
+      .get(sighting.work_id, sighting.venue_id),
+  );
+  await assertDisplay(db, {
+    workId: sighting.work_id,
+    venueId: sighting.venue_id,
+    seenOn: sighting.seen_on,
+    exhibitionId: sighting.exhibition_id,
+  });
+  if (!hadOpenDisplay) {
+    await notifyWatchers(db, sighting.work_id, sighting.venue_id, sighting.user_id);
+  }
+}
+
+/**
+ * Put a sighting on another work: capture is one tap, so the work itself can
+ * be the mistake. Everything written on the sighting stays. It becomes
+ * evidence of where the new work hangs, exactly as if it had been logged
+ * there; the exhibition is kept only if the new work is in it; and a favourite
+ * of the old work goes if this was the owner's last sighting of it.
+ * shortcut: the old work's display keeps the count this sighting gave it, as it does when a sighting is deleted; rebuildDisplaysFromSightings recounts.
+ *
+ * @param {any} db
+ * @param {number} id the sighting
+ * @param {number} userId its owner
+ * @param {number} toWorkId
+ * @returns {Promise<any | undefined>} the sighting, or undefined when it is not
+ *   theirs or there is no such work
+ */
+export async function changeSightingWork(db, id, userId, toWorkId) {
+  return db.transaction(async (tx) => {
+    const sighting = await tx
+      .prepare("SELECT * FROM sightings WHERE id = ? AND user_id = ?")
+      .get(id, userId);
+    const workId = await workFor(tx, userId, toWorkId);
+    if (!sighting || workId === undefined) return undefined;
+    if (workId === sighting.work_id) return sighting;
+
+    await tx
+      .prepare(
+        `UPDATE sightings
+            SET work_id = ?,
+                exhibition_id = (SELECT i.exhibition_id FROM inclusions i
+                                  WHERE i.exhibition_id = sightings.exhibition_id AND i.work_id = ?),
+                updated_at = ${NOW}
+          WHERE id = ?`,
+      )
+      .run(workId, workId, id);
+    const moved = await tx.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+    await recordWhereSeen(tx, moved);
+    await pruneUnseenFavourites(tx, userId);
+    return moved;
+  });
+}
+
+/**
+ * What anyone other than the owner may see of a sighting: nothing when it or
+ * its owner's diary is private or the work is one staff have not checked, no review text when the owner keeps the review
+ * to themselves or staff upheld a report on it, and never the private note.
+ * The staff decision is read from the report and not from review_public,
+ * because review_public is the owner's own switch and they can turn it back on. Read other people's
+ * sightings with `FROM ${PUBLIC_SIGHTINGS} s` and not from the table, so none
+ * of those rules can be forgotten one query at a time.
+ */
+export const PUBLIC_SIGHTINGS = `(
+  SELECT ps.id, ps.client_uuid, ps.user_id, ps.work_id, ps.venue_id, ps.exhibition_id,
+         ps.seen_on, ps.date_precision, ps.rating,
+         CASE WHEN ps.review_public = 1 AND NOT EXISTS (
+                SELECT 1 FROM reports pr
+                 WHERE pr.subject_type = 'sighting' AND pr.subject_id = ps.id
+                   AND pr.status = 'actioned')
+              THEN ps.review END AS review,
+         ps.review_public, NULL::text AS private_note, ps.photo_path, ps.source,
+         ps.encounter, ps.is_private, ps.created_at, ps.updated_at
+    FROM sightings ps JOIN users pu ON pu.id = ps.user_id
+   WHERE ps.is_private = 0 AND pu.is_private = 0 AND NOT ${UNLISTED("ps.work_id")})`;
+
+/**
+ * Leaves out anyone the viewer has blocked or who has blocked the viewer, given
+ * the column that holds the other person's id. Binds the viewer twice; a
+ * signed-out viewer (null) has blocked nobody.
+ */
+export const notBlocked = (owner) => `NOT EXISTS (
+  SELECT 1 FROM blocks b
+   WHERE (b.blocker_id = ? AND b.blocked_id = ${owner})
+      OR (b.blocked_id = ? AND b.blocker_id = ${owner}))`;
+
+/**
+ * Whether this person may see the sighting at all: its owner always, anyone
+ * else only when it is public and no block stands between them and the owner.
+ *
+ * @param {any} db
+ * @param {number | null} viewerId null when signed out
+ * @param {number} sightingId
+ * @returns {Promise<boolean>}
+ */
+export async function canSeeSighting(db, viewerId, sightingId) {
   const row = await db
     .prepare(
-      `SELECT s.user_id, s.is_private, u.is_private AS owner_private
-         FROM sightings s JOIN users u ON u.id = s.user_id
-        WHERE s.id = ?`,
+      `SELECT 1 FROM sightings s
+        WHERE s.id = ?
+          AND (s.user_id = ?
+               OR (EXISTS (SELECT 1 FROM ${PUBLIC_SIGHTINGS} p WHERE p.id = s.id)
+                   AND NOT EXISTS (
+                     SELECT 1 FROM blocks b
+                      WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+                         OR (b.blocked_id = ? AND b.blocker_id = s.user_id))))`,
     )
-    .get(sightingId);
-  if (!row) return null;
-  return {
-    ownerId: row.user_id,
-    isPrivate: Boolean(row.is_private || row.owner_private),
-  };
+    .get(sightingId, viewerId, viewerId, viewerId);
+  return Boolean(row);
 }
 
 /**
@@ -202,6 +342,9 @@ export async function updateSighting(db, id, userId, patch) {
     .prepare("SELECT * FROM sightings WHERE id = ? AND user_id = ?")
     .get(id, userId);
   if (!existing) return undefined;
+  // A day that is not in the calendar keeps the stored one. A date field cannot
+  // send one, only a hand-made request, and every feed casts this column.
+  const realDay = patch.seenOn == null || (patch.seenOn.length === 10 && isRealTime(patch.seenOn));
 
   await db
     .prepare(
@@ -216,14 +359,16 @@ export async function updateSighting(db, id, userId, patch) {
       patch.privateNote === undefined
         ? existing.private_note
         : (patch.privateNote ?? "").trim() || null,
-      patch.seenOn === undefined ? existing.seen_on : patch.seenOn,
+      patch.seenOn === undefined || !realDay ? existing.seen_on : patch.seenOn,
       patch.datePrecision ?? existing.date_precision,
       patch.isPrivate === undefined ? existing.is_private : patch.isPrivate ? 1 : 0,
       id,
       userId,
     );
   if (patch.tags) await setTags(db, id, patch.tags);
-  return db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  const updated = await db.prepare("SELECT * FROM sightings WHERE id = ?").get(id);
+  if (updated.review !== existing.review) await screenReview(db, updated);
+  return updated;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, get } from "@/lib/db";
 import { computeMetrics } from "@/lib/domain/metrics.mjs";
 import { requireStaff } from "@/lib/auth/staff";
 
@@ -22,6 +22,8 @@ export default async function MetricsPage({
   const windowDays = Number(windowParam ?? 90) || 90;
   const metrics = await computeMetrics(await db(), { windowDays });
   const verdict = metrics.verdict;
+  const generated =
+    (await get<{ value: string }>("SELECT value FROM meta WHERE key = 'dataset'"))?.value === "demo";
 
   return (
     <div className="pb-10">
@@ -31,6 +33,14 @@ export default async function MetricsPage({
         {metrics.totals.users} users · {metrics.totals.sightings.toLocaleString()} sightings
         · {metrics.totals.works.toLocaleString()} works
       </p>
+
+      {generated && (
+        <p role="note" className="mt-4 max-w-prose slip px-3 py-2 text-sm">
+          <strong>GENERATED DATA</strong> — these gates are checking the instrument, not the
+          product. Behaviour here comes from the personas in scripts/lib/demo.mjs, which are tuned
+          to clear these thresholds, so a PASS is not evidence about users.
+        </p>
+      )}
 
       <Gate
         title="V0 — do not proceed to V1 unless all three hold"
@@ -139,10 +149,10 @@ function Gate({
   return (
     <section className="mt-8">
       <h2 className="flex items-baseline justify-between">
-        <span className="label-caps">{title}</span>
+        <span className="caption">{title}</span>
         <span
           className={`text-xs font-semibold ${
-            pass ? "text-[var(--color-accent)]" : "text-[var(--color-paper)]"
+            pass ? "text-[var(--color-stamp)]" : "text-[var(--color-ink)]"
           }`}
         >
           {pass ? "PASS" : "FAIL"}
@@ -159,7 +169,7 @@ function Gate({
               </td>
               <td
                 className={`py-2 text-right text-xs ${
-                  check.pass ? "text-[var(--color-accent)]" : "text-[var(--color-muted)]"
+                  check.pass ? "text-[var(--color-stamp)]" : "text-[var(--color-muted)]"
                 }`}
               >
                 {check.pass ? "pass" : "fail"}

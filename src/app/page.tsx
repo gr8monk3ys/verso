@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
 import {
   feedForUser,
+  interestsOf,
   likedByUser,
   recordEventOncePerWindow,
   suggestedUsers,
@@ -12,8 +14,10 @@ import { activeVenues, currentExhibitions } from "@/lib/domain/venues";
 import { popularChart } from "@/lib/domain/works";
 import { SightingItem } from "@/components/SightingItem";
 import { Plate } from "@/components/Plate";
-import { displayArtist, displayTitle, pluralize } from "@/lib/format";
+import { displayArtist, displayTitle, pluralize, worksHere } from "@/lib/format";
 import { toggleFollowAction } from "@/app/actions";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +26,10 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, reviews, venue: venueParam } = await searchParams;
   const page = Math.max(0, Number(pageParam ?? 0) || 0);
+  const reviewsOnly = reviews === "1";
+  const venue = typeof venueParam === "string" && venueParam ? venueParam : undefined;
   const user = await currentUser();
   if (!user) return <Landing />;
 
@@ -33,20 +39,33 @@ export default async function HomePage({
   await recordEventOncePerWindow(user.id, "feed_open");
 
   const PAGE = 30;
-  const feed = await feedForUser(user.id, { limit: PAGE, offset: page * PAGE });
+  const feed = await feedForUser(user.id, { limit: PAGE, offset: page * PAGE, reviewsOnly, venue });
+  const followedVenues = (await interestsOf(user.id)).filter((item) => item.kind === "venue");
+  const narrowed = reviewsOnly || venue !== undefined;
+  /** This feed with one thing changed; an undefined value drops that part of the address. */
+  const feedHref = (change: { reviews?: boolean; venue?: string; page?: number }) => {
+    const next = { reviews: reviewsOnly, venue, page: 0, ...change };
+    const query = new URLSearchParams();
+    if (next.reviews) query.set("reviews", "1");
+    if (next.venue) query.set("venue", next.venue);
+    if (next.page) query.set("page", String(next.page));
+    return query.size ? `/?${query}` : "/";
+  };
+  const chip = (on: boolean) =>
+    `py-1.5 ${on ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]"}`;
   const liked = await likedByUser(
     user.id,
     feed.map((item) => item.id),
   );
   const unrated = await unratedCount(user.id);
-  const suggestions = feed.length < 5 ? await suggestedUsers(user.id, 5) : [];
+  const suggestions = feed.length < 5 && !narrowed ? await suggestedUsers(user.id, 5) : [];
 
   return (
     <div>
       {unrated > 0 && (
         <Link
           href="/me/queue"
-          className="mb-4 flex items-center justify-between border rule bg-[var(--color-ink-soft)] px-4 py-3"
+          className="mb-4 flex items-center justify-between slip px-4 py-3"
         >
           <span className="text-sm">
             <strong className="font-semibold">
@@ -58,14 +77,65 @@ export default async function HomePage({
         </Link>
       )}
 
-      <h1 className="label-caps mb-2">Recent</h1>
+      <h1 className="section-title mb-2">Recent</h1>
 
-      {feed.length === 0 ? (
-        <div className="border rule p-6 text-center">
+      <nav aria-label="Narrow the feed" className="mb-2 flex flex-wrap items-center gap-x-4 text-xs">
+        <Link
+          href={feedHref({ reviews: false })}
+          aria-current={reviewsOnly ? undefined : "true"}
+          className={chip(!reviewsOnly)}
+        >
+          Everything
+        </Link>
+        <Link
+          href={feedHref({ reviews: true })}
+          aria-current={reviewsOnly ? "true" : undefined}
+          className={chip(reviewsOnly)}
+        >
+          Reviews only
+        </Link>
+        {followedVenues.length > 0 && (
+          <>
+            <span aria-hidden className="text-[var(--color-line)]">
+              |
+            </span>
+            <Link
+              href={feedHref({ venue: undefined })}
+              aria-current={venue ? undefined : "true"}
+              className={chip(!venue)}
+            >
+              Anywhere
+            </Link>
+            {followedVenues.map((item) => (
+              <Link
+                key={item.key}
+                href={feedHref({ venue: item.key })}
+                aria-current={venue === item.key ? "true" : undefined}
+                className={chip(venue === item.key)}
+              >
+                {item.name}
+              </Link>
+            ))}
+          </>
+        )}
+      </nav>
+
+      {feed.length === 0 && narrowed ? (
+        <div className="slip p-6 text-center">
+          <p className="display text-xl">Nothing here yet.</p>
+          <p className="mt-2 text-sm text-[var(--color-muted)]">
+            No sighting in your feed fits what you narrowed it to.
+          </p>
+          <Link href="/" className="btn mt-4 inline-flex">
+            Show everything
+          </Link>
+        </div>
+      ) : feed.length === 0 ? (
+        <div className="slip p-6 text-center">
           <p className="display text-xl">Your feed is empty.</p>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
-            Follow a few people, or log something — a feed is downstream of a habit,
-            not the other way round.
+            Follow a few people, an artist or a museum, or log something — a feed is
+            downstream of a habit, not the other way round.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link href="/capture" className="btn btn-primary">
@@ -93,15 +163,15 @@ export default async function HomePage({
 
       {(page > 0 || feed.length === PAGE) && (
         <nav className="mt-6 flex justify-between text-sm">
-          {page > 0 ? <Link href={`/?page=${page - 1}`}>← Newer</Link> : <span />}
-          {feed.length === PAGE && <Link href={`/?page=${page + 1}`}>Older →</Link>}
+          {page > 0 ? <Link href={feedHref({ page: page - 1 })}>← Newer</Link> : <span />}
+          {feed.length === PAGE && <Link href={feedHref({ page: page + 1 })}>Older →</Link>}
         </nav>
       )}
 
       {suggestions.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">People who log what you log</h2>
-          <ul className="border rule divide-y divide-[var(--color-line)]">
+          <h2 className="section-title mb-2">People who log what you log</h2>
+          <ul className="slip divide-y divide-[var(--color-line)]">
             {suggestions.map((person) => (
               <li key={person.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -132,51 +202,61 @@ async function Landing() {
   const venues = await activeVenues();
   const exhibitions = await currentExhibitions(3);
   const chart = await popularChart(6);
+  const top = chart.works[0];
 
   return (
     <div className="pb-8">
-      <section className="border-b rule pb-8 pt-6">
-        <h1 className="display text-4xl leading-[1.05] md:text-6xl">
-          Log the art
-          <br />
-          you actually see.
-        </h1>
-        <p className="mt-4 max-w-xl text-[var(--color-muted)]">
-          Verso is a diary for artworks. Not exhibitions — <em>works</em>. Every painting,
-          bronze and altarpiece you stop in front of, with a date, a rating and a
-          note, kept somewhere you can search in ten years and take with you if you
-          leave.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/sign-up" className="btn btn-primary">
-            Start your diary
-          </Link>
-          <Link href="/search" className="btn">
-            Browse the catalogue
-          </Link>
+      <section className="grid items-center gap-8 pb-10 pt-6 md:grid-cols-[1fr_18rem]">
+        <div>
+          <h1 className="display text-4xl leading-[1.08] md:text-5xl">
+            Log the art you actually see.
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            Verso is a diary for artworks. Every painting, bronze and altarpiece you
+            stop in front of, with a date, a rating and a note. Search it in ten
+            years, and take it with you if you leave.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/sign-up" className="btn btn-primary">
+              Start your diary
+            </Link>
+            <Link href="/search" className="btn">
+              Browse the catalogue
+            </Link>
+          </div>
         </div>
+        {/* The top of the chart, shown the way the diary keeps it. */}
+        {top && (
+          <Link href={`/work/${top.slug}`} className="block" aria-hidden tabIndex={-1}>
+            <Plate title={top.title} artist={top.artist_display} imageUrl={top.image_url} ratio="aspect-square" />
+            <div className="pasted relative -mt-10 ml-5 mr-[-0.5rem]">
+              <p className="display text-lg leading-tight">{displayTitle(top.title)}</p>
+              <p className="mt-1 text-sm text-[var(--color-muted)]">
+                {[displayArtist(top.artist_display), top.date_display].filter(Boolean).join(", ")}
+              </p>
+              {top.logger_count > 0 && (
+                <div
+                  className="stamp mt-4"
+                  data-word="Seen by"
+                  data-day={pluralize(top.logger_count, "person", "people")}
+                />
+              )}
+            </div>
+          </Link>
+        )}
       </section>
 
-      <section className="grid grid-cols-2 gap-px border-b rule bg-[var(--color-line)] md:grid-cols-4">
-        {[
-          ["Works catalogued", stats.works.toLocaleString()],
-          ["On view now", stats.on_view.toLocaleString()],
-          ["Reconciled to Wikidata", `${Math.round((100 * stats.reconciled) / Math.max(1, stats.works))}%`],
-          ["Sightings logged", stats.sightings.toLocaleString()],
-        ].map(([label, value]) => (
-          <div key={label} className="bg-[var(--color-ink)] px-4 py-5">
-            <div className="display text-2xl">{value}</div>
-            <div className="label-caps mt-1">{label}</div>
-          </div>
-        ))}
-      </section>
+      <p className="border-y rule py-4 text-sm">
+        {stats.works.toLocaleString()} works to log, {stats.on_view.toLocaleString()} of them on
+        view now, at {venues.length.toLocaleString()} places.
+      </p>
 
       {/* A chart rather than a sample. What a stranger needs from a landing page
           is evidence that somebody is using this, and six arbitrary works from
           the catalogue prove only that the catalogue exists. */}
       <section className="py-8">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="label-caps">Popular {chart.label}</h2>
+          <h2 className="section-title">Popular {chart.label}</h2>
           <Link href="/popular" className="text-xs text-[var(--color-muted)]">
             the whole chart →
           </Link>
@@ -198,26 +278,27 @@ async function Landing() {
 
       <section className="grid gap-6 border-t rule py-8 md:grid-cols-2">
         <div>
-          <h2 className="label-caps mb-2">Where you can log</h2>
+          <h2 className="section-title mb-2">Where you can log</h2>
           <ul className="space-y-1 text-sm">
-            {venues.map((venue) => (
+            {venues.slice(0, 8).map((venue) => (
               <li key={venue.id}>
                 <Link href={`/venue/${venue.slug}`}>
                   {venue.name}{" "}
                   <span className="text-[var(--color-muted)]">
-                    · {venue.work_count.toLocaleString()} works on view · {venue.city}
+                    · {worksHere(venue)} · {venue.city}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-xs text-[var(--color-muted)]">
-            One city first. A social product needs a shared catalogue more than it
-            needs a big map.
+            {venues.length > 8
+              ? `And ${(venues.length - 8).toLocaleString()} more places. Look up the one you are in.`
+              : "Look up the one you are in."}
           </p>
         </div>
         <div>
-          <h2 className="label-caps mb-2">On now</h2>
+          <h2 className="section-title mb-2">On now</h2>
           <ul className="space-y-1 text-sm">
             {exhibitions.map((exhibition) => (
               <li key={exhibition.id}>

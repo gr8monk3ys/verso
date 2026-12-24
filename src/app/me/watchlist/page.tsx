@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { watchlistFor } from "@/lib/domain/lists";
 import { Plate } from "@/components/Plate";
 import { displayArtist, displayTitle } from "@/lib/format";
@@ -8,8 +7,7 @@ import { displayArtist, displayTitle } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function WatchlistPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/watchlist");
 
   const items = await watchlistFor(user.id);
   const onView = items.filter((item) => item.on_view);
@@ -30,14 +28,14 @@ export default async function WatchlistPage() {
 
       {onView.length > 0 && (
         <section className="mt-6">
-          <h2 className="label-caps mb-2">On view now</h2>
+          <h2 className="section-title mb-2">On view now</h2>
           <Grid items={onView} />
         </section>
       )}
 
       {elsewhere.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Not currently on view</h2>
+          <h2 className="section-title mb-2">Not currently on view</h2>
           <Grid items={elsewhere} />
         </section>
       )}

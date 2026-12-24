@@ -29,8 +29,8 @@ export default function GlobalError({
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background: "#12100e",
-          color: "#f4f1ea",
+          background: "#c5b9a0",
+          color: "#241a12",
           fontFamily: "ui-serif, Georgia, serif",
           padding: "2rem",
           textAlign: "center",
@@ -38,12 +38,12 @@ export default function GlobalError({
       >
         <main>
           <h1 style={{ fontSize: "1.75rem", margin: 0 }}>Verso is down.</h1>
-          <p style={{ opacity: 0.7, fontSize: "0.9rem", maxWidth: "26rem", lineHeight: 1.5 }}>
+          <p style={{ opacity: 0.9, fontSize: "0.9rem", maxWidth: "26rem", lineHeight: 1.5 }}>
             Not your visit — anything you logged is stored on your device and will sync
             when this is fixed. Nothing is lost.
           </p>
           {error.digest && (
-            <p style={{ opacity: 0.5, fontSize: "0.75rem" }}>
+            <p style={{ opacity: 0.85, fontSize: "0.75rem" }}>
               Reference <code>{error.digest}</code>
             </p>
           )}
@@ -55,8 +55,8 @@ export default function GlobalError({
               padding: "0.6rem 1.2rem",
               fontSize: "0.9rem",
               cursor: "pointer",
-              color: "#12100e",
-              background: "#d8b26a",
+              color: "#ece7d8",
+              background: "#241a12",
               border: 0,
               borderRadius: "2px",
             }}

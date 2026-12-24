@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { unratedSightings } from "@/lib/domain/sightings";
 import { Plate } from "@/components/Plate";
 import { RateRow } from "@/components/RateRow";
@@ -16,8 +15,7 @@ export const dynamic = "force-dynamic";
  * that can be worked through with one thumb.
  */
 export default async function QueuePage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/queue");
 
   const pending = await unratedSightings(user.id, 30);
 
@@ -30,7 +28,7 @@ export default async function QueuePage() {
       </p>
 
       {pending.length === 0 ? (
-        <div className="mt-6 border rule p-6 text-center text-sm text-[var(--color-muted)]">
+        <div className="mt-6 slip p-6 text-center text-sm text-[var(--color-muted)]">
           <p>Nothing waiting.</p>
           <Link href="/capture" className="btn mt-4">
             Log something
@@ -40,7 +38,7 @@ export default async function QueuePage() {
         <ul className="mt-6 divide-y divide-[var(--color-line)] border-y rule">
           {pending.map((sighting) => (
             <li key={sighting.id} className="flex gap-3 py-4">
-              <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0">
+              <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0" aria-hidden tabIndex={-1}>
                 <Plate
                   title={sighting.work_title}
                   artist={sighting.work_artist}

@@ -1,6 +1,6 @@
 import "server-only";
-import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { notFound } from "next/navigation";
+import { currentUser, requireUser } from "@/lib/auth/session";
 import { get, run } from "@/lib/db";
 
 /**
@@ -33,8 +33,7 @@ export async function currentStaff(): Promise<StaffUser | null> {
  * confirmed to someone who shouldn't know about them.
  */
 export async function requireStaff(): Promise<StaffUser> {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in?next=/internal");
+  await requireUser("/internal");
   const staff = await currentStaff();
   if (!staff) notFound();
   return staff;

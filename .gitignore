@@ -7,6 +7,7 @@ next-env.d.ts
 # Local database and the 318 MB Met CSV. The reconciled seed under
 # data/seed/ is committed; the raw download is not.
 data/pgdata/
+data/pgdata.lock
 data/verso.db
 data/verso.db-*
 data/cache/
@@ -31,3 +32,9 @@ data/backups/
 test-results/
 playwright-report/
 CLAUDE.local.md
+
+# The e2e suite builds its own database and media directory here.
+data/e2e/
+
+# Screenshots from e2e/look.spec.ts
+ui-evidence/

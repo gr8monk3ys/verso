@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
-import { followers, following, isFollowing, userByHandle } from "@/lib/domain/social";
+import { followers, following, interestsOf, isFollowing, userByHandle } from "@/lib/domain/social";
 import { toggleFollowAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,10 @@ export default async function RelationPage({
   if (profile.is_private && viewer?.id !== profile.id) notFound();
 
   const people = relation === "followers" ? await followers(profile.id) : await following(profile.id);
+  // Only its owner sees what else an account follows: nobody was told this list is public.
+  const interests =
+    relation === "following" && viewer?.id === profile.id ? await interestsOf(profile.id) : [];
+  const interestHref = { artist: "/artist/", venue: "/venue/", tag: "/search?tag=" };
   const followingIds = viewer
     ? new Set(
         (
@@ -72,6 +76,22 @@ export default async function RelationPage({
             </li>
           ))}
         </ul>
+      )}
+
+      {interests.length > 0 && (
+        <section className="mt-8">
+          <h2 className="section-title mb-2">Artists, venues and tags</h2>
+          <ul className="divide-y divide-[var(--color-line)] border-y rule">
+            {interests.map((item) => (
+              <li key={`${item.kind}:${item.key}`} className="flex items-center justify-between gap-3 py-3">
+                <Link href={`${interestHref[item.kind]}${encodeURIComponent(item.key)}`} className="truncate">
+                  {item.name}
+                </Link>
+                <span className="caption shrink-0">{item.kind}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

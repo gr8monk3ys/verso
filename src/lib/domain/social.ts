@@ -1,7 +1,9 @@
 import "server-only";
+import { PUBLIC_SIGHTINGS } from "@/lib/domain/sighting-store.mjs";
 import { all, db, get, run } from "@/lib/db";
-import { hiddenUserIds } from "@/lib/domain/moderation.mjs";
-import { screenAndReport } from "@/lib/domain/screening.mjs";
+import { isBlockedEitherWay } from "@/lib/domain/moderation.mjs";
+import * as feedStore from "@/lib/domain/feed-store.mjs";
+import * as store from "@/lib/domain/social-store.mjs";
 import type { SightingCard } from "@/lib/domain/sightings";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
@@ -9,6 +11,7 @@ const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
 
 export async function follow(followerId: number, followeeId: number) {
   if (followerId === followeeId) return;
+  if (await isBlockedEitherWay(await db(), followerId, followeeId)) return;
   await run(
     "INSERT INTO follows (follower_id, followee_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
     followerId,
@@ -57,58 +60,35 @@ export async function followers(userId: number) {
   );
 }
 
-/**
- * The activity feed.
- *
- * Sightings from people you follow, newest first. Rated or reviewed sightings
- * float above bare logs from the same visit: twelve "logged a work" rows in a
- * row is what an empty-feeling feed looks like even when the feed is full.
- */
+/** The activity feed; the rules are in feed-store.mjs. */
 export async function feedForUser(
   userId: number,
-  options: { limit?: number; offset?: number } = {},
+  options: { limit?: number; offset?: number; reviewsOnly?: boolean; venue?: string } = {},
 ): Promise<SightingCard[]> {
-  const { limit = 30, offset = 0 } = options;
-  // Blocking that leaves the blocked person in your feed is not blocking.
-  const hidden = (await hiddenUserIds(await db(), userId)) as number[];
-  const blockFilter = hidden.length
-    ? `AND s.user_id NOT IN (${hidden.map(() => "?").join(",")})`
-    : "";
-  return all<SightingCard>(
-    `SELECT s.*,
-            w.slug AS work_slug, w.title AS work_title, w.artist_display AS work_artist,
-            w.date_display AS work_date, w.image_url AS work_image,
-            v.name AS venue_name, v.slug AS venue_slug,
-            u.handle, u.display_name,
-            (SELECT COUNT(*) FROM likes l WHERE l.sighting_id = s.id) AS like_count,
-            (SELECT COUNT(*) FROM comments c WHERE c.sighting_id = s.id) AS comment_count,
-            (SELECT string_agg(t.tag::text, ',') FROM sighting_tags t WHERE t.sighting_id = s.id) AS tags
-       FROM sightings s
-       JOIN follows f ON f.followee_id = s.user_id AND f.follower_id = ?
-       JOIN users u ON u.id = s.user_id
-       JOIN works w ON w.id = s.work_id
-       LEFT JOIN venues v ON v.id = s.venue_id
-      WHERE s.is_private = 0 AND u.is_private = 0 ${blockFilter}
-      ORDER BY s.created_at::date DESC,
-               (s.review IS NOT NULL AND trim(s.review) <> '') DESC,
-               (s.rating IS NOT NULL) DESC,
-               s.created_at DESC
-      LIMIT ? OFFSET ?`,
-    userId,
-    ...hidden,
-    limit,
-    offset,
-  );
+  return (await feedStore.feed(await db(), userId, options)) as SightingCard[];
+}
+
+export type Interest = { kind: "artist" | "venue" | "tag"; key: string; name: string };
+
+export async function toggleInterest(userId: number, kind: string, key: string) {
+  return feedStore.toggleInterest(await db(), userId, kind, key);
+}
+
+export async function isInterested(userId: number, kind: Interest["kind"], key: string) {
+  return feedStore.isInterested(await db(), userId, kind, key);
+}
+
+export async function interestsOf(userId: number): Promise<Interest[]> {
+  return (await feedStore.interestsOf(await db(), userId)) as Interest[];
 }
 
 /** Who to follow: people who log the works you log. */
 export async function suggestedUsers(userId: number, limit = 5) {
   return all<{ id: number; handle: string; display_name: string; bio: string; overlap: number }>(
     `SELECT u.id, u.handle, u.display_name, u.bio, COUNT(DISTINCT s.work_id) AS overlap
-       FROM sightings s
+       FROM ${PUBLIC_SIGHTINGS} s
        JOIN users u ON u.id = s.user_id
       WHERE s.user_id <> ?
-        AND u.is_private = 0
         AND s.user_id NOT IN (SELECT followee_id FROM follows WHERE follower_id = ?)
         AND s.work_id IN (SELECT work_id FROM sightings WHERE user_id = ?)
         AND s.user_id NOT IN (
@@ -127,31 +107,7 @@ export async function suggestedUsers(userId: number, limit = 5) {
 }
 
 export async function toggleLike(userId: number, sightingId: number): Promise<boolean> {
-  const existing = await get(
-    "SELECT 1 FROM likes WHERE user_id = ? AND sighting_id = ?",
-    userId,
-    sightingId,
-  );
-  if (existing) {
-    await run("DELETE FROM likes WHERE user_id = ? AND sighting_id = ?", userId, sightingId);
-    return false;
-  }
-  await run("INSERT INTO likes (user_id, sighting_id) VALUES (?, ?)", userId, sightingId);
-  const owner = await get<{ user_id: number; work_title: string; work_slug: string }>(
-    `SELECT s.user_id, w.title AS work_title, w.slug AS work_slug
-       FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
-    sightingId,
-  );
-  const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
-  if (owner && actor && owner.user_id !== userId) {
-    await run(
-      "INSERT INTO notifications (user_id, kind, body, href) VALUES (?, 'like', ?, ?)",
-      owner.user_id,
-      `@${actor.handle} liked your review of ${owner.work_title}.`,
-      `/work/${owner.work_slug}`,
-    );
-  }
-  return true;
+  return store.toggleLike(await db(), userId, sightingId);
 }
 
 export async function likedByUser(userId: number, sightingIds: number[]): Promise<Set<number>> {
@@ -166,49 +122,40 @@ export async function likedByUser(userId: number, sightingIds: number[]): Promis
 }
 
 export async function addComment(userId: number, sightingId: number, body: string) {
-  const text = body.trim().slice(0, 2000);
-  if (!text) return;
-  const created = await get<{ id: number }>(
-    "INSERT INTO comments (sighting_id, user_id, body) VALUES (?, ?, ?) RETURNING id",
-    sightingId,
-    userId,
-    text,
-  );
-  // Best-effort and off unless VERSO_LAYA_URL is set: a confident screen files
-  // a report for a person to look at, and never hides anything.
-  if (created) {
-    await screenAndReport(await db(), { subjectType: "comment", subjectId: created.id, text }).catch(
-      () => null,
-    );
-  }
-  const owner = await get<{ user_id: number; work_slug: string }>(
-    `SELECT s.user_id, w.slug AS work_slug FROM sightings s
-       JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
-    sightingId,
-  );
-  const actor = await get<{ handle: string }>("SELECT handle FROM users WHERE id = ?", userId);
-  if (owner && actor && owner.user_id !== userId) {
-    await run(
-      "INSERT INTO notifications (user_id, kind, body, href) VALUES (?, 'comment', ?, ?)",
-      owner.user_id,
-      `@${actor.handle} commented on your review.`,
-      `/work/${owner.work_slug}`,
-    );
-  }
+  await store.addComment(await db(), userId, sightingId, body);
 }
 
-export async function commentsFor(sightingId: number) {
+/**
+ * Comments on a sighting, minus anyone the viewer has blocked or who has
+ * blocked the viewer. One staff removed is left out for everyone but its
+ * author, who gets it back with `removed_at` set and where its appeal stands.
+ */
+export async function commentsFor(sightingId: number, viewerId: number | null) {
   return all<{
     id: number;
+    user_id: number;
     body: string;
     created_at: string;
+    removed_at: string | null;
+    appeal: "open" | "restored" | "refused" | null;
     handle: string;
     display_name: string;
   }>(
-    `SELECT c.id, c.body, c.created_at, u.handle, u.display_name
+    `SELECT c.id, c.user_id, c.body, c.created_at, c.removed_at, u.handle, u.display_name,
+            (SELECT a.status FROM appeals a
+              WHERE a.subject_type = 'comment' AND a.subject_id = c.id) AS appeal
        FROM comments c JOIN users u ON u.id = c.user_id
-      WHERE c.sighting_id = ? ORDER BY c.created_at`,
+      WHERE c.sighting_id = ?
+        AND (c.removed_at IS NULL OR c.user_id = ?)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = ? AND b.blocked_id = c.user_id)
+              OR (b.blocked_id = ? AND b.blocker_id = c.user_id))
+      ORDER BY c.created_at, c.id`,
     sightingId,
+    viewerId,
+    viewerId,
+    viewerId,
   );
 }
 

@@ -23,6 +23,8 @@
  *     is not dwell time from a beacon and it is not a location trail.
  */
 
+import { UNLISTED } from "./sighting-store.mjs";
+
 /**
  * @typedef {{visitors: number, sightings: number, works_logged: number,
  *            avg_rating: number | null, rated: number, reviewed: number,
@@ -54,18 +56,23 @@ async function one(db, sql, ...params) {
 const PUBLIC_ONLY = `
   s.is_private = 0
   AND u.is_private = 0
+  AND NOT ${UNLISTED("s.work_id")}
 `;
+
+/** An average, in stars, or nothing until K people stand behind it: five visitors can leave one rating. */
+const AVERAGE = `CASE WHEN COUNT(DISTINCT s.user_id) FILTER (WHERE s.rating IS NOT NULL) >= ${K_ANONYMITY}
+                 THEN AVG(s.rating) / 2.0 END AS avg_rating`;
 
 /**
  * Headline numbers for a venue. Suppressed wholesale if the venue is quiet.
- * @param {any} db @param {number} venueId @returns {VenueOverview}
+ * @param {any} db @param {number} venueId @returns {Promise<VenueOverview>}
  */
 export async function venueOverview(db, venueId) {
   const row = await one(db,
     `SELECT COUNT(DISTINCT s.user_id) AS visitors,
             COUNT(*) AS sightings,
             COUNT(DISTINCT s.work_id) AS works_logged,
-            AVG(s.rating) / 2.0 AS avg_rating,
+            ${AVERAGE},
             SUM(CASE WHEN s.rating IS NOT NULL THEN 1 ELSE 0 END) AS rated,
             SUM(CASE WHEN s.review IS NOT NULL AND trim(s.review) <> '' THEN 1 ELSE 0 END) AS reviewed,
             MIN(COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))) AS first_log,
@@ -81,7 +88,7 @@ export async function venueOverview(db, venueId) {
  * Which works people actually stop at — the question §12 says museums will pay
  * for, and the one their own visitor surveys answer worst.
  */
-/** @param {any} db @param {number} venueId @param {number} limit @returns {WorkAttention[]} */
+/** @param {any} db @param {number} venueId @param {number} limit @returns {Promise<WorkAttention[]>} */
 export async function attentionByWork(db, venueId, limit = 40) {
   const rows = await query(db,
     `SELECT w.id, w.slug, w.title, w.artist_display,
@@ -89,7 +96,7 @@ export async function attentionByWork(db, venueId, limit = 40) {
               WHERE d.work_id = w.id AND d.venue_id = ? AND d.ended_on IS NULL LIMIT 1) AS location_label,
             COUNT(DISTINCT s.user_id) AS visitors,
             COUNT(*) AS sightings,
-            AVG(s.rating) / 2.0 AS avg_rating,
+            ${AVERAGE},
             COUNT(*) - COUNT(DISTINCT s.user_id) AS revisits
        FROM sightings s
        JOIN works w ON w.id = s.work_id
@@ -103,20 +110,12 @@ export async function attentionByWork(db, venueId, limit = 40) {
     limit * 2,
   );
 
-  return rows
-    .filter((row) => row.visitors >= K_ANONYMITY)
-    .slice(0, limit)
-    .map((row) => ({
-      ...row,
-      // Ratings need their own threshold: a work can clear k on sightings and
-      // still have exactly one rating behind its average.
-      avg_rating: row.visitors >= K_ANONYMITY ? row.avg_rating : null,
-    }));
+  return rows.filter((row) => row.visitors >= K_ANONYMITY).slice(0, limit);
 }
 
 /**
  * Room-level attention: which galleries hold people and which they walk through.
- * @param {any} db @param {number} venueId @returns {RoomAttention[]}
+ * @param {any} db @param {number} venueId @returns {Promise<RoomAttention[]>}
  */
 export async function attentionByRoom(db, venueId) {
   const rows = await query(db,
@@ -124,16 +123,17 @@ export async function attentionByRoom(db, venueId) {
             COUNT(DISTINCT s.user_id) AS visitors,
             COUNT(s.id) AS sightings,
             COUNT(DISTINCT s.work_id) AS works_logged,
-            (SELECT COUNT(*) FROM displays d2
-              WHERE d2.venue_id = ? AND d2.ended_on IS NULL
-                AND d2.location_label = d.location_label) AS works_on_view,
-            AVG(s.rating) / 2.0 AS avg_rating
+            hung.works_on_view,
+            ${AVERAGE}
        FROM displays d
+       JOIN (SELECT location_label, COUNT(*) AS works_on_view FROM displays
+              WHERE venue_id = ? AND ended_on IS NULL
+              GROUP BY location_label) hung ON hung.location_label = d.location_label
        JOIN sightings s ON s.work_id = d.work_id AND s.venue_id = d.venue_id
        JOIN users u ON u.id = s.user_id
       WHERE d.venue_id = ? AND d.ended_on IS NULL AND d.location_label IS NOT NULL
         AND ${PUBLIC_ONLY}
-      GROUP BY d.location_label
+      GROUP BY d.location_label, hung.works_on_view
       ORDER BY visitors DESC`,
     venueId,
     venueId,
@@ -143,21 +143,25 @@ export async function attentionByRoom(db, venueId) {
 
 /**
  * Works on view that nobody logs. Usually more actionable than the top of the
- * list, and impossible to suppress-leak: it is an absence, not a person.
+ * list. It counts what was logged in public, like everything here: a work that
+ * dropped off it for a private sighting would tell the museum of that sighting.
  */
-/** @param {any} db @param {number} venueId @param {number} limit @returns {OverlookedWork[]} */
+/** @param {any} db @param {number} venueId @param {number} limit @returns {Promise<OverlookedWork[]>} */
 export async function overlookedWorks(db, venueId, limit = 20) {
   return await query(db,
     `SELECT w.id, w.slug, w.title, w.artist_display, d.location_label
        FROM displays d JOIN works w ON w.id = d.work_id
       WHERE d.venue_id = ? AND d.ended_on IS NULL
-        AND NOT EXISTS (SELECT 1 FROM sightings s WHERE s.work_id = w.id AND s.venue_id = d.venue_id)
+        AND NOT ${UNLISTED("w.id")}
+        AND NOT EXISTS (SELECT 1 FROM sightings s JOIN users u ON u.id = s.user_id
+                         WHERE s.work_id = w.id AND s.venue_id = d.venue_id AND ${PUBLIC_ONLY})
         AND d.location_label IN (
           SELECT d2.location_label FROM displays d2
-            JOIN sightings s2 ON s2.work_id = d2.work_id AND s2.venue_id = d2.venue_id
-           WHERE d2.venue_id = ? AND d2.ended_on IS NULL
+            JOIN sightings s ON s.work_id = d2.work_id AND s.venue_id = d2.venue_id
+            JOIN users u ON u.id = s.user_id
+           WHERE d2.venue_id = ? AND d2.ended_on IS NULL AND ${PUBLIC_ONLY}
            GROUP BY d2.location_label
-          HAVING COUNT(DISTINCT s2.user_id) >= ?)
+          HAVING COUNT(DISTINCT s.user_id) >= ?)
       ORDER BY w.title
       LIMIT ?`,
     venueId,
@@ -169,7 +173,7 @@ export async function overlookedWorks(db, venueId, limit = 20) {
 
 /**
  * Visits over time, weekly, suppressed per bucket.
- * @param {any} db @param {number} venueId @param {number} weeks @returns {WeekBucket[]}
+ * @param {any} db @param {number} venueId @param {number} weeks @returns {Promise<WeekBucket[]>}
  */
 export async function visitsByWeek(db, venueId, weeks = 26) {
   return (await query(db,

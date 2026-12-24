@@ -69,7 +69,7 @@ export async function isBlockedEitherWay(db, a, b) {
   );
 }
 
-/** @returns {number[]} ids this viewer must not see, in either direction. */
+/** @returns {Promise<number[]>} ids this viewer must not see, in either direction. */
 export async function hiddenUserIds(db, viewerId) {
   if (!viewerId) return [];
   const rows = await db
@@ -116,22 +116,157 @@ export async function openReports(db, limit = 50) {
     .all(limit);
 }
 
-export async function resolveReport(db, reportId, staffId, status) {
-  await db.prepare(
-    `UPDATE reports SET status = ?, resolved_by = ?, resolved_at = ${NOW}
-      WHERE id = ?`,
-  ).run(status === "actioned" ? "actioned" : "dismissed", staffId, reportId);
+/** Replies staff have not removed. Read other people's replies with `FROM ${VISIBLE_COMMENTS} c`. */
+export const VISIBLE_COMMENTS = "(SELECT * FROM comments WHERE removed_at IS NULL)";
+
+/**
+ * A review or reply as staff decisions see it: whose it is, the sighting it
+ * sits on, how to name it to its owner, and whether staff have it hidden now.
+ * A review is hidden by an upheld report and not by a column of its own, so
+ * the owner's own switch (review_public) stays theirs through a hide and back.
+ */
+async function subject(db, subjectType, subjectId) {
+  if (subjectType === "sighting") {
+    return db
+      .prepare(
+        `SELECT s.user_id, s.id AS sighting_id, 'review of ' || w.title AS name,
+                EXISTS (SELECT 1 FROM reports r
+                         WHERE r.subject_type = 'sighting' AND r.subject_id = s.id
+                           AND r.status = 'actioned') AS hidden
+           FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = ?`,
+      )
+      .get(subjectId);
+  }
+  if (subjectType === "comment") {
+    return db
+      .prepare(
+        `SELECT user_id, sighting_id, 'reply' AS name, removed_at IS NOT NULL AS hidden
+           FROM comments WHERE id = ?`,
+      )
+      .get(subjectId);
+  }
+  return undefined;
+}
+
+const tell = (db, found, body) =>
+  db
+    .prepare("INSERT INTO notifications (user_id, kind, body, href) VALUES (?, 'moderation', ?, ?)")
+    .run(found.user_id, body, `/sighting/${found.sighting_id}`);
+
+/** Whether staff have this sighting's review hidden from other people. */
+export async function reviewHidden(db, sightingId) {
+  return Boolean((await subject(db, "sighting", sightingId))?.hidden);
 }
 
 /**
- * Hide a sighting's public face without destroying the user's own record.
- * Deleting somebody's diary entry because a stranger disliked the review is a
- * heavier act than the situation usually warrants.
+ * Staff decide an open report. Upholding one hides the review or removes the
+ * reply it is about, for everyone but its owner, who is told and may appeal.
+ * Nothing is deleted: somebody's diary entry, or their side of a conversation,
+ * is theirs, and an appeal has to have something to put back.
  */
-export async function hideSighting(db, sightingId) {
-  await db.prepare("UPDATE sightings SET review_public = 0 WHERE id = ?").run(sightingId);
+export async function resolveReport(db, reportId, staffId, status) {
+  const upheld = status === "actioned";
+  await db.transaction(async (tx) => {
+    const filed = await tx
+      .prepare("SELECT subject_type, subject_id FROM reports WHERE id = ? AND status = 'open'")
+      .get(reportId);
+    if (!filed) return;
+    const before = upheld ? await subject(tx, filed.subject_type, filed.subject_id) : undefined;
+    await tx
+      .prepare(`UPDATE reports SET status = ?, resolved_by = ?, resolved_at = ${NOW} WHERE id = ?`)
+      .run(upheld ? "actioned" : "dismissed", staffId, reportId);
+    if (!before || before.hidden) return;
+    if (filed.subject_type === "comment") {
+      await tx.prepare(`UPDATE comments SET removed_at = ${NOW} WHERE id = ?`).run(filed.subject_id);
+    }
+    await tell(
+      tx,
+      before,
+      `${
+        filed.subject_type === "sighting"
+          ? `Staff hid your ${before.name} from other people.`
+          : "Staff removed a reply of yours."
+      } You can ask them to look again, once.`,
+    );
+  });
 }
 
-export async function deleteComment(db, commentId) {
-  await db.prepare("DELETE FROM comments WHERE id = ?").run(commentId);
+/**
+ * The owner asks staff to look again at what they hid. Once per review or
+ * reply, ever: a second hide after a restore is final.
+ *
+ * @returns {Promise<boolean>} whether an appeal was filed
+ */
+export async function appeal(db, userId, { subjectType, subjectId, note = "" }) {
+  const found = await subject(db, subjectType, subjectId);
+  if (!found?.hidden || found.user_id !== userId) return false;
+  const filed = await db
+    .prepare(
+      `INSERT INTO appeals (user_id, subject_type, subject_id, note)
+       VALUES (?,?,?,?) ON CONFLICT DO NOTHING RETURNING id`,
+    )
+    .get(userId, subjectType, subjectId, String(note).slice(0, 2000));
+  return Boolean(filed);
+}
+
+/** @returns {Promise<{ status: "open" | "restored" | "refused" } | undefined>} */
+export async function appealFor(db, subjectType, subjectId) {
+  return db
+    .prepare("SELECT status FROM appeals WHERE subject_type = ? AND subject_id = ?")
+    .get(subjectType, subjectId);
+}
+
+export async function openAppeals(db) {
+  return db
+    .prepare(
+      `SELECT a.id, a.subject_type, a.subject_id, a.note, a.created_at, u.handle AS owner_handle,
+              CASE a.subject_type
+                WHEN 'sighting' THEN (SELECT s.review FROM sightings s WHERE s.id = a.subject_id)
+                ELSE (SELECT c.body FROM comments c WHERE c.id = a.subject_id)
+              END AS subject_summary,
+              CASE a.subject_type
+                WHEN 'sighting' THEN (SELECT s.id FROM sightings s WHERE s.id = a.subject_id)
+                ELSE (SELECT c.sighting_id FROM comments c WHERE c.id = a.subject_id)
+              END AS sighting_id,
+              (SELECT string_agg(DISTINCT r.reason, ', ') FROM reports r
+                WHERE r.subject_type = a.subject_type AND r.subject_id = a.subject_id
+                  AND r.status = 'actioned') AS reasons
+         FROM appeals a JOIN users u ON u.id = a.user_id
+        WHERE a.status = 'open'
+        ORDER BY a.created_at, a.id`,
+    )
+    .all();
+}
+
+/** Staff answer an open appeal: put the review or reply back, or leave it hidden. */
+export async function resolveAppeal(db, appealId, staffId, restore) {
+  await db.transaction(async (tx) => {
+    const closed = await tx
+      .prepare(
+        `UPDATE appeals SET status = ?, resolved_by = ?, resolved_at = ${NOW}
+          WHERE id = ? AND status = 'open' RETURNING subject_type, subject_id`,
+      )
+      .get(restore ? "restored" : "refused", staffId, appealId);
+    if (!closed) return;
+    const found = await subject(tx, closed.subject_type, closed.subject_id);
+    if (!found) return;
+    if (restore) {
+      await tx
+        .prepare(
+          `UPDATE reports SET status = 'overturned'
+            WHERE subject_type = ? AND subject_id = ? AND status = 'actioned'`,
+        )
+        .run(closed.subject_type, closed.subject_id);
+      if (closed.subject_type === "comment") {
+        await tx.prepare("UPDATE comments SET removed_at = NULL WHERE id = ?").run(closed.subject_id);
+      }
+    }
+    await tell(
+      tx,
+      found,
+      restore
+        ? `Staff looked again and put your ${found.name} back.`
+        : `Staff looked again and kept your ${found.name} ${closed.subject_type === "sighting" ? "hidden" : "removed"}.`,
+    );
+  });
 }

@@ -27,8 +27,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // The database drivers must not be webpack-bundled: PGlite (local/dev) loads
   // its own WASM + data assets by path at runtime, which the RSC bundler's fs
-  // shim breaks; the Neon driver (serverless/prod) is likewise kept native.
-  serverExternalPackages: ["@electric-sql/pglite", "@neondatabase/serverless"],
+  // shim breaks; pg, for a Postgres server, is likewise kept native.
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   // Without this, Next infers the workspace root by walking up for lockfiles
   // and can land on one in the home directory — which silently changes what
   // file tracing includes in a production build.
@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
   // tracing does not follow a readFileSync of a .sql path. Without this it is
   // absent from the serverless bundle and the first request 500s on ENOENT.
   outputFileTracingIncludes: {
-    "/**": ["./src/lib/db/schema.sql"],
+    "/**": ["./src/lib/db/schema.sql", "./assets/fonts/*.woff"],
   },
   poweredByHeader: false,
   // CLAUDE.md is this repo's agent file; without these two `next dev` writes an AGENTS.md.

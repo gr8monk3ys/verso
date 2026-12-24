@@ -1,0 +1,30 @@
+# One mail run: watchlist alerts that have not gone out, then the weekly
+# summaries that are due. Only members who turned mail on in their settings
+# are sent anything.
+#
+#   cp ops/verso-mail.* /etc/systemd/system/
+#   systemctl daemon-reload
+#   systemctl enable --now verso-mail.timer
+#
+# The app does the sending; this only asks it to, on loopback, with the same
+# VERSO_BACKUP_TOKEN the backup uses (/etc/verso.env). Set PORT below if the
+# app does not listen on 3000.
+
+[Unit]
+Description=Verso mail run
+After=network-online.target verso.service
+
+[Service]
+Type=oneshot
+User=verso
+EnvironmentFile=/etc/verso.env
+WorkingDirectory=/srv/verso
+#Environment=PORT=3000
+ExecStart=/usr/bin/node scripts/mail-run.mjs
+
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

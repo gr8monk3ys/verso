@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signInPath } from "@/lib/auth/sign-in-path";
 
 type NavUser = { handle: string; display_name: string } | null;
 
@@ -9,13 +10,21 @@ type NavUser = { handle: string; display_name: string } | null;
 // Popular earns a slot because every other route into the catalogue requires
 // already knowing what you are looking for.
 const ITEMS = [
-  { href: "/", label: "Feed", glyph: "▤" },
-  { href: "/popular", label: "Popular", glyph: "▲" },
-  { href: "/capture", label: "Log", glyph: "◎", primary: true },
-  { href: "/search", label: "Search", glyph: "⌕" },
-  { href: "/me/queue", label: "To rate", glyph: "☆" },
-  { href: "/me", label: "You", glyph: "◈" },
+  { href: "/", label: "Feed", icon: "M4 5h16v14H4z M8 9h8 M8 13h8" },
+  { href: "/popular", label: "Popular", icon: "M4 19V9 M10 19V5 M16 19v-7 M22 19H2" },
+  { href: "/capture", label: "Log", icon: "M12 5v14 M5 12h14", primary: true },
+  { href: "/search", label: "Search", icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l5 5" },
+  { href: "/me/queue", label: "To rate", icon: "M12 4l2.5 5.2 5.5.8-4 4 .9 5.7L12 17l-4.9 2.7.9-5.7-4-4 5.5-.8z" },
+  { href: "/me", label: "You", icon: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21c.8-4 4-6 8-6s7.2 2 8 6" },
 ];
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <path d={path} />
+    </svg>
+  );
+}
 
 export function Nav({
   user,
@@ -35,9 +44,9 @@ export function Nav({
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b rule bg-[var(--color-ink)]/95 backdrop-blur">
+      <header className="bar sticky top-0 z-20 shadow-[0_2px_6px_rgb(50_30_10/0.35)]">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/" className="display text-xl tracking-[0.28em]">
+          <Link href="/" className="display text-2xl font-bold tracking-[0.06em]">
             VERSO
           </Link>
 
@@ -45,28 +54,32 @@ export function Nav({
             <nav className="flex items-center gap-4 text-sm">
               <Link
                 href="/notifications"
-                className="relative text-[var(--color-muted)] hover:text-[var(--color-paper)]"
+                className="relative hover:underline"
               >
                 Alerts
                 {unread > 0 && (
-                  <span className="absolute -right-3 -top-2 rounded-full bg-[var(--color-accent)] px-1.5 text-[10px] font-semibold text-[var(--color-ink)]">
+                  <span className="absolute -right-3 -top-2 rounded-full bg-[var(--color-stamp)] px-1.5 text-[10px] font-semibold text-[var(--color-label)]">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 )}
               </Link>
               <Link
                 href={`/u/${user.handle}`}
-                className="hidden text-[var(--color-muted)] hover:text-[var(--color-paper)] md:inline"
+                className="hidden hover:underline md:inline"
               >
                 @{user.handle}
               </Link>
             </nav>
           ) : (
             <nav className="flex items-center gap-4 text-sm">
-              <Link href="/search" className="text-[var(--color-muted)] hover:text-[var(--color-paper)]">
+              <Link href="/search" className="hover:underline">
                 Catalogue
               </Link>
-              <Link href="/sign-in" className="btn btn-ghost px-3 py-1.5 text-sm">
+              <Link
+                // Back to this page afterwards, unless this page is itself part of signing in.
+                href={signInPath(/^\/(sign-|forgot|reset)/.test(pathname) ? "/" : pathname)}
+                className="btn px-3 py-1.5 text-sm"
+              >
                 Sign in
               </Link>
             </nav>
@@ -81,13 +94,13 @@ export function Nav({
                 href={item.href}
                 className={
                   isActive(item.href)
-                    ? "border-b border-[var(--color-accent)] pb-1"
-                    : "pb-1 text-[var(--color-muted)] hover:text-[var(--color-paper)]"
+                    ? "border-b-2 border-[var(--color-ink)] pb-1 font-semibold"
+                    : "pb-1 hover:underline"
                 }
               >
                 {item.label}
                 {item.href === "/me/queue" && unrated > 0 && (
-                  <span className="ml-1 text-[var(--color-accent)]">{unrated}</span>
+                  <span className="ml-1 font-semibold">{unrated}</span>
                 )}
               </Link>
             ))}
@@ -98,26 +111,26 @@ export function Nav({
       {/* Mobile: the log button sits in the thumb's path, because §9.1's target
           is ten seconds one-handed. */}
       {user && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t rule bg-[var(--color-ink)]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <nav className="bar fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_6px_rgb(50_30_10/0.35)] md:hidden">
           <div className="mx-auto flex max-w-3xl items-stretch justify-around">
             {ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] tracking-wider ${
-                  isActive(item.href) ? "text-[var(--color-paper)]" : "text-[var(--color-muted)]"
+                className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${
+                  isActive(item.href) ? "font-semibold" : ""
                 }`}
               >
                 <span
                   className={
                     item.primary
-                      ? "flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-paper)] text-lg text-[var(--color-ink)]"
-                      : "text-lg leading-none"
+                      ? "flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-ink)] text-[var(--color-label)]"
+                      : "flex h-9 items-center"
                   }
                 >
-                  {item.glyph}
+                  <Icon path={item.icon} />
                 </span>
-                <span className="uppercase">
+                <span>
                   {item.label}
                   {item.href === "/me/queue" && unrated > 0 ? ` ${unrated}` : ""}
                 </span>

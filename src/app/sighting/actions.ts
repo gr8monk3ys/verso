@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, get, run } from "@/lib/db";
-import { currentUser } from "@/lib/auth/session";
-import { deleteSighting, updateSighting } from "@/lib/domain/sightings";
+import { requireUser } from "@/lib/auth/session";
+import { changeSightingWork, deleteSighting, updateSighting } from "@/lib/domain/sightings";
 import { deleteMedia, saveSightingPhoto } from "@/lib/media";
-import { report } from "@/lib/domain/moderation.mjs";
+import { appeal, report } from "@/lib/domain/moderation.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 
 function emptyToNull(value: FormDataEntryValue | null): string | null {
@@ -22,8 +22,7 @@ function emptyToNull(value: FormDataEntryValue | null): string | null {
  * correctable afterwards, including the work itself being wrong.
  */
 export async function editSightingAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
 
   const id = Number(formData.get("sighting_id"));
   const owned = await get<{ id: number }>(
@@ -87,14 +86,12 @@ export async function editSightingAction(formData: FormData) {
     id,
     user.id,
   );
-  if (formData.get("encounter")) {
-    await run(
-      "UPDATE sightings SET encounter = ? WHERE id = ? AND user_id = ?",
-      String(formData.get("encounter")),
-      id,
-      user.id,
-    );
-  }
+  await run(
+    "UPDATE sightings SET encounter = ? WHERE id = ? AND user_id = ?",
+    formData.get("encounter") === "reproduction" ? "reproduction" : "original",
+    id,
+    user.id,
+  );
   await run(
     "UPDATE sightings SET review_public = ? WHERE id = ? AND user_id = ?",
     formData.get("review_public") === "on" ? 1 : 0,
@@ -107,9 +104,21 @@ export async function editSightingAction(formData: FormData) {
   redirect(`/sighting/${id}`);
 }
 
+/** The work itself was the mistake: put the sighting on the one that was meant. */
+export async function changeSightingWorkAction(formData: FormData) {
+  const user = await requireUser("/");
+
+  const id = Number(formData.get("sighting_id"));
+  const changed = await changeSightingWork(id, user.id, Number(formData.get("work_id")));
+  if (!changed) redirect("/");
+
+  revalidatePath(`/sighting/${id}`);
+  revalidatePath(`/u/${user.handle}/diary`);
+  redirect(`/sighting/${id}`);
+}
+
 export async function removeSightingAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   await deleteSighting(Number(formData.get("sighting_id")), user.id);
   revalidatePath(`/u/${user.handle}/diary`);
   redirect(String(formData.get("next") ?? `/u/${user.handle}/diary`));
@@ -117,8 +126,7 @@ export async function removeSightingAction(formData: FormData) {
 
 /** Attach a photo from the sighting page without opening the full edit form. */
 export async function attachPhotoAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/");
   const id = Number(formData.get("sighting_id"));
 
   const photo = await saveSightingPhoto(formData.get("photo") as File | null);
@@ -141,11 +149,27 @@ export async function attachPhotoAction(formData: FormData) {
   revalidatePath(`/sighting/${id}`);
 }
 
-export async function reportAction(formData: FormData) {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+/** The owner of a review staff hid, or a reply staff removed, asks them to look again. */
+export async function appealAction(formData: FormData) {
+  const path = `/sighting/${Number(formData.get("sighting_id"))}`;
+  const user = await requireUser(path);
+  const database = await db();
+  if ((await checkRateLimit(database, `appeal:${user.id}`, { max: 20 })).ok) {
+    const subjectType = String(formData.get("subject_type"));
+    await appeal(database, user.id, {
+      subjectType,
+      subjectId: Number(formData.get("subject_id")),
+      note: String(formData.get("note") ?? ""),
+    });
+  }
+  revalidatePath(path);
+  redirect(path);
+}
 
-  const limit = checkRateLimit(`report:${user.id}`, { max: 20 });
+export async function reportAction(formData: FormData) {
+  const user = await requireUser("/");
+
+  const limit = await checkRateLimit(await db(), `report:${user.id}`, { max: 20 });
   if (!limit.ok) redirect(String(formData.get("next") ?? "/"));
 
   await report(await db(), {

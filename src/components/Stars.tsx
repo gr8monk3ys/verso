@@ -13,7 +13,7 @@ function Star({ fill, className = "" }: { fill: 0 | 0.5 | 1; className?: string 
       <span className="text-[var(--color-line)]">★</span>
       {fill > 0 && (
         <span
-          className="absolute inset-0 overflow-hidden text-[var(--color-accent)]"
+          className="absolute inset-0 overflow-hidden text-[var(--color-stamp)]"
           style={{ width: fill === 1 ? "100%" : "50%" }}
         >
           ★
@@ -45,7 +45,7 @@ export function Stars({
   const sizes = { sm: "text-[13px]", md: "text-base", lg: "text-2xl" };
   return (
     <span
-      className={`${sizes[size]} tracking-[0.06em] ${className}`}
+      className={`${sizes[size]} whitespace-nowrap tracking-[0.06em] ${className}`}
       title={`${value / 2} out of 5`}
       aria-label={`${value / 2} out of 5`}
     >

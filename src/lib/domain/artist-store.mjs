@@ -18,8 +18,10 @@
  * URLs on a rebuild and every link to either would silently point at the other.
  */
 
+import { insertMany, takeIds } from "../db/bulk.mjs";
 import { slugify } from "../text.mjs";
 import { normalizeName, resolveArtists, ulanId } from "./artist-identity.mjs";
+import { UNLISTED } from "./sighting-store.mjs";
 
 /**
  * @param {any} db
@@ -28,36 +30,28 @@ import { normalizeName, resolveArtists, ulanId } from "./artist-identity.mjs";
  *   scripts/ingest/artist-dates.mjs. A sidecar because this table is derived:
  *   the rebuild below throws every row away, so enrichment written directly to
  *   the table would survive exactly until the next catalogue change.
- * @returns {{artists: number, works: number, joined: number, refused: string[]}}
+ * @returns {Promise<{artists: number, works: number, joined: number, refused: string[]}>}
  */
 export async function buildArtists(db, { dates = {} } = {}) {
   const rows = await db
     .prepare(
       `SELECT id, artist_display, artist_qid, artist_ulan
          FROM works
-        WHERE TRIM(artist_display) <> ''
+        WHERE TRIM(artist_display) <> '' AND NOT ${UNLISTED("works.id")}
         ORDER BY id`,
     )
     .all();
 
   const { artists, joined, refused } = resolveArtists(rows);
 
-  // ON DELETE CASCADE clears work_artists with it.
-  await db.exec("DELETE FROM artists");
-
-  const insertArtist = db.prepare(
-    `INSERT INTO artists (slug, qid, display_name, sort_name, ulan, birth_year, death_year, work_count)
-     VALUES (?,?,?,?,?,?,?,?) RETURNING id`,
-  );
-  const link = db.prepare(
-    "INSERT INTO work_artists (work_id, artist_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-  );
-
   // Deterministic order so a rebuild assigns the same slug to the same artist.
   const ordered = [...artists].sort((a, b) => a.key.localeCompare(b.key));
   const taken = new Set();
+  const ids = await takeIds(db, "artists", ordered.length);
+  const artistRows = [];
+  const links = [];
 
-  for (const artist of ordered) {
+  for (const [at, artist] of ordered.entries()) {
     let slug = slugify(artist.displayName || "unattributed");
     if (taken.has(slug)) {
       // The Q-number, not a counter: stable across rebuilds and across machines.
@@ -70,19 +64,27 @@ export async function buildArtists(db, { dates = {} } = {}) {
     taken.add(slug);
 
     const lifeDates = artist.qid ? dates[artist.qid] : undefined;
-    const created = await insertArtist.get(
+    artistRows.push({
+      id: ids[at],
       slug,
-      artist.qid,
-      artist.displayName,
-      sortName(artist.displayName),
-      ulanId(artist.ulan),
-      lifeDates?.born ?? null,
-      lifeDates?.died ?? null,
-      artist.workIds.length,
-    );
-    const artistId = created.id;
-    for (const workId of artist.workIds) await link.run(workId, artistId);
+      qid: artist.qid ?? null,
+      display_name: artist.displayName,
+      sort_name: sortName(artist.displayName),
+      ulan: ulanId(artist.ulan) ?? null,
+      birth_year: lifeDates?.born ?? null,
+      death_year: lifeDates?.died ?? null,
+      work_count: artist.workIds.length,
+    });
+    for (const workId of artist.workIds) links.push({ work_id: workId, artist_id: ids[at] });
   }
+
+  // One transaction, so nobody reads the site between the delete and the rows.
+  await db.transaction(async (tx) => {
+    // ON DELETE CASCADE clears work_artists with it.
+    await tx.exec("DELETE FROM artists");
+    await insertMany(tx, "artists", artistRows);
+    await insertMany(tx, "work_artists", links, "ON CONFLICT DO NOTHING");
+  });
 
   return {
     artists: artists.length,

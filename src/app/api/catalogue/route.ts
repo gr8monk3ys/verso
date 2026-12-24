@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { all } from "@/lib/db";
 import { searchWorks } from "@/lib/domain/works";
-import { venueBySlug } from "@/lib/domain/venues";
+import { venueBySlug, worksAt } from "@/lib/domain/venues";
 import { displayArtist, displayTitle } from "@/lib/format";
+
+/** Every work a phone keeps for one venue; the largest today is under 10,000. */
+const OFFLINE_LIMIT = 20_000;
 
 /**
  * Two jobs:
  *   ?q=…              type-ahead for the capture and search screens
- *   ?venue=slug&full  the whole on-view list for a venue, cached in IndexedDB
+ *   ?venue=slug&full  everything at a venue, cached in IndexedDB
  *                     so search still works in a basement (§9.1)
  */
 export async function GET(request: Request) {
@@ -18,21 +20,7 @@ export async function GET(request: Request) {
 
   if (url.searchParams.has("full")) {
     if (!venue) return NextResponse.json({ error: "unknown venue" }, { status: 404 });
-    const works = await all<{
-      id: number;
-      slug: string;
-      title: string;
-      artist: string;
-      date: string;
-      gallery: string | null;
-    }>(
-      `SELECT w.id, w.slug, w.title, w.artist_display AS artist, w.date_display AS date,
-              d.location_label AS gallery
-         FROM displays d JOIN works w ON w.id = d.work_id
-        WHERE d.venue_id = ? AND d.ended_on IS NULL
-        ORDER BY w.title`,
-      venue.id,
-    );
+    const works = await worksAt(venue.id, { limit: OFFLINE_LIMIT });
     return NextResponse.json(
       {
         venue: { id: venue.id, slug: venue.slug, name: venue.name },
@@ -42,10 +30,13 @@ export async function GET(request: Request) {
         // well, so searching a work by its Chinese title still works in a
         // basement even though the card shows the English one.
         works: works.map((work) => ({
-          ...work,
+          id: work.id,
+          slug: work.slug,
           title: displayTitle(work.title),
-          artist: displayArtist(work.artist),
-          haystack: `${work.title} ${work.artist}`.toLowerCase(),
+          artist: displayArtist(work.artist_display),
+          date: work.date_display,
+          gallery: work.location_label,
+          haystack: `${work.title} ${work.artist_display}`.toLowerCase(),
         })),
       },
       // The catalogue changes slowly; the client also keeps its own copy.

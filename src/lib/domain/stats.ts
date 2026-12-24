@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "@/lib/db";
+import { UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * `effective_date` — the date a sighting actually happened, falling back to
@@ -8,8 +9,12 @@ import { all, get } from "@/lib/db";
  */
 const EFFECTIVE = "COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))";
 
+/** Someone else's numbers leave out what they keep to themselves; the owner's are complete. */
+const privacyFor = (userId: number, viewerId: number | null) =>
+  viewerId === userId ? "" : `AND s.is_private = 0 AND NOT ${UNLISTED("s.work_id")}`;
+
 export async function profileStats(userId: number, viewerId: number | null) {
-  const privacy = viewerId === userId ? "" : "AND s.is_private = 0";
+  const privacy = privacyFor(userId, viewerId);
 
   const totals = (await get<{
     sightings: number;
@@ -109,7 +114,8 @@ export async function profileStats(userId: number, viewerId: number | null) {
  * most effective acquisition surface. Everything here has to be shareable in
  * one screenshot, so it is deliberately a handful of numbers and one list.
  */
-export async function yearInArt(userId: number, year: number) {
+export async function yearInArt(userId: number, year: number, viewerId: number | null) {
+  const privacy = privacyFor(userId, viewerId);
   const range = [`${year}-01-01`, `${year}-12-31`];
 
   const totals = (await get<{
@@ -126,7 +132,7 @@ export async function yearInArt(userId: number, year: number) {
             AVG(s.rating) / 2.0 AS avg_rating,
             SUM(CASE WHEN s.review IS NOT NULL AND trim(s.review) <> '' THEN 1 ELSE 0 END) AS reviews
        FROM sightings s
-      WHERE s.user_id = ? AND ${EFFECTIVE} BETWEEN ? AND ?`,
+      WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} BETWEEN ? AND ?`,
     userId,
     ...range,
   ))!;
@@ -134,7 +140,7 @@ export async function yearInArt(userId: number, year: number) {
   const byMonth = await all<{ month: string; n: number }>(
     `SELECT to_char(${EFFECTIVE}::timestamp, 'MM') AS month, COUNT(*) AS n
        FROM sightings s
-      WHERE s.user_id = ? AND ${EFFECTIVE} BETWEEN ? AND ?
+      WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} BETWEEN ? AND ?
       GROUP BY month ORDER BY month`,
     userId,
     ...range,
@@ -149,7 +155,7 @@ export async function yearInArt(userId: number, year: number) {
   }>(
     `SELECT w.slug, w.title, w.artist_display, s.rating, s.seen_on
        FROM sightings s JOIN works w ON w.id = s.work_id
-      WHERE s.user_id = ? AND s.rating IS NOT NULL AND ${EFFECTIVE} BETWEEN ? AND ?
+      WHERE s.user_id = ? ${privacy} AND s.rating IS NOT NULL AND ${EFFECTIVE} BETWEEN ? AND ?
       ORDER BY s.rating DESC, ${EFFECTIVE} LIMIT 10`,
     userId,
     ...range,
@@ -159,7 +165,7 @@ export async function yearInArt(userId: number, year: number) {
   const newArtists = await all<{ artist_display: string; n: number }>(
     `SELECT w.artist_display, COUNT(*) AS n
        FROM sightings s JOIN works w ON w.id = s.work_id
-      WHERE s.user_id = ? AND w.artist_display <> ''
+      WHERE s.user_id = ? ${privacy} AND w.artist_display <> ''
         AND ${EFFECTIVE} BETWEEN ? AND ?
         AND w.artist_display NOT IN (
           SELECT w2.artist_display FROM sightings s2 JOIN works w2 ON w2.id = s2.work_id
@@ -175,7 +181,7 @@ export async function yearInArt(userId: number, year: number) {
   const busiestDay = await get<{ day: string; n: number }>(
     `SELECT ${EFFECTIVE} AS day, COUNT(*) AS n
        FROM sightings s
-      WHERE s.user_id = ? AND ${EFFECTIVE} BETWEEN ? AND ?
+      WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} BETWEEN ? AND ?
       GROUP BY day ORDER BY n DESC LIMIT 1`,
     userId,
     ...range,
@@ -184,7 +190,7 @@ export async function yearInArt(userId: number, year: number) {
   const venues = await all<{ name: string; slug: string; n: number }>(
     `SELECT v.name, v.slug, COUNT(*) AS n
        FROM sightings s JOIN venues v ON v.id = s.venue_id
-      WHERE s.user_id = ? AND ${EFFECTIVE} BETWEEN ? AND ?
+      WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} BETWEEN ? AND ?
       GROUP BY v.id ORDER BY n DESC LIMIT 5`,
     userId,
     ...range,
@@ -193,11 +199,12 @@ export async function yearInArt(userId: number, year: number) {
   return { year, totals, byMonth, highestRated, newArtists, busiestDay, venues };
 }
 
-export async function loggedYears(userId: number): Promise<number[]> {
+export async function loggedYears(userId: number, viewerId: number | null): Promise<number[]> {
+  const privacy = privacyFor(userId, viewerId);
   return (
     await all<{ y: string }>(
       `SELECT DISTINCT to_char(${EFFECTIVE}::timestamp, 'YYYY') AS y
-       FROM sightings s WHERE s.user_id = ? AND ${EFFECTIVE} IS NOT NULL
+       FROM sightings s WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} IS NOT NULL
       ORDER BY y DESC`,
       userId,
     )

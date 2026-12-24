@@ -1,17 +1,17 @@
 /**
  * The image slot for a work.
  *
- * Most of the catalogue has no image we are allowed to show: the Met's open
- * data excludes images entirely and everything after roughly 1930 is a
- * copyright wall (§10.5). A text-only Work page is an accepted fallback, so
- * the fallback has to look like a decision rather than a broken <img>. It
- * shows the artist's initials in the plate, like a stencilled crate mark.
+ * Works still in copyright have no image we are allowed to show (§10.5), and
+ * neither do some older ones nobody has photographed freely. A text-only Work page is an accepted fallback, so
+ * the fallback has to look like a decision rather than a broken <img>. The work
+ * hangs face to the wall, with the artist's initials on the label at its back.
  *
- * Takes the raw catalogue fields and normalises them itself, because the value
- * that matters most here is the `alt` text — it is read aloud, it is what a
- * failed image leaves behind, and it is the one string on the card that no
- * reviewer ever looks at. Passing the raw title would put "元　廣勝寺　藥師佛法會圖
- * 壁畫|Buddha of Medicine" into a screen reader.
+ * Everywhere but the work page the title is printed right beside the plate, so
+ * the picture is silent to a screen reader: with the title as its `alt`, every
+ * card would be read out twice. A link holding only a plate is a second way to
+ * the same page, so it needs `aria-hidden tabIndex={-1}`. The work page passes
+ * `named`, and the title is normalised here because the raw one would put
+ * "元　廣勝寺　藥師佛法會圖 壁畫|Buddha of Medicine" into a screen reader.
  */
 import { displayArtist, displayTitle } from "@/lib/format";
 
@@ -21,12 +21,15 @@ export function Plate({
   imageUrl,
   className = "",
   ratio = "aspect-[4/5]",
+  named = false,
 }: {
   title: string;
   artist?: string | null;
   imageUrl?: string | null;
   className?: string;
   ratio?: string;
+  /** The picture is the subject of the page, so say what it is. */
+  named?: boolean;
 }) {
   const label = displayTitle(title);
 
@@ -35,10 +38,9 @@ export function Plate({
       // Catalogue images are remote and licensed per-source; next/image would
       // proxy them through our origin, which is a rights question, not a perf
       // one. Plain <img> keeps the request going to the museum that licensed it.
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={imageUrl}
-        alt={label}
+        alt={named ? label : ""}
         loading="lazy"
         className={`${ratio} w-full object-cover plate ${className}`}
       />
@@ -55,10 +57,10 @@ export function Plate({
 
   return (
     <div
-      className={`${ratio} w-full plate flex items-center justify-center ${className}`}
+      className={`${ratio} w-full plate-back flex items-end p-[8%] ${className}`}
       aria-hidden
     >
-      <span className="display text-[var(--color-muted)] text-lg tracking-[0.2em] opacity-70">
+      <span className="display bg-[var(--color-label)] px-1.5 text-sm text-[var(--color-ink)]">
         {initials || "—"}
       </span>
     </div>

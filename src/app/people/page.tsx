@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { all } from "@/lib/db";
 import { isFollowing, suggestedUsers } from "@/lib/domain/social";
 import { publicLists } from "@/lib/domain/lists";
@@ -10,8 +9,7 @@ import { pluralize } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function PeoplePage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/people");
 
   const suggestions = await suggestedUsers(user.id, 10);
   const active = await all<{
@@ -41,7 +39,7 @@ export default async function PeoplePage() {
 
       {suggestions.length > 0 && (
         <section className="mt-6">
-          <h2 className="label-caps mb-2">Overlaps with what you log</h2>
+          <h2 className="section-title mb-2">Overlaps with what you log</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {suggestions.map((person, i) => (
               <li key={person.id} className="flex items-center justify-between gap-3 py-3">
@@ -62,7 +60,7 @@ export default async function PeoplePage() {
       )}
 
       <section className="mt-8">
-        <h2 className="label-caps mb-2">Everyone</h2>
+        <h2 className="section-title mb-2">Everyone</h2>
         <ul className="divide-y divide-[var(--color-line)] border-y rule">
           {active.map((person, i) => (
             <li key={person.id} className="flex items-center justify-between gap-3 py-3">
@@ -84,7 +82,7 @@ export default async function PeoplePage() {
 
       {lists.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Public lists</h2>
+          <h2 className="section-title mb-2">Public lists</h2>
           <ul className="space-y-1 text-sm">
             {lists.map((list) => (
               <li key={list.id}>

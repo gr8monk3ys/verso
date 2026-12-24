@@ -13,8 +13,8 @@
  * --force says so, because the classic way to lose data is a restore tool run in
  * the wrong direction.
  *
- * Stop the server first for a real restore. The app holds one process-wide
- * connection and will not notice the file being replaced underneath it.
+ * Stop the server first for a real restore: a store the app has open is
+ * refused, not replaced underneath it.
  */
 
 import path from "node:path";
@@ -51,7 +51,7 @@ if (!source) {
 if (argv.includes("--verify") && !argv.includes("--from")) {
   const { manifest, matches, actual } = await verifyBackup(source);
   console.log(`${source}`);
-  console.log(`  taken ${manifest.takenAt} · integrity ${manifest.integrity}`);
+  console.log(`  taken ${manifest.takenAt}`);
   console.log(`  checksum ${matches ? "OK" : `MISMATCH (file is ${actual})`}`);
   console.log(`  ${manifest.counts.sightings} sightings · ${manifest.counts.works} works`);
   process.exit(matches ? 0 : 1);
@@ -59,13 +59,21 @@ if (argv.includes("--verify") && !argv.includes("--from")) {
 
 const into = flag("into", null);
 const dbPath = into
-  ? path.join(into, "verso.db")
-  : (process.env.VERSO_DB_PATH ?? path.join("data", "verso.db"));
+  ? path.join(into, "pgdata")
+  : (process.env.VERSO_PGLITE_PATH ?? path.join("data", "pgdata"));
 const mediaDir = into
   ? path.join(into, "media")
   : (process.env.VERSO_MEDIA_DIR ?? path.join("data", "media"));
 
-const result = await restoreBackup({ backupDir: source, dbPath, mediaDir, force: force || !!into });
+const result = await restoreBackup({
+  backupDir: source,
+  dbPath,
+  mediaDir,
+  force: force || !!into,
+}).catch((error) => {
+  console.error(`restore failed: ${error.message}`);
+  process.exit(1);
+});
 
 console.log(`restored ${source} → ${dbPath}`);
 console.log(`  taken ${result.manifest.takenAt}`);

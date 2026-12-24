@@ -1,5 +1,7 @@
 import "server-only";
 import { all, run } from "@/lib/db";
+import { worksAt } from "@/lib/domain/venues";
+import { CURRENT_WORK_ID, UNLISTED } from "@/lib/domain/sighting-store.mjs";
 
 /**
  * Recognition (§9.1, R5).
@@ -56,9 +58,9 @@ export interface RecognitionProvider {
 }
 
 const CANDIDATE_COLUMNS = `
-  w.id AS workId, w.slug, w.title, w.artist_display AS artist,
-  w.date_display AS dateDisplay, w.image_url AS imageUrl,
-  d.location_label AS locationLabel
+  w.id AS "workId", w.slug, w.title, w.artist_display AS artist,
+  w.date_display AS "dateDisplay", w.image_url AS "imageUrl",
+  d.location_label AS "locationLabel"
 `;
 
 /**
@@ -94,8 +96,8 @@ export const galleryPriorProvider: RecognitionProvider = {
               (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id AND s.user_id = ?) AS seen_by_user,
               (SELECT COUNT(*) FROM sightings s WHERE s.work_id = w.id) AS popularity
          FROM displays d JOIN works w ON w.id = d.work_id
-        WHERE d.venue_id = ? AND d.ended_on IS NULL
-          AND (? IS NULL OR d.location_label = ?)
+        WHERE d.venue_id = ? AND d.ended_on IS NULL AND NOT ${UNLISTED("w.id")}
+          AND (?::text IS NULL OR d.location_label = ?)
         ORDER BY popularity DESC
         LIMIT 60`,
       userId ?? 0,
@@ -103,6 +105,23 @@ export const galleryPriorProvider: RecognitionProvider = {
       recentRoom,
       recentRoom,
     );
+
+    // Most museums publish no list of what is on the wall. The best-known works
+    // they keep are a fair first guess, and are labelled as only that.
+    if (!rows.length && !recentRoom) {
+      const kept = await worksAt(venueId, { limit });
+      return kept.map((work) => ({
+        workId: work.id,
+        slug: work.slug,
+        title: work.title,
+        artist: work.artist_display,
+        dateDisplay: work.date_display,
+        imageUrl: work.image_url,
+        locationLabel: null,
+        score: 0.1,
+        basis: "Kept at this museum",
+      }));
+    }
 
     return rows
       .map((row) => {
@@ -217,7 +236,7 @@ export async function recordRecognition(input: {
   await run(
     `INSERT INTO recognition_events (user_id, venue_id, top_work_id, chosen_work_id,
                                      chosen_rank, top_score)
-     VALUES (?,?,?,?,?,?)`,
+     VALUES (?,?,${CURRENT_WORK_ID},${CURRENT_WORK_ID},?,?)`,
     input.userId,
     input.venueId,
     input.topWorkId,

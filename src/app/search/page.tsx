@@ -2,6 +2,12 @@ import Link from "next/link";
 import { searchWorks, worksByTag, type WorkCard } from "@/lib/domain/works";
 import { activeVenues } from "@/lib/domain/venues";
 import { searchArtists } from "@/lib/domain/artists";
+import { searchLists, searchPeople, searchReviews } from "@/lib/domain/search-store.mjs";
+import { currentUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { isInterested } from "@/lib/domain/social";
+import { normalizeTag } from "@/lib/domain/sighting-store.mjs";
+import { FollowInterest } from "@/components/FollowInterest";
 import { Plate } from "@/components/Plate";
 import { Stars } from "@/components/Stars";
 import { displayArtist, displayTitle, pluralize } from "@/lib/format";
@@ -19,8 +25,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
 
   const venues = await activeVenues();
   const venue = venues.find((item) => item.slug === venueSlug);
+  // The biggest few, and the one in use; the rest are reached from a work or a city's museum page.
+  const filters = venues.filter((item, index) => index < 6 || item === venue);
 
+  // Everything that is not the catalogue is searched once there is a real
+  // query, and not while browsing a venue, a tag or what is on view.
+  const everywhere = query.trim().length >= 2 && !tag && !venue && !onView;
   const artists = query.trim().length >= 2 ? await searchArtists(query) : [];
+  const viewerId = everywhere ? ((await currentUser())?.id ?? null) : null;
+  const store = everywhere ? await db() : null;
+  const people = store ? await searchPeople(store, viewerId, query) : [];
+  const lists = store ? await searchLists(store, viewerId, query) : [];
+  const reviews = store ? await searchReviews(store, viewerId, query) : [];
+  const tagKey = normalizeTag(tag);
+  const tagViewer = tagKey ? await currentUser() : null;
   const results: WorkCard[] = tag
     ? await worksByTag(tag)
     : await searchWorks(query, { limit: 60, venueId: venue?.id ?? null, onViewOnly: onView });
@@ -43,16 +61,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <Link
           href={`/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
-          className={venueSlug ? "text-[var(--color-muted)]" : "text-[var(--color-paper)]"}
+          className={venueSlug ? "text-[var(--color-muted)]" : "text-[var(--color-ink)]"}
         >
           All venues
         </Link>
-        {venues.map((item) => (
+        {filters.map((item) => (
           <Link
             key={item.id}
             href={`/search?venue=${item.slug}${query ? `&q=${encodeURIComponent(query)}` : ""}`}
             className={
-              item.slug === venueSlug ? "text-[var(--color-paper)]" : "text-[var(--color-muted)]"
+              item.slug === venueSlug ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]"
             }
           >
             {item.name}
@@ -61,16 +79,26 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       </div>
 
       {tag && (
-        <p className="mt-4 text-sm text-[var(--color-muted)]">
-          Works tagged <span className="text-[var(--color-paper)]">{tag}</span>.
-        </p>
+        <div className="mt-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-[var(--color-muted)]">
+            Works tagged <span className="text-[var(--color-ink)]">{tag}</span>.
+          </p>
+          {tagViewer && tagKey && (
+            <FollowInterest
+              kind="tag"
+              id={tagKey}
+              followed={await isInterested(tagViewer.id, "tag", tagKey)}
+              next="/search"
+            />
+          )}
+        </div>
       )}
 
       {/* Artists first when the query looks like a person: searching "degas"
           should offer his 98 works as one destination, not ninety-eight rows. */}
       {artists.length > 0 && (
         <section className="mt-4">
-          <h2 className="label-caps mb-2">Artists</h2>
+          <h2 className="section-title mb-2">Artists</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {artists.map((artist) => (
               <li key={artist.id}>
@@ -89,18 +117,78 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
         </section>
       )}
 
-      <p className="mt-4 label-caps">
+      {people.length > 0 && (
+        <section className="mt-4">
+          <h2 className="section-title mb-2">People</h2>
+          <ul className="divide-y divide-[var(--color-line)] border-y rule">
+            {people.map((person) => (
+              <li key={person.id}>
+                <Link href={`/u/${person.handle}`} className="flex items-baseline justify-between gap-3 py-2">
+                  <span className="display">{person.display_name}</span>
+                  <span className="text-xs text-[var(--color-muted)]">@{person.handle}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {lists.length > 0 && (
+        <section className="mt-4">
+          <h2 className="section-title mb-2">Lists</h2>
+          <ul className="divide-y divide-[var(--color-line)] border-y rule">
+            {lists.map((list) => (
+              <li key={list.id}>
+                <Link
+                  href={`/u/${list.handle}/list/${list.slug}`}
+                  className="flex items-baseline justify-between gap-3 py-2"
+                >
+                  <span className="display">{list.title}</span>
+                  <span className="shrink-0 text-xs text-[var(--color-muted)]">
+                    {list.display_name} · {pluralize(list.item_count, "work")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {reviews.length > 0 && (
+        <section className="mt-4">
+          <h2 className="section-title mb-2">Reviews</h2>
+          <ul className="divide-y divide-[var(--color-line)] border-y rule">
+            {reviews.map((review) => (
+              <li key={review.id}>
+                <Link href={`/sighting/${review.id}`} className="block py-2">
+                  <p className="line-clamp-2 text-sm">{review.review}</p>
+                  <p className="mt-1 text-xs text-[var(--color-muted)]">
+                    {review.display_name} on {displayTitle(review.work_title)}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="mt-4 caption">
         {results.length === 60 ? "First 60" : pluralize(results.length, "work")}
         {query && ` for “${query}”`}
       </p>
 
       {results.length === 0 ? (
-        <div className="mt-6 border rule p-6 text-center text-sm text-[var(--color-muted)]">
+        <div className="mt-6 slip p-6 text-center text-sm text-[var(--color-muted)]">
           <p>Nothing matched.</p>
           <p className="mt-2">
-            The launch catalogue is what is currently on view at the seeded venues —
-            about 10,000 works. If something you saw is missing, it is probably in
-            storage, on loan, or not yet ingested.
+            If you saw it and it is not here,{" "}
+            <Link
+              href={`/capture/report${query ? `?title=${encodeURIComponent(query)}` : ""}`}
+              className="underline"
+            >
+              add it and log it now
+            </Link>
+            .
           </p>
         </div>
       ) : (

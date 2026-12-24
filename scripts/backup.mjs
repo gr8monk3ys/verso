@@ -4,9 +4,14 @@
  *
  *   node scripts/backup.mjs [--out data/backups] [--keep 7] [--json]
  *
- * Safe to run against a live server: VACUUM INTO takes a read lock, so writers are
- * not blocked and the snapshot is consistent even though WAL means the newest
- * commits may not be in the main file yet.
+ * For a local store (VERSO_PGLITE_PATH). With DATABASE_URL set the database is
+ * a Postgres server with its own backup tools, and this has nothing to do.
+ *
+ * Safe to run against a live server, with one setting. A local store can be
+ * open in one process only, so while the app runs this asks the app for the
+ * snapshot, at http://127.0.0.1:$PORT/api/backup, and the app answers only to
+ * VERSO_BACKUP_TOKEN. Set the same token for both. With the app stopped it
+ * reads the store itself and needs no token.
  *
  * Offsite is not optional in practice. Set VERSO_BACKUP_HOOK to a command that
  * takes the backup directory as its one argument:
@@ -21,8 +26,7 @@
  * does not protect against losing the disk, which is the failure that ends the
  * product.
  *
- * Suggested schedule (crontab, hourly):
- *   0 * * * * cd /srv/verso && /usr/bin/node scripts/backup.mjs >> log/backup.log 2>&1
+ * Schedule it hourly: ops/verso-backup.service.example and its timer.
  */
 
 import path from "node:path";
@@ -34,7 +38,15 @@ const flag = (name, fallback) => {
   return index >= 0 ? argv[index + 1] : fallback;
 };
 
-const dbPath = process.env.VERSO_DB_PATH ?? path.join("data", "verso.db");
+if (process.env.DATABASE_URL) {
+  console.error(
+    "DATABASE_URL is set, so the database is a Postgres server and not a local store. " +
+      "Back it up with the server's own tools: Neon keeps managed backups, and pg_dump covers one you run.",
+  );
+  process.exit(2);
+}
+
+const dbPath = process.env.VERSO_PGLITE_PATH ?? path.join("data", "pgdata");
 const mediaDir = process.env.VERSO_MEDIA_DIR ?? path.join("data", "media");
 const outDir = flag("out", process.env.VERSO_BACKUP_DIR ?? path.join("data", "backups"));
 const keep = Number(flag("keep", process.env.VERSO_BACKUP_KEEP ?? 7));
@@ -46,6 +58,13 @@ const result = await createBackup({
   outDir,
   keep,
   hook: process.env.VERSO_BACKUP_HOOK ?? null,
+  app: {
+    url: `http://127.0.0.1:${process.env.PORT ?? 3000}/api/backup`,
+    token: process.env.VERSO_BACKUP_TOKEN,
+  },
+}).catch((error) => {
+  console.error(`backup failed: ${error.message}`);
+  process.exit(1);
 });
 
 if (json) {
@@ -55,7 +74,7 @@ if (json) {
   const mb = (manifest.db.bytes / 1024 / 1024).toFixed(1);
   console.log(`backup ${dir}`);
   console.log(
-    `  ${mb} MB · integrity ${manifest.integrity} · ` +
+    `  ${mb} MB · loads as a database · ` +
       `${manifest.counts.sightings} sightings · ${manifest.counts.works} works` +
       (manifest.media ? ` · ${manifest.media.files} photos` : " · no media dir"),
   );

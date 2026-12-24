@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 
 export default async function MePage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me");
   redirect(`/u/${user.handle}`);
 }

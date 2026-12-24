@@ -18,12 +18,15 @@
 /**
  * @param {Record<string, string|undefined>} env
  * @param {{exists: (p: string) => boolean, writable: (p: string) => boolean}} fsProbe
- * @param {{dataset?: string|null, guardrailMeasured?: boolean}} state
+ * @param {{dataset?: string|null, storeBusy?: boolean, guardrailMeasured?: boolean}} state
  */
 export function checkAll(env, fsProbe, state = {}) {
   const production = env.NODE_ENV === "production";
   const checks = [];
   const add = (name, status, detail, fix) => checks.push({ name, status, detail, fix });
+  // Neon (or any managed Postgres) is a postgres:// connection string with the
+  // credentials embedded in the URL — there is no separate auth token to set.
+  const remoteDb = /^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "");
 
   // ---------------------------------------------------------------- mail ---
   const mail = env.VERSO_MAIL ?? "log";
@@ -49,8 +52,29 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
+  if (env.VERCEL) {
+    const scheduled = (env.CRON_SECRET ?? "").length >= 16;
+    add(
+      "scheduled mail",
+      scheduled ? "pass" : production ? "fail" : "warn",
+      scheduled
+        ? "the schedule in vercel.json can open /api/mail"
+        : "CRON_SECRET is unset or under 16 characters, so alerts and weekly summaries are never sent",
+      "set CRON_SECRET to `openssl rand -hex 32`",
+    );
+  }
+
   // ------------------------------------------------------------- backups ---
-  if (env.VERSO_BACKUP_HOOK) {
+  if (remoteDb) {
+    add("backups", "pass", "managed Postgres keeps its own");
+  } else if (env.VERSO_BACKUP_HOOK && (env.VERSO_BACKUP_TOKEN ?? "").length < 32) {
+    add(
+      "backups",
+      production ? "fail" : "warn",
+      "the backup cannot snapshot a running app: VERSO_BACKUP_TOKEN is unset or under 32 characters",
+      "set VERSO_BACKUP_TOKEN to `openssl rand -hex 32` for the app and the backup timer",
+    );
+  } else if (env.VERSO_BACKUP_HOOK) {
     add("backups", "pass", `offsite hook: ${env.VERSO_BACKUP_HOOK}`);
   } else {
     add(
@@ -80,6 +104,23 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
+  // ------------------------------------------------------------ payments ---
+  const { STRIPE_SECRET_KEY: stripeKey, STRIPE_PRICE_ID: price, STRIPE_WEBHOOK_SECRET: hook } = env;
+  if (!stripeKey && !price && !hook) {
+    add("payments", "pass", "not set up, so there is no patron tier");
+  } else if (!stripeKey || !price || !hook) {
+    add(
+      "payments",
+      "fail",
+      "half set up: a member could pay and never become a patron",
+      "set STRIPE_SECRET_KEY, STRIPE_PRICE_ID and STRIPE_WEBHOOK_SECRET together, or none of them",
+    );
+  } else if (!/^(sk|rk)_test_/.test(stripeKey)) {
+    add("payments", "fail", "a live Stripe key, which the app refuses (src/lib/billing.ts)", "use a test key");
+  } else {
+    add("payments", "pass", "test mode: nobody is charged");
+  }
+
   // ------------------------------------------------------------- identity ---
   if (env.VERSO_BASE_URL) {
     const https = /^https:\/\//.test(env.VERSO_BASE_URL);
@@ -99,9 +140,6 @@ export function checkAll(env, fsProbe, state = {}) {
   }
 
   // ---------------------------------------------------------------- data ---
-  // Neon (or any managed Postgres) is a postgres:// connection string with the
-  // credentials embedded in the URL — there is no separate auth token to set.
-  const remoteDb = /^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "");
   const onServerless = Boolean(env.VERCEL);
 
   if (remoteDb) {
@@ -152,7 +190,14 @@ export function checkAll(env, fsProbe, state = {}) {
     );
   }
 
-  if (state.dataset === "demo") {
+  if (state.storeBusy) {
+    add(
+      "dataset",
+      "warn",
+      "not checked: the app has the store open, and a local store opens in one process only",
+      "run preflight before starting the app",
+    );
+  } else if (state.dataset === "demo") {
     add(
       "dataset",
       production ? "fail" : "pass",

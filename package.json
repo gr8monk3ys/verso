@@ -10,18 +10,24 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
+    "build:vercel": "node scripts/preflight.mjs --before-vercel-build && npm run build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "db:migrate": "node scripts/db.mjs migrate",
     "db:reset": "node scripts/db.mjs reset",
     "db:seed": "node scripts/db.mjs seed",
     "db:demo": "node scripts/db.mjs demo",
     "ingest:met": "node scripts/ingest/met.mjs",
     "ingest:aic": "node scripts/ingest/aic.mjs",
+    "ingest:met-images": "node scripts/ingest/met-images.mjs",
+    "ingest:world": "node scripts/ingest/world.mjs",
+    "catalogue:build": "node scripts/ingest/build.mjs",
     "reconcile": "node scripts/ingest/reconcile.mjs",
     "metrics": "node scripts/metrics.mjs",
     "preflight": "node scripts/preflight.mjs",
     "backup": "node scripts/backup.mjs",
+    "mail": "node scripts/mail-run.mjs",
     "backup:verify": "node scripts/restore.mjs --latest --verify",
     "backup:drill": "node scripts/restore.mjs --latest --into .drill && rm -rf .drill",
     "restore": "node scripts/restore.mjs",
@@ -29,20 +35,25 @@
     "eval:catalogue:replay": "node scripts/eval-reconciliation.mjs --arm accession --limit 120 --replay data/eval/reconciliation.json",
     "eval:catalogue:label": "node scripts/eval-reconciliation.mjs --arm label --limit 40",
     "test": "node --test \"tests/*.test.mjs\"",
-    "check": "npm run typecheck && npm run depcruise && npm test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run depcruise && npm test && npm run build",
     "verify": "npm run check && npm run db:reset && npm run db:seed && npm run db:demo && npm run metrics",
     "depcruise": "depcruise src",
     "test:e2e": "playwright test",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "e2e:server": "npm run db:reset && npm run db:seed && npm run db:demo && npm run build && npm run start"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
-    "@neondatabase/serverless": "^1.1.0",
+    "@fontsource-variable/besley": "^5.3.1",
     "@vercel/blob": "^2.7.0",
+    "@vercel/functions": "^4.0.7",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.4.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
@@ -53,16 +64,18 @@
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
     "dependency-cruiser": "^18.8.0",
+    "eslint": "10.17.0",
     "simple-git-hooks": "^2.14.0",
     "tailwindcss": "4.1.13",
-    "typescript": "5.9.2"
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.75.0"
   },
   "overrides": {
     "postcss": "^8.5.18",
-    "sharp": "^0.35.0",
+    "sharp": "$sharp",
     "zod": "$zod"
   },
   "simple-git-hooks": {
-    "pre-commit": "npm run typecheck && npm run depcruise"
+    "pre-commit": "npm run typecheck && npm run lint && npm run depcruise"
   }
 }

@@ -8,6 +8,8 @@ test("a password reset token never leaves the process", () => {
   // on the other end of the webhook.
   assert.equal(redactPath("/reset/abc123secret"), "/reset/[redacted]");
   assert.equal(redactPath("/reset/abc123secret?next=/me"), "/reset/[redacted]");
+  assert.equal(redactPath("/unsubscribe/abc123secret"), "/unsubscribe/[redacted]");
+  assert.equal(redactPath("/confirm-mail/abc123secret?done=1"), "/confirm-mail/[redacted]");
 });
 
 test("query strings are dropped wholesale", () => {

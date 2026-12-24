@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { PhotoInput } from "@/components/PhotoInput";
 import { StarInput } from "@/components/Stars";
 import { editSightingAction, removeSightingAction } from "@/app/sighting/actions";
+import { VenueOptions } from "@/components/VenueOptions";
 
 type Editable = {
   id: number;
@@ -43,7 +45,7 @@ export function EditSightingForm({
   venues,
 }: {
   sighting: Editable;
-  venues: { id: number; name: string }[];
+  venues: { id: number; name: string; city: string }[];
 }) {
   const [precision, setPrecision] = useState(sighting.datePrecision);
   const [confirming, setConfirming] = useState(false);
@@ -55,7 +57,7 @@ export function EditSightingForm({
         <input type="hidden" name="date_precision" value={precision} />
 
         <div>
-          <span className="label-caps">Rating</span>
+          <span className="caption">Rating</span>
           <div className="mt-1">
             <StarInput name="rating" defaultValue={sighting.rating} />
           </div>
@@ -63,7 +65,7 @@ export function EditSightingForm({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="label-caps">When</span>
+            <span className="caption">When</span>
             <input
               type="date"
               name="seen_on"
@@ -73,7 +75,7 @@ export function EditSightingForm({
             />
           </label>
           <label className="block">
-            <span className="label-caps">How sure of the date</span>
+            <span className="caption">How sure of the date</span>
             <select
               className="field mt-1"
               value={precision}
@@ -88,33 +90,32 @@ export function EditSightingForm({
         </div>
 
         <label className="block">
-          <span className="label-caps">Where</span>
+          <span className="caption">Where</span>
           <select
             name="venue_id"
             defaultValue={sighting.venueId ?? ""}
             className="field mt-1"
           >
             <option value="">Not sure</option>
-            {venues.map((venue) => (
-              <option key={venue.id} value={venue.id}>
-                {venue.name}
-              </option>
-            ))}
+            <VenueOptions venues={venues} />
           </select>
         </label>
 
-        <label className="block">
-          <span className="label-caps">Review</span>
+        <div>
+          <label htmlFor="review" className="caption block">
+            Review
+          </label>
           <textarea
+            id="review"
             name="review"
             rows={6}
             defaultValue={sighting.review ?? ""}
             className="field mt-1"
           />
-        </label>
+        </div>
 
         <label className="block">
-          <span className="label-caps">Tags</span>
+          <span className="caption">Tags</span>
           <input
             name="tags"
             defaultValue={sighting.tags}
@@ -124,7 +125,7 @@ export function EditSightingForm({
         </label>
 
         <label className="block">
-          <span className="label-caps">Private note</span>
+          <span className="caption">Private note</span>
           <input
             name="private_note"
             defaultValue={sighting.privateNote ?? ""}
@@ -133,17 +134,16 @@ export function EditSightingForm({
         </label>
 
         <div>
-          <span className="label-caps">Your photo</span>
+          <span className="caption">Your photo</span>
           {sighting.photoUrl && (
             <div className="mt-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={sighting.photoUrl} alt="" className="max-h-48 border rule" />
               <label className="mt-1 flex items-center gap-2 text-sm">
                 <input type="checkbox" name="remove_photo" /> Remove this photo
               </label>
             </div>
           )}
-          <input type="file" name="photo" accept="image/*" className="field mt-1 text-sm" />
+          <PhotoInput className="field mt-1 text-sm" />
         </div>
 
         <div className="space-y-2 border-t rule pt-3 text-sm">

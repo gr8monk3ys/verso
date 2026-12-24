@@ -1,3 +1,5 @@
+import { db } from "@/lib/db";
+import { missingWork } from "@/lib/domain/missing-works.mjs";
 import { ratingSummary, workBySlug } from "@/lib/domain/works";
 import { displayArtist, displayTitle } from "@/lib/format";
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
@@ -9,7 +11,7 @@ export const alt = "A work on Verso";
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const work = await workBySlug(slug);
-  if (!work) return ogCard({ title: "Not in the catalogue" });
+  if (!work || (await missingWork(await db(), work.id))) return ogCard({ title: "Not in the catalogue" });
 
   const summary = await ratingSummary(work.id);
   return ogCard({

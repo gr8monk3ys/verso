@@ -1,12 +1,20 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { signInPath } from "@/lib/auth/sign-in-path";
+import { notFound, permanentRedirect } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
+import { currentStaff } from "@/lib/auth/staff";
+import { db } from "@/lib/db";
+import { missingWork } from "@/lib/domain/missing-works.mjs";
+import { UncheckedNotice } from "@/components/UncheckedNotice";
 import {
   popularReviews,
   recentSightingsForWork,
   sightingsForUser,
 } from "@/lib/domain/sightings";
 import {
+  mergedWorkSlug,
   ratingSummary,
   relatedWorks,
   topTagsForWork,
@@ -32,6 +40,22 @@ import {
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const work = await workBySlug(slug);
+  if (!work || (await missingWork(await db(), work.id))) return { title: "Not here — Verso" };
+  const maker = displayArtist(work.artist_display);
+  return pageMetadata({
+    path: `/work/${work.slug}`,
+    title: `${displayTitle(work.title)}, ${maker} — Verso`,
+    description: `${[maker, work.date_display].filter(Boolean).join(", ")}. Where it hangs, how people rate it, and what they wrote after standing in front of it.`,
+  });
+}
+
 export default async function WorkPage({
   params,
   searchParams,
@@ -42,18 +66,28 @@ export default async function WorkPage({
   const { slug } = await params;
   const { favourite: favouriteError } = await searchParams;
   const work = await workBySlug(slug);
-  if (!work) notFound();
+  if (!work) {
+    const merged = await mergedWorkSlug(slug);
+    if (merged) permanentRedirect(`/work/${merged}`);
+    notFound();
+  }
 
   const user = await currentUser();
+  const unchecked = await missingWork(await db(), work.id);
+  if (unchecked && !(user && user.id === unchecked.user_id) && !(await currentStaff())) notFound();
   const summary = await ratingSummary(work.id);
   const makers = await artistsForWork(work.id);
   const display = await whereIsIt(work.id);
-  const reviews = await popularReviews(work.id, 8);
-  const recent = await recentSightingsForWork(work.id, 8);
+  const reviews = await popularReviews(work.id, 8, user?.id ?? null);
+  const recent = await recentSightingsForWork(work.id, 8, user?.id ?? null);
   const tags = await topTagsForWork(work.id);
   const related = await relatedWorks(work, 6);
   const inLists = await listsFeaturingWork(work.id);
-  const venues = (await activeVenues()).map((venue) => ({ id: venue.id, name: venue.name }));
+  const venues = (await activeVenues()).map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    city: venue.city,
+  }));
   const logVenueId = display?.venue_id ?? work.home_venue_id ?? null;
   // Mapped to fresh objects, same as venues above: postgres rows are plain objects, but keeping this explicit map is
   // null-prototype, which a client component prop refuses to serialize.
@@ -71,11 +105,19 @@ export default async function WorkPage({
 
   return (
     <article className="pb-10">
-      <header className="flex gap-4">
-        <div className="w-28 shrink-0 md:w-40">
-          <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
+      {unchecked && <UncheckedNotice status={unchecked.status} />}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        {/* The one screen where the picture is the subject: whole, never cropped. */}
+        <div className={work.image_url ? "w-full shrink-0 sm:w-64 md:w-96" : "w-28 shrink-0 md:w-40"}>
+          <Plate
+            title={work.title}
+            artist={work.artist_display}
+            imageUrl={work.image_url}
+            ratio={work.image_url ? "" : undefined}
+            named
+          />
         </div>
-        <div className="min-w-0">
+        <div className="pasted min-w-0 sm:flex-1">
           <h1 className="display text-2xl leading-tight md:text-3xl">
             {displayTitle(work.title)}
           </h1>
@@ -119,7 +161,7 @@ export default async function WorkPage({
       </header>
 
       {/* Where is it? The answer nobody else can give (§10.3). */}
-      <section className="mt-5 border rule px-4 py-3 text-sm">
+      <section className="mt-5 slip px-4 py-3 text-sm">
         {display ? (
           <>
             <p>
@@ -139,8 +181,17 @@ export default async function WorkPage({
           </>
         ) : (
           <p className="text-[var(--color-muted)]">
-            Not currently known to be on view. Most of any collection is in storage;
-            if you see it, logging it puts it back on the map.
+            {work.venue_slug && (
+              <>
+                Kept at{" "}
+                <Link href={`/venue/${work.venue_slug}`} className="underline">
+                  {work.venue_name}
+                </Link>
+                .{" "}
+              </>
+            )}
+            Not currently known to be on view. If you see it, logging it puts it back
+            on the map.
           </p>
         )}
       </section>
@@ -157,7 +208,7 @@ export default async function WorkPage({
           />
 
           {favouriteError && (
-            <p className="border rule bg-[var(--color-ink-soft)] px-4 py-2 text-sm">
+            <p className="slip px-4 py-2 text-sm">
               {favouriteError === "full"
                 ? `Your favourites are full. Remove one on your profile to make room.`
                 : `You can only favourite a work you have logged.`}
@@ -198,7 +249,7 @@ export default async function WorkPage({
               <form action={addToListAction} className="flex gap-2">
                 <input type="hidden" name="work_id" value={work.id} />
                 <input type="hidden" name="next" value={path} />
-                <select name="list_id" className="field py-1.5 text-sm">
+                <select name="list_id" aria-label="List" className="field py-1.5 text-sm">
                   {myLists.map((list) => (
                     <option key={list.id} value={list.id}>
                       {list.title}
@@ -211,12 +262,14 @@ export default async function WorkPage({
           </div>
 
           {mine.length > 0 && (
-            <div className="border rule px-4 py-3 text-sm">
-              <p className="label-caps mb-1">You&apos;ve seen this {mine.length}×</p>
-              <ul className="space-y-1">
+            <div className="slip px-4 py-3 text-sm">
+              <p className="caption mb-1">You&apos;ve seen this {mine.length}×</p>
+              <ul aria-label="Your sightings of this work">
                 {mine.map((sighting) => (
                   <li key={sighting.id} className="flex items-center gap-2">
-                    <span>{formatSeenOn(sighting.seen_on, sighting.date_precision)}</span>
+                    <Link href={`/sighting/${sighting.id}`} className="inline-block py-1 underline">
+                      {formatSeenOn(sighting.seen_on, sighting.date_precision)}
+                    </Link>
                     <Stars value={sighting.rating} />
                     {sighting.venue_name && (
                       <span className="text-[var(--color-muted)]">{sighting.venue_name}</span>
@@ -229,7 +282,7 @@ export default async function WorkPage({
         </section>
       ) : (
         <p className="mt-4 text-sm text-[var(--color-muted)]">
-          <Link href="/sign-in" className="underline">
+          <Link href={signInPath(path)} className="underline">
             Sign in
           </Link>{" "}
           to log this work.
@@ -238,12 +291,12 @@ export default async function WorkPage({
 
       {summary.count > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Ratings</h2>
+          <h2 className="section-title mb-2">Ratings</h2>
           <div className="flex items-end gap-1">
             {summary.distribution.map((bucket) => (
               <div key={bucket.stars} className="flex-1 text-center">
                 <div
-                  className="mx-auto w-full bg-[var(--color-accent)]/70"
+                  className="mx-auto w-full bg-[var(--color-stamp)]/70"
                   style={{ height: `${Math.max(2, (bucket.count / maxBar) * 60)}px` }}
                   title={`${bucket.stars} stars · ${bucket.count}`}
                 />
@@ -258,13 +311,13 @@ export default async function WorkPage({
 
       {tags.length > 0 && (
         <section className="mt-6">
-          <h2 className="label-caps mb-2">Tagged</h2>
+          <h2 className="section-title mb-2">Tagged</h2>
           <ul className="flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <li key={tag.tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(tag.tag)}`}
-                  className="border rule px-2 py-0.5 text-xs text-[var(--color-muted)]"
+                  className="slip px-2 py-0.5 text-xs text-[var(--color-muted)]"
                 >
                   {tag.tag} {tag.n}
                 </Link>
@@ -275,7 +328,7 @@ export default async function WorkPage({
       )}
 
       <section className="mt-8">
-        <h2 className="label-caps mb-2">Reviews</h2>
+        <h2 className="section-title mb-2">Reviews</h2>
         {reviews.length === 0 ? (
           <p className="text-sm text-[var(--color-muted)]">
             Nobody has written about this yet.
@@ -290,7 +343,7 @@ export default async function WorkPage({
                 canLike={Boolean(user)}
                 next={path}
               />
-              <Comments sightingId={review.id} path={path} canComment={Boolean(user)} />
+              <Comments sightingId={review.id} viewerId={user?.id ?? null} path={path} canComment={Boolean(user)} />
             </div>
           ))
         )}
@@ -298,7 +351,7 @@ export default async function WorkPage({
 
       {inLists.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Appears in lists</h2>
+          <h2 className="section-title mb-2">Appears in lists</h2>
           <ul className="space-y-1 text-sm">
             {inLists.map((list) => (
               <li key={list.id}>
@@ -314,7 +367,7 @@ export default async function WorkPage({
 
       {recent.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Recently seen by</h2>
+          <h2 className="section-title mb-2">Recently seen by</h2>
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {recent.map((sighting) => (
               <li key={sighting.id}>
@@ -330,7 +383,7 @@ export default async function WorkPage({
 
       {related.length > 0 && (
         <section className="mt-8">
-          <h2 className="label-caps mb-2">Nearby and related</h2>
+          <h2 className="section-title mb-2">Nearby and related</h2>
           <ul className="grid grid-cols-3 gap-3 md:grid-cols-6">
             {related.map((item) => (
               <li key={item.id}>
@@ -351,7 +404,7 @@ export default async function WorkPage({
       {/* Catalogue provenance. If we claim the reconciliation is the product
           work (§10.2), it has to be inspectable. */}
       <section className="mt-10 border-t rule pt-4 text-xs text-[var(--color-muted)]">
-        <h2 className="label-caps mb-2">Catalogue record</h2>
+        <h2 className="section-title mb-2">Catalogue record</h2>
         <dl className="grid grid-cols-[8rem_1fr] gap-y-1">
           {work.dimensions && (
             <>
@@ -395,7 +448,7 @@ export default async function WorkPage({
               ? `Image ${work.image_licence ?? "licensed"} · ${work.image_credit ?? work.source_name}`
               : work.is_public_domain
                 ? "Public domain work · no image licensed for display here yet"
-                : "In copyright · text-only record"}
+                : "Rights not cleared · text-only record"}
           </dd>
         </dl>
       </section>
@@ -405,14 +458,16 @@ export default async function WorkPage({
 
 async function Comments({
   sightingId,
+  viewerId,
   path,
   canComment,
 }: {
   sightingId: number;
+  viewerId: number | null;
   path: string;
   canComment: boolean;
 }) {
-  const comments = await commentsFor(sightingId);
+  const comments = await commentsFor(sightingId, viewerId);
   if (!comments.length && !canComment) return null;
 
   return (

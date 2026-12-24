@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { del as blobDelete, get as blobGet, put as blobPut } from "@vercel/blob";
+import { preparePhoto } from "./photo.mjs";
 
 /**
  * User photographs attached to a sighting.
@@ -77,12 +78,14 @@ export async function saveSightingPhoto(file: File | null): Promise<SavedPhoto |
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = detectImage(bytes);
-  if (!kind) return { error: "That doesn't look like a JPEG, PNG or WebP." };
+  if (!detectImage(bytes)) return { error: "That doesn't look like a JPEG, PNG or WebP." };
+
+  const picture = await preparePhoto(bytes);
+  if (!picture) return { error: "That photo could not be read. Try another one." };
 
   const now = new Date();
   const folder = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-  const name = `${randomUUID()}.${kind.ext}`;
+  const name = `${randomUUID()}.jpg`;
   const relative = `${folder}/${name}`;
 
   if (USE_BLOB) {
@@ -90,16 +93,16 @@ export async function saveSightingPhoto(file: File | null): Promise<SavedPhoto |
     // the authorising route. addRandomSuffix is off because the UUID already
     // makes the key unique and we want the stored key to be exactly what we
     // read back.
-    await blobPut(relative, Buffer.from(bytes), {
+    await blobPut(relative, picture, {
       access: "private",
-      contentType: kind.mime,
+      contentType: "image/jpeg",
       addRandomSuffix: false,
     });
     return { path: relative };
   }
 
   await mkdir(path.join(MEDIA_DIR, folder), { recursive: true });
-  await writeFile(path.join(MEDIA_DIR, relative), bytes);
+  await writeFile(path.join(MEDIA_DIR, relative), picture);
   return { path: relative };
 }
 

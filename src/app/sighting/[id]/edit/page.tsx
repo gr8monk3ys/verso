@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
 import { sightingById } from "@/lib/domain/sightings";
 import { activeVenues } from "@/lib/domain/venues";
 import { photoUrl } from "@/lib/media";
@@ -19,27 +19,35 @@ export default async function EditSightingPage({
   const { id } = await params;
   const { error } = await searchParams;
 
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser(`/sighting/${id}/edit`);
 
-  const sighting = await sightingById(Number(id));
+  const sighting = await sightingById(Number(id), user.id);
   if (!sighting) notFound();
   if (sighting.user_id !== user.id) notFound();
 
-  const venues = (await activeVenues()).map((venue) => ({ id: venue.id, name: venue.name }));
+  const venues = (await activeVenues()).map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    city: venue.city,
+  }));
 
   return (
     <div className="pb-10">
-      <p className="label-caps">
+      <p className="caption">
         <Link href={`/sighting/${sighting.id}`}>← Back</Link>
       </p>
       <h1 className="display mt-1 text-2xl">{displayTitle(sighting.work_title)}</h1>
       <p className="text-sm text-[var(--color-muted)]">
         {displayArtist(sighting.work_artist)}
       </p>
+      <p className="mt-2 text-sm">
+        <Link href={`/sighting/${sighting.id}/edit/work`} className="underline">
+          Not the work you saw? Change it
+        </Link>
+      </p>
 
       {typeof error === "string" && (
-        <p className="mt-4 border border-[var(--color-accent)] px-3 py-2 text-sm">{error}</p>
+        <p className="mt-4 border border-[var(--color-stamp)] px-3 py-2 text-sm">{error}</p>
       )}
 
       <EditSightingForm

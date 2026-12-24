@@ -54,6 +54,17 @@ CREATE TABLE IF NOT EXISTS follows (
   PRIMARY KEY (follower_id, followee_id),
   CHECK (follower_id <> followee_id)
 );
+
+-- What a member follows besides people. An artist or venue is named by slug and
+-- a tag by its text: the artists table is rebuilt from the catalogue and gives
+-- out new ids each time, and a slug is what survives the rebuild.
+CREATE TABLE IF NOT EXISTS interests (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('artist', 'venue', 'tag')),
+  key        TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
+  PRIMARY KEY (user_id, kind, key)
+);
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 
 -- --------------------------------------------------------------- places ----
@@ -106,23 +117,32 @@ CREATE TABLE IF NOT EXISTS works (
   source_name    TEXT NOT NULL DEFAULT '',
   source_url     TEXT,
   created_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
-  updated_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
-  -- Full-text search, generated and always in sync — this is what FTS5 and its
-  -- three triggers did, in one column. 'simple' means no stemming (closest to
-  -- FTS5's unicode61 tokenizer); the weights preserve FTS5's bm25 intent that a
-  -- title hit outranks an artist hit outranks the rest.
-  search tsvector GENERATED ALWAYS AS (
-    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
-    setweight(to_tsvector('simple', coalesce(artist_display, '')), 'B') ||
-    setweight(to_tsvector('simple', coalesce(date_display, '')), 'C') ||
-    setweight(to_tsvector('simple', coalesce(medium, '')), 'D') ||
-    setweight(to_tsvector('simple', coalesce(culture, '')), 'D')
-  ) STORED
+  updated_at     TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')
 );
+
+-- Full-text search, generated and always in sync. 'simple' means no stemming;
+-- the weights say a title hit outranks an artist hit outranks the rest. The
+-- text is indexed without its accents, so "elegie" finds "Élégie": the query
+-- is folded the same way in domain/search-store.mjs. This replaces the column
+-- `search`, which kept the accents. A database made before the change swaps
+-- the columns once; the check first means no later boot locks the table.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = current_schema() AND table_name = 'works' AND column_name = 'search_text') THEN
+    ALTER TABLE works DROP COLUMN IF EXISTS search;
+    ALTER TABLE works ADD COLUMN search_text tsvector GENERATED ALWAYS AS (
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(title, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'A') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(artist_display, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'B') ||
+      setweight(to_tsvector('simple', coalesce(date_display, '')), 'C') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(medium, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'D') ||
+      setweight(to_tsvector('simple', regexp_replace(normalize(coalesce(culture, ''), NFD), '[\u0300-\u036f]', '', 'g')), 'D')
+    ) STORED;
+  END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS idx_works_search_text ON works USING gin(search_text);
 CREATE INDEX IF NOT EXISTS idx_works_qid ON works(wikidata_qid);
 CREATE INDEX IF NOT EXISTS idx_works_home_venue ON works(home_venue_id);
 CREATE INDEX IF NOT EXISTS idx_works_artist_sort ON works(artist_sort);
-CREATE INDEX IF NOT EXISTS idx_works_search ON works USING gin(search);
 
 -- One row per external identity a work is known by. Never overwrite a
 -- museum's identifier with someone else's — keep them side by side.
@@ -247,8 +267,11 @@ CREATE TABLE IF NOT EXISTS comments (
   sighting_id INTEGER NOT NULL REFERENCES sightings(id) ON DELETE CASCADE,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   body        TEXT NOT NULL,
-  created_at  TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')
+  created_at  TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
+  -- Set when staff remove it. The row is kept so an appeal can put it back.
+  removed_at  TEXT
 );
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS removed_at TEXT;
 CREATE INDEX IF NOT EXISTS idx_comments_sighting ON comments(sighting_id);
 
 -- ----------------------------------------------------------------- lists --
@@ -319,6 +342,27 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
 
+-- Mail a member asked for. No row means no mail: both kinds are off until they
+-- are turned on in settings, and nothing is sent until `confirmed`, which only
+-- someone reading mail at the address can set. `token` is the link in every
+-- message, to confirm and to unsubscribe; it is random, never changes, is never
+-- shown in the app, and works without a session.
+CREATE TABLE IF NOT EXISTS mail_settings (
+  user_id   INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  alerts    INTEGER NOT NULL DEFAULT 0,
+  digest    INTEGER NOT NULL DEFAULT 0,
+  confirmed INTEGER NOT NULL DEFAULT 0,
+  token     TEXT NOT NULL UNIQUE,
+  digest_at TEXT
+);
+
+-- A notification that has been put in a message, or that was already in Alerts
+-- when mail was turned on. A run claims a notification by inserting its row
+-- before sending, so two runs cannot both mail it.
+CREATE TABLE IF NOT EXISTS mailed_notifications (
+  notification_id INTEGER PRIMARY KEY REFERENCES notifications(id) ON DELETE CASCADE
+);
+
 -- ------------------------------------------------------------ telemetry ---
 
 -- Recognition guardrail (§13): every confirmed match, and every correction.
@@ -362,6 +406,15 @@ CREATE INDEX IF NOT EXISTS idx_recon_status ON reconciliation_candidates(status,
 -- Account lifecycle, moderation and catalogue requests.
 -- ======================================================================
 
+-- Attempt counters for the rate limiter (src/lib/rate-limit.mjs). In the
+-- database so every instance and every restart shares one count.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key      TEXT PRIMARY KEY,
+  count    INTEGER NOT NULL,
+  reset_at BIGINT NOT NULL              -- epoch milliseconds
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
+
 -- Single-use password reset tokens. Stored hashed: a leaked database should
 -- not hand over working reset links the way a leaked plaintext table would.
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -393,7 +446,7 @@ CREATE TABLE IF NOT EXISTS reports (
   subject_id   INTEGER NOT NULL,
   reason       TEXT NOT NULL,
   note         TEXT NOT NULL DEFAULT '',
-  -- open | actioned | dismissed
+  -- open | actioned | dismissed | overturned (actioned, then undone on appeal)
   status       TEXT NOT NULL DEFAULT 'open',
   created_at   TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
   resolved_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -401,6 +454,24 @@ CREATE TABLE IF NOT EXISTS reports (
   UNIQUE (reporter_id, subject_type, subject_id)
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at DESC);
+-- "Was a report on this one upheld" is asked for every review shown to a stranger.
+CREATE INDEX IF NOT EXISTS idx_reports_subject ON reports(subject_type, subject_id);
+
+-- The owner of a review staff hid, or a reply staff removed, asks them to look
+-- again. One row per subject for good: there is no second appeal.
+CREATE TABLE IF NOT EXISTS appeals (
+  id           INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_type TEXT NOT NULL CHECK (subject_type IN ('sighting', 'comment')),
+  subject_id   INTEGER NOT NULL,
+  note         TEXT NOT NULL DEFAULT '',
+  status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'restored', 'refused')),
+  created_at   TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'),
+  resolved_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  resolved_at  TEXT,
+  UNIQUE (subject_type, subject_id)
+);
+CREATE INDEX IF NOT EXISTS idx_appeals_status ON appeals(status, created_at);
 
 -- "It's on the wall in front of me and it isn't in your catalogue." Without
 -- this the capture screen has a dead end, which is the one place the product
@@ -419,6 +490,21 @@ CREATE TABLE IF NOT EXISTS work_requests (
   created_at  TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')
 );
 CREATE INDEX IF NOT EXISTS idx_work_requests_status ON work_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_work_requests_work ON work_requests(work_id) WHERE work_id IS NOT NULL;
+
+-- ---------------------------------------------------------------------------
+-- Members who pay. A copy of how Stripe says things stand, made by
+-- domain/patrons.mjs. No card, address or amount is ever stored here.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS patrons (
+  user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  customer_id      TEXT NOT NULL UNIQUE,
+  -- Stripe's word for the subscription, or 'none' before the first one.
+  status           TEXT NOT NULL DEFAULT 'none',
+  period_end       TEXT,
+  cancelling       INTEGER NOT NULL DEFAULT 0,
+  backdrop_work_id INTEGER REFERENCES works(id) ON DELETE SET NULL
+);
 
 -- ---------------------------------------------------------------------------
 -- Provenance of the rows in this database.
@@ -466,3 +552,26 @@ CREATE TABLE IF NOT EXISTS work_artists (
   PRIMARY KEY (work_id, artist_id)
 );
 CREATE INDEX IF NOT EXISTS idx_work_artists_artist ON work_artists(artist_id);
+
+-- ---------------------------------------------------------------------------
+-- Where a merged work's address leads. Two catalogue rows that turned out to
+-- be one object become one row (domain/reconciliation.mjs mergeWork); the row
+-- that went keeps answering at its old slug by sending the reader on, and a
+-- phone that was offline through the merge can still log against its old id.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS work_redirects (
+  slug    TEXT PRIMARY KEY,
+  old_id  INTEGER NOT NULL UNIQUE,
+  work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE
+);
+
+-- How widely known a work is: the number of Wikipedia language editions with an
+-- article on it, or 0. Orders search and first screens while few people have
+-- logged anything; it is never shown. Checked first, as above: even an ADD
+-- COLUMN IF NOT EXISTS that adds nothing locks the table.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = current_schema() AND table_name = 'works' AND column_name = 'fame') THEN
+    ALTER TABLE works ADD COLUMN fame INTEGER NOT NULL DEFAULT 0;
+  END IF;
+END $$;

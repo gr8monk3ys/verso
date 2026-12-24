@@ -1,5 +1,10 @@
+import { billing } from "@/lib/billing";
+import { backdropOf } from "@/lib/domain/patron-extras.mjs";
+import { isPatron } from "@/lib/domain/patrons.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
 import { userByHandle, followCounts, isFollowing } from "@/lib/domain/social";
 import { sightingsForUser, worksSeenByUser } from "@/lib/domain/sightings";
@@ -8,9 +13,10 @@ import { listsForUser } from "@/lib/domain/lists";
 import { MAX_FAVOURITES, favouritesForUser } from "@/lib/domain/favourites";
 import { loggedYears } from "@/lib/domain/stats";
 import { Plate } from "@/components/Plate";
+import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
 import { SightingItem } from "@/components/SightingItem";
-import { displayTitle, pluralize } from "@/lib/format";
+import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 import { toggleFavouriteAction, toggleFollowAction } from "@/app/actions";
 import { blockUserAction } from "@/app/account/actions";
 import { reportAction } from "@/app/sighting/actions";
@@ -19,12 +25,33 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle } = await params;
+  const profile = await userByHandle(handle);
+  if (!profile) return { title: "Not here — Verso" };
+  // A private diary advertises only that the account exists.
+  return pageMetadata({
+    path: `/u/${profile.handle}`,
+    title: `${profile.is_private ? `@${profile.handle}` : `${profile.display_name} (@${profile.handle})`} — Verso`,
+    description: profile.is_private
+      ? undefined
+      : profile.bio || `The art @${profile.handle} has seen, kept as a diary on Verso.`,
+  });
+}
+
+export default async function ProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ handle: string }>;
+  searchParams: Promise<{ reported?: string }>;
 }) {
   const { handle } = await params;
+  const { reported } = await searchParams;
   const profile = await userByHandle(handle);
   if (!profile) notFound();
 
@@ -34,7 +61,7 @@ export default async function ProfilePage({
 
   if (profile.is_private && !isSelf) {
     return (
-      <div className="border rule p-6 text-center">
+      <div className="slip p-6 text-center">
         <h1 className="display text-2xl">@{profile.handle}</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">This diary is private.</p>
       </div>
@@ -47,17 +74,32 @@ export default async function ProfilePage({
   const lists = (await listsForUser(profile.id, viewerId)).slice(0, 4);
   const counts = await followCounts(profile.id);
   const followed = viewer ? await isFollowing(viewer.id, profile.id) : false;
-  const years = await loggedYears(profile.id);
+  const years = await loggedYears(profile.id, viewerId);
   const path = `/u/${profile.handle}`;
   const blocked = viewer ? await isBlockedEitherWay(await db(), viewer.id, profile.id) : false;
   const favourites = await favouritesForUser(profile.id, viewerId);
+  const patron = await isPatron(await db(), profile.id);
+  const backdrop = await backdropOf(await db(), profile.id);
 
   return (
     <div className="pb-10">
-      <header className="border-b rule pb-4">
+      {reported && <ReportedNotice />}
+      {backdrop && (
+        <figure className="mb-4">
+          {/* Named by the caption, so the picture itself is silent. */}
+          <img src={backdrop.image_url} alt="" className="h-40 w-full object-cover plate md:h-56" />
+          <figcaption className="mt-1 truncate text-xs text-[var(--color-muted)]">
+            <Link href={`/work/${backdrop.slug}`}>
+              {displayTitle(backdrop.title)}, {displayArtist(backdrop.artist_display)}
+            </Link>
+          </figcaption>
+        </figure>
+      )}
+      <header className="pasted">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="display text-2xl">{profile.display_name}</h1>
+            {patron && <p className="caption font-semibold text-[var(--color-stamp)]">Patron</p>}
             <p className="text-sm text-[var(--color-muted)]">
               @{profile.handle}
               {profile.home_city ? ` · ${profile.home_city}` : ""}
@@ -82,11 +124,11 @@ export default async function ProfilePage({
           <Stat label="reviews" value={stats.totals.reviewed} />
           <Link href={`${path}/following`} className="flex flex-col">
             <span className="display text-xl">{counts.following}</span>
-            <span className="label-caps">following</span>
+            <span className="caption">following</span>
           </Link>
           <Link href={`${path}/followers`} className="flex flex-col">
             <span className="display text-xl">{counts.followers}</span>
-            <span className="label-caps">followers</span>
+            <span className="caption">followers</span>
           </Link>
         </dl>
 
@@ -102,13 +144,14 @@ export default async function ProfilePage({
           {isSelf && <Link href="/me/watchlist">Want to see</Link>}
           {isSelf && <Link href="/me/settings">Settings</Link>}
           {isSelf && <Link href="/me/export">Export</Link>}
+          {isSelf && billing() && <Link href="/patron">{patron ? "Patron" : "Become a patron"}</Link>}
         </nav>
       </header>
 
       {(favourites.length > 0 || isSelf) && (
-        <section className="border-b rule py-6">
+        <section className="py-6">
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="label-caps">Favourites</h2>
+            <h2 className="section-title">Favourites</h2>
             {isSelf && favourites.length < MAX_FAVOURITES && (
               <span className="text-xs text-[var(--color-muted)]">
                 {favourites.length} of {MAX_FAVOURITES} — add from any work you&apos;ve logged
@@ -158,7 +201,7 @@ export default async function ProfilePage({
 
       <section className="py-6">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="label-caps">Seen</h2>
+          <h2 className="section-title">Seen</h2>
           <Link href={`${path}/diary`} className="text-xs text-[var(--color-muted)]">
             all {stats.totals.works} →
           </Link>
@@ -189,7 +232,7 @@ export default async function ProfilePage({
 
       {stats.topArtists.length > 0 && (
         <section className="border-t rule py-6">
-          <h2 className="label-caps mb-2">Most seen artists</h2>
+          <h2 className="section-title mb-2">Most seen artists</h2>
           <ul className="space-y-1 text-sm">
             {stats.topArtists.map((artist) => (
               <li key={artist.id} className="flex justify-between gap-4">
@@ -208,7 +251,7 @@ export default async function ProfilePage({
 
       {lists.length > 0 && (
         <section className="border-t rule py-6">
-          <h2 className="label-caps mb-2">Lists</h2>
+          <h2 className="section-title mb-2">Lists</h2>
           <ul className="space-y-1 text-sm">
             {lists.map((list) => (
               <li key={list.id}>
@@ -258,7 +301,7 @@ export default async function ProfilePage({
       )}
 
       <section className="border-t rule pt-4">
-        <h2 className="label-caps mb-2">Recent activity</h2>
+        <h2 className="section-title mb-2">Recent activity</h2>
         {recent.map((sighting) => (
           <SightingItem key={sighting.id} sighting={sighting} showUser={false} next={path} />
         ))}
@@ -271,7 +314,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
       <dt className="display text-xl">{value.toLocaleString()}</dt>
-      <dd className="label-caps">{label}</dd>
+      <dd className="caption">{label}</dd>
     </div>
   );
 }

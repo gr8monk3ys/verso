@@ -4,15 +4,9 @@
 #   systemctl daemon-reload
 #   systemctl enable --now verso-backup.timer
 #
-# PENDING A POSTGRES PORT — do not enable this yet. scripts/backup.mjs and
-# scripts/restore.mjs still speak SQLite (VACUUM INTO, PRAGMA integrity_check)
-# and predate the move to Postgres; they have not been ported to a pg_dump of
-# the PGlite store (VERSO_PGLITE_PATH below) or a local Postgres server. Until
-# they are, copy data/ offsite by hand. On serverless, backups are Neon's job.
-# Tracked in docs/ROADMAP.md.
-#
-# WorkingDirectory is load-bearing: schema.sql is read relative to it. If you run
-# Verso from somewhere else, set VERSO_SCHEMA_PATH instead of guessing.
+# The app has the store open, so the backup asks it for the snapshot. Both
+# units read VERSO_BACKUP_TOKEN from /etc/verso.env. Set PORT below if the app
+# does not listen on 3000.
 
 [Unit]
 Description=Verso backup
@@ -22,12 +16,10 @@ After=network-online.target
 Type=oneshot
 User=verso
 WorkingDirectory=/srv/verso
+EnvironmentFile=/etc/verso.env
 Environment=NODE_ENV=production
-Environment=VERSO_PGLITE_PATH=/var/lib/verso/pgdata
-Environment=VERSO_MEDIA_DIR=/var/lib/verso/media
-Environment=VERSO_BACKUP_DIR=/var/lib/verso/backups
-Environment=VERSO_BACKUP_HOOK=/srv/verso/ops/offsite.sh
 Environment=VERSO_BACKUP_KEEP=24
+#Environment=PORT=3000
 ExecStart=/usr/bin/node scripts/backup.mjs
 
 # The drill. A backup nobody has restored is a rumour, and the cheapest moment to

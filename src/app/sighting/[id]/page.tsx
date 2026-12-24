@@ -1,17 +1,24 @@
+import { UncheckedNotice } from "@/components/UncheckedNotice";
+import { missingWork } from "@/lib/domain/missing-works.mjs";
 import Link from "next/link";
+import { signInPath } from "@/lib/auth/sign-in-path";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth/session";
-import { sightingById, sightingVisibility } from "@/lib/domain/sightings";
+import { sightingById } from "@/lib/domain/sightings";
 import { commentsFor, likedByUser } from "@/lib/domain/social";
-import { isBlockedEitherWay, REPORT_REASONS } from "@/lib/domain/moderation.mjs";
+import { appealFor, reviewHidden } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
+import { Appeal } from "@/components/Appeal";
+import { ReportForm } from "@/components/ReportForm";
+import { PhotoInput } from "@/components/PhotoInput";
 import { Plate } from "@/components/Plate";
+import { ReportedNotice } from "@/components/ReportedNotice";
 import { Stars } from "@/components/Stars";
 import { photoUrl } from "@/lib/media";
 import { displayArtist, displayTitle, formatRelative, formatSeenOn } from "@/lib/format";
 import { addCommentAction, toggleLikeAction } from "@/app/actions";
-import { attachPhotoAction, removeSightingAction, reportAction } from "@/app/sighting/actions";
+import { attachPhotoAction, removeSightingAction } from "@/app/sighting/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,15 +35,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const sighting = await sightingById(Number(id));
-  const access = await sightingVisibility(Number(id));
-  if (!sighting || !access) return { title: "Not found — Verso" };
   // Metadata must gate exactly like the page: a private sighting's review has
   // no business in a <meta> tag either.
-  if (access.isPrivate) {
-    const viewer = await currentUser();
-    if (viewer?.id !== access.ownerId) return { title: "Not found — Verso" };
-  }
+  const sighting = await sightingById(Number(id), (await currentUser())?.id ?? null);
+  if (!sighting) return { title: "Not found — Verso" };
 
   const title = `${sighting.display_name} on ${displayTitle(sighting.work_title)}`;
   const description = sighting.review
@@ -68,36 +70,42 @@ export default async function SightingPage({
 }) {
   const { id } = await params;
   const { reported } = await searchParams;
-  const sighting = await sightingById(Number(id));
-  const access = await sightingVisibility(Number(id));
-  if (!sighting || !access) notFound();
-
   const viewer = await currentUser();
-  const isOwner = viewer?.id === sighting.user_id;
-
   // Private sightings belong to one person, and a sighting on a private
   // account is private however it is flagged — the same rule the photograph
-  // route enforces. Blocked users see nothing.
-  if (access.isPrivate && !isOwner) notFound();
-  if (viewer && !isOwner && (await isBlockedEitherWay(await db(), viewer.id, sighting.user_id))) notFound();
+  // route enforces. Anyone but the owner gets nothing back for one, and
+  // neither side of a block gets anything back at all.
+  const sighting = await sightingById(Number(id), viewer?.id ?? null);
+  if (!sighting) notFound();
 
-  const comments = await commentsFor(sighting.id);
+  const isOwner = viewer?.id === sighting.user_id;
+
+  const comments = await commentsFor(sighting.id, viewer?.id ?? null);
+  const replies = comments.filter((comment) => !comment.removed_at).length;
+  const hidden = isOwner && (await reviewHidden(await db(), sighting.id));
+  const appealed = hidden ? ((await appealFor(await db(), "sighting", sighting.id))?.status ?? null) : null;
   const liked = viewer ? (await likedByUser(viewer.id, [sighting.id])).has(sighting.id) : false;
   const tags = sighting.tags ? sighting.tags.split(",").filter(Boolean) : [];
   const photo = photoUrl(sighting.photo_path);
+  const unchecked = await missingWork(await db(), sighting.work_id);
   const path = `/sighting/${sighting.id}`;
 
   return (
     <article className="pb-10">
-      {reported && (
-        <p className="mb-4 border rule px-4 py-3 text-sm">
-          Thanks — a person will look at this. You won&apos;t hear back unless we need
-          more from you.
-        </p>
+      {reported && <ReportedNotice />}
+      {unchecked && <UncheckedNotice status={unchecked.status} />}
+      {hidden && (
+        <div role="status" className="mb-4 slip px-4 py-3 text-sm">
+          <p>
+            Staff hid this review from other people after a report. The sighting and its rating
+            still show. You can ask staff to look again, once.
+          </p>
+          <Appeal subjectType="sighting" subjectId={sighting.id} sightingId={sighting.id} status={appealed} />
+        </div>
       )}
 
-      <header className="flex gap-4">
-        <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32">
+      <header className="pasted flex gap-4">
+        <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32" aria-hidden tabIndex={-1}>
           <Plate
             title={sighting.work_title}
             artist={sighting.work_artist}
@@ -125,8 +133,16 @@ export default async function SightingPage({
           <div className="mt-2">
             <Stars value={sighting.rating} size="md" />
           </div>
+          {sighting.seen_on && (
+            <div
+              aria-hidden
+              className="stamp mt-5"
+              data-word={sighting.encounter === "reproduction" ? "Reproduction" : "Seen"}
+              data-day={formatSeenOn(sighting.seen_on, sighting.date_precision)}
+            />
+          )}
           {sighting.encounter === "reproduction" && (
-            <p className="mt-2 inline-block border rule px-2 py-0.5 text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
+            <p className="mt-2 inline-block slip px-2 py-0.5 text-[11px] text-[var(--color-muted)]">
               Saw a reproduction, not the original
             </p>
           )}
@@ -141,7 +157,6 @@ export default async function SightingPage({
         <figure className="mt-6">
           {/* The user's own photograph of the work — not the museum's
               reproduction, and never presented as one. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo} alt="" className="w-full border rule" />
           <figcaption className="mt-1 text-xs text-[var(--color-muted)]">
             Photograph by @{sighting.handle}
@@ -150,20 +165,20 @@ export default async function SightingPage({
       )}
 
       {isOwner && !photo && (
-        <form action={attachPhotoAction} className="mt-6 border rule p-4">
-          <p className="label-caps mb-2">Add your photo</p>
+        <form action={attachPhotoAction} className="mt-6 slip p-4">
+          <p className="caption mb-2">Add your photo</p>
           <input type="hidden" name="sighting_id" value={sighting.id} />
-          <input type="file" name="photo" accept="image/*" className="field text-sm" />
+          <PhotoInput className="field text-sm" />
           <button className="btn mt-2 px-3 py-1.5 text-sm">Attach</button>
           <p className="mt-2 text-xs text-[var(--color-muted)]">
-            The one you already took. JPEG, PNG or WebP, up to 8 MB.
+            The one you already took. Verso keeps the picture and drops the place and time your phone wrote into the file.
           </p>
         </form>
       )}
 
       {sighting.private_note && isOwner && (
         <p className="mt-4 border-l-2 rule pl-3 text-sm text-[var(--color-muted)]">
-          <span className="label-caps mr-2">Private note</span>
+          <span className="caption mr-2">Private note</span>
           {sighting.private_note}
         </p>
       )}
@@ -174,7 +189,7 @@ export default async function SightingPage({
             <li key={tag}>
               <Link
                 href={`/search?tag=${encodeURIComponent(tag)}`}
-                className="border rule px-2 py-0.5 text-xs text-[var(--color-muted)]"
+                className="slip px-2 py-0.5 text-xs text-[var(--color-muted)]"
               >
                 {tag}
               </Link>
@@ -188,7 +203,7 @@ export default async function SightingPage({
           <form action={toggleLikeAction}>
             <input type="hidden" name="sighting_id" value={sighting.id} />
             <input type="hidden" name="next" value={path} />
-            <button className={liked ? "text-[var(--color-accent)]" : ""}>
+            <button className={liked ? "text-[var(--color-stamp)]" : ""}>
               ♥ {sighting.like_count}
             </button>
           </form>
@@ -213,17 +228,39 @@ export default async function SightingPage({
       </div>
 
       <section className="mt-6">
-        <h2 className="label-caps mb-2">
-          {comments.length ? `${comments.length} replies` : "Replies"}
+        <h2 className="section-title mb-2">
+          {replies ? `${replies} ${replies === 1 ? "reply" : "replies"}` : "Replies"}
         </h2>
-        {comments.map((comment) => (
-          <p key={comment.id} className="border-b rule py-2 text-sm">
-            <Link href={`/u/${comment.handle}`} className="text-[var(--color-muted)]">
-              @{comment.handle}
-            </Link>{" "}
-            {comment.body}
-          </p>
-        ))}
+        {comments.map((comment) =>
+          comment.removed_at ? (
+            <div key={comment.id} role="status" className="border-b rule py-2 text-sm">
+              <p className="text-[var(--color-muted)]">
+                Staff removed this reply of yours. Only you can see it: <q>{comment.body}</q>
+              </p>
+              <Appeal
+                subjectType="comment"
+                subjectId={comment.id}
+                sightingId={sighting.id}
+                status={comment.appeal}
+              />
+            </div>
+          ) : (
+            <div key={comment.id} className="border-b rule py-2 text-sm">
+              <p>
+                <Link href={`/u/${comment.handle}`} className="text-[var(--color-muted)]">
+                  @{comment.handle}
+                </Link>{" "}
+                {comment.body}
+              </p>
+              {viewer && viewer.id !== comment.user_id && (
+                <details className="text-xs text-[var(--color-muted)]">
+                  <summary className="cursor-pointer py-1">Report this reply</summary>
+                  <ReportForm subjectType="comment" subjectId={comment.id} next={path} />
+                </details>
+              )}
+            </div>
+          ),
+        )}
         {viewer ? (
           <form action={addCommentAction} className="mt-3 flex gap-2">
             <input type="hidden" name="sighting_id" value={sighting.id} />
@@ -233,7 +270,7 @@ export default async function SightingPage({
           </form>
         ) : (
           <p className="mt-3 text-sm text-[var(--color-muted)]">
-            <Link href="/sign-in" className="underline">
+            <Link href={signInPath(path)} className="underline">
               Sign in
             </Link>{" "}
             to reply.
@@ -243,21 +280,8 @@ export default async function SightingPage({
 
       {viewer && !isOwner && (
         <details className="mt-8 text-xs text-[var(--color-muted)]">
-          <summary className="cursor-pointer">Report this</summary>
-          <form action={reportAction} className="mt-2 space-y-2">
-            <input type="hidden" name="subject_type" value="sighting" />
-            <input type="hidden" name="subject_id" value={sighting.id} />
-            <input type="hidden" name="next" value={path} />
-            <select name="reason" className="field text-sm">
-              {REPORT_REASONS.map((reason: { value: string; label: string }) => (
-                <option key={reason.value} value={reason.value}>
-                  {reason.label}
-                </option>
-              ))}
-            </select>
-            <input name="note" className="field text-sm" placeholder="Anything else? (optional)" />
-            <button className="btn px-3 py-1 text-sm">Send report</button>
-          </form>
+          <summary className="cursor-pointer py-1">Report this review</summary>
+          <ReportForm subjectType="sighting" subjectId={sighting.id} next={path} />
         </details>
       )}
     </article>

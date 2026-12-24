@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { SightingInput } from "@/lib/domain/sightings";
+import { isRealTime } from "@/lib/domain/dates.mjs";
 
 /**
  * One parser for every way a Sighting arrives: the capture screen, the work
@@ -14,6 +15,7 @@ export const sightingSchema = z.object({
   seenOn: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Dates look like 2026-07-29.")
+    .refine(isRealTime, "That date is not in the calendar.")
     .nullable()
     .optional(),
   datePrecision: z.enum(["day", "month", "year", "unknown"]).optional(),

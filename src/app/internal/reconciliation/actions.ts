@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/staff";
 import {
   acceptCandidate,
+  mergeQidClaimants,
   rejectCandidate,
   resolveQidConflict,
 } from "@/lib/domain/reconciliation.mjs";
@@ -17,13 +18,13 @@ import {
 
 export async function acceptCandidateAction(formData: FormData) {
   await requireStaff();
-  acceptCandidate(db(), Number(formData.get("candidate_id")));
+  await acceptCandidate(await db(), Number(formData.get("candidate_id")));
   revalidatePath("/internal/reconciliation");
 }
 
 export async function rejectCandidateAction(formData: FormData) {
   await requireStaff();
-  rejectCandidate(db(), Number(formData.get("candidate_id")));
+  await rejectCandidate(await db(), Number(formData.get("candidate_id")));
   revalidatePath("/internal/reconciliation");
 }
 
@@ -33,6 +34,16 @@ export async function rejectCandidateAction(formData: FormData) {
  */
 export async function resolveQidConflictAction(formData: FormData) {
   await requireStaff();
-  resolveQidConflict(db(), Number(formData.get("work_id")));
+  await resolveQidConflict(await db(), Number(formData.get("work_id")));
+  revalidatePath("/internal/reconciliation");
+}
+
+/**
+ * The works contesting a Q-number are one object catalogued more than once: the
+ * chosen row stays and receives everything the others had. There is no undo.
+ */
+export async function mergeQidClaimantsAction(formData: FormData) {
+  await requireStaff();
+  await mergeQidClaimants(await db(), Number(formData.get("work_id")));
   revalidatePath("/internal/reconciliation");
 }

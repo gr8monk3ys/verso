@@ -1,13 +1,12 @@
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import Link from "next/link";
+import { requireUser } from "@/lib/auth/session";
 import { exportRows } from "@/lib/domain/export";
 import { pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExportPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/me/export");
 
   const rows = await exportRows(user.id);
   const reconciled = rows.filter((row) => row.wikidata_qid).length;
@@ -22,15 +21,15 @@ export default async function ExportPage() {
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-px bg-[var(--color-line)]">
-        <div className="bg-[var(--color-ink)] px-4 py-4">
+        <div className="bg-[var(--color-label)] px-4 py-4">
           <dt className="display text-2xl">{rows.length.toLocaleString()}</dt>
-          <dd className="label-caps">sightings</dd>
+          <dd className="caption">sightings</dd>
         </div>
-        <div className="bg-[var(--color-ink)] px-4 py-4">
+        <div className="bg-[var(--color-label)] px-4 py-4">
           <dt className="display text-2xl">
             {rows.length ? Math.round((100 * reconciled) / rows.length) : 0}%
           </dt>
-          <dd className="label-caps">carry a Wikidata id</dd>
+          <dd className="caption">carry a Wikidata id</dd>
         </div>
       </dl>
 
@@ -49,6 +48,14 @@ export default async function ExportPage() {
         identifiers are what make {pluralize(rows.length, "row")} of yours resolvable
         by something that isn&apos;t Verso. The JSON additionally carries your lists and
         watchlist.
+      </p>
+
+      <p className="mt-4 text-xs text-[var(--color-muted)]">
+        Moving a diary into this account?{" "}
+        <Link href="/me/import" className="underline">
+          Import a JSON export
+        </Link>
+        .
       </p>
     </div>
   );

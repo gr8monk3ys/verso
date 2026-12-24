@@ -78,13 +78,17 @@ than assuming it — see [Metrics](#metrics).
 - Artist pages: the whole oeuvre on view, how much of it you've seen, reviews
 - Likes, comments, public lists, watchlist with an on-display alert
 - Exhibition pages with a sightings roll-up
-- Block and report, with a staff moderation queue
+- Block and report, with a staff moderation queue and one appeal for a hidden review or removed reply
 
 **Yours**
 - CSV and JSON export from day one, carrying Wikidata and accession identifiers
 - Account deletion that actually deletes
 - Private diaries and per-sighting privacy
 - Password reset, password change
+
+**Patrons** (off unless Stripe is set up; test keys only, see `src/lib/billing.ts`)
+- A yearly payment through Stripe's own pages, and cancelling there too
+- A backdrop, stats by century, kind and place, a copy of any public list, a mark
 
 **Behind the scenes**
 - Catalogue ingest from The Met and the Art Institute of Chicago
@@ -209,7 +213,7 @@ Colours, type, logo variants and the Open Graph card system:
 ## Architecture
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Postgres via
-`@electric-sql/pglite` on a box and `@neondatabase/serverless` on serverless —
+`@electric-sql/pglite` on a box and `pg` against a server, Neon included —
 one query layer that runs against a **local PGlite store** on a box or a
 **managed Neon** database on serverless, no rewrite between them. No ORM, no
 build step for the scripts. See `ops/DEPLOY.md` for the three shapes.
@@ -247,10 +251,11 @@ measurement rather than a claim.
 |---|---|
 | `npm run dev` / `build` / `start` | the app |
 | `npm test` | 116 tests, no network, no fixtures on disk |
-| `npm run check` | typecheck + tests + build |
+| `npm run lint` | fails on a promise nobody awaits |
+| `npm run check` | typecheck + lint + tests + build |
 | `npm run verify` | `check` plus a seeded database and the metric gates |
 | `npm run db:reset` / `db:seed` / `db:demo` | database lifecycle |
-| `npm run ingest:met` / `ingest:aic` / `reconcile` | catalogue pipeline |
+| `npm run ingest:met` / `catalogue:build` / `reconcile` | catalogue pipeline: the Met's list, then other museums and pictures |
 | `npm run metrics` | the gates |
 | `npm run preflight` | is this safe to put strangers on? |
 | `npm run backup` / `backup:verify` / `backup:drill` | snapshot, checksum, rehearse a restore |
@@ -298,6 +303,7 @@ Verso preflight · NODE_ENV=production
 | `VERSO_PGLITE_PATH` | Local PGlite store — a directory, not a file — when no `DATABASE_URL` is set (default `data/pgdata`) |
 | `VERSO_MEDIA_DIR` | Uploaded sighting photos on disk; Vercel Blob replaces it when `BLOB_READ_WRITE_TOKEN` is present |
 | `VERSO_BASE_URL` | Absolute origin — used in sitemaps, share cards, reset links |
+| `VERSO_TRUST_PROXY` | Set to `1` only behind exactly one proxy that sets `X-Forwarded-For` itself (Vercel, or Caddy/nginx on one box). Sign-ups are then also limited per client address; unset, only the shared ceiling applies, because the header would be the client's to forge |
 | `VERSO_STAFF_BOOTSTRAP` | Handle promoted to staff on boot; the only way to reach `/internal` on a fresh deploy |
 | `VERSO_MAIL` | `log` (default), `webhook`, or `none` |
 | `VERSO_MAIL_WEBHOOK` | POST target for outbound mail — Postmark, Resend, an SMTP bridge |
@@ -306,6 +312,7 @@ Verso preflight · NODE_ENV=production
 | `VERSO_ERROR_WEBHOOK` | POST target for server errors — Slack, Sentry relay, your own ingest |
 | `VERSO_BACKUP_DIR` | Where snapshots are written (default `data/backups`) |
 | `VERSO_BACKUP_HOOK` | Command run with the backup directory — the offsite copy |
+| `VERSO_BACKUP_TOKEN` | One box only: lets `npm run backup` ask the running app for a snapshot. 32 characters or more (`openssl rand -hex 32`), the same for the app and the backup |
 
 ### Backups
 
@@ -316,13 +323,17 @@ on-view record derived from them, rebuild from nothing.
 point-in-time restore, so the sightings on a Vercel + Neon deploy are covered by
 the database provider rather than by anything Verso runs.
 
-**On one box, the backup subsystem is pending a Postgres port.** The
-`npm run backup` / `backup:verify` / `backup:drill` scripts still speak SQLite
-(`VACUUM INTO`, `PRAGMA integrity_check`) and have not yet been ported to a
-`pg_dump` of the PGlite store or a local Postgres server. Until they are, a
-one-box deploy has no rehearsed backup path — treat `data/` (the PGlite store
-and the media) as the thing to copy offsite by hand, and see
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+**On one box, `npm run backup` takes them.** It writes one snapshot of the
+store, a copy of the media, and a manifest with a checksum and row counts,
+keeps the newest few, and hands the directory to `VERSO_BACKUP_HOOK` to copy
+offsite. `npm run backup:verify` re-checks the checksum; `npm run backup:drill`
+restores the newest backup into a scratch directory and compares the row
+counts. `ops/verso-backup.{service,timer}.example` runs all of it hourly.
+
+A local store can be open in one process only, so while the app runs the
+backup asks the app for the snapshot, at `/api/backup` on loopback, and the app
+answers only to `VERSO_BACKUP_TOKEN`. Set the same token for both. A restore
+over the live store needs the app stopped, and is refused otherwise.
 
 `/api/health` returns 200 with the catalogue size, or 503 when the database is
 unreachable — point the load balancer at that rather than at `/`.
@@ -332,9 +343,8 @@ unreachable — point the load balancer at that rather than at `/`.
 ## What isn't built
 
 Honestly, and in one place: [`docs/ROADMAP.md`](docs/ROADMAP.md). The headlines
-are no native apps, no Content-Security-Policy, no real recognition model, no
-email beyond password reset, exhibitions are demo data, and the one-box backup
-scripts still need porting from SQLite to `pg_dump`.
+are no native apps, no Content-Security-Policy, no real recognition model, and
+exhibitions are demo data.
 
 ---
 

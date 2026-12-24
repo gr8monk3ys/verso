@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { activeVenues } from "@/lib/domain/venues";
 import { searchWorks } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
 import { logSightingAction } from "@/app/actions";
-import { displayTitle } from "@/lib/format";
+import { displayTitle, worksHere } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +17,7 @@ export const dynamic = "force-dynamic";
  * have probably already seen, each one tap to log, undated.
  */
 export default async function OnboardingPage() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await requireUser("/onboarding");
 
   const venues = await activeVenues();
   const suggestions = await searchWorks("", { limit: 24 });
@@ -39,8 +37,8 @@ export default async function OnboardingPage() {
           <li key={work.id}>
             <Link href={`/work/${work.slug}`}>
               <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
+              <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
             </Link>
-            <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
             <p className="truncate text-[11px] text-[var(--color-muted)]">
               {work.artist_display || "Unattributed"}
             </p>
@@ -57,14 +55,14 @@ export default async function OnboardingPage() {
       </ul>
 
       <section className="mt-10 border-t rule pt-6">
-        <h2 className="label-caps mb-2">Where you can log right now</h2>
+        <h2 className="section-title mb-2">Where you can log right now</h2>
         <ul className="space-y-1 text-sm">
-          {venues.map((venue) => (
+          {venues.slice(0, 8).map((venue) => (
             <li key={venue.id}>
               <Link href={`/venue/${venue.slug}`}>{venue.name}</Link>
               <span className="text-[var(--color-muted)]">
                 {" "}
-                · {venue.work_count.toLocaleString()} works on view
+                · {worksHere(venue)}
               </span>
             </li>
           ))}

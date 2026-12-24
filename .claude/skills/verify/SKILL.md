@@ -9,7 +9,7 @@ Needs Node 24+. No network, env file or external database: PGlite writes to the 
 
 1. Install: `npm ci`
 2. Database (destroys and rebuilds `data/pgdata/`): `npm run db:reset && npm run db:seed && npm run db:demo`
-3. Start, probe and stop in one command (port 3100 belongs to Playwright's own server):
+3. Start, probe and stop in one command (port 3187 belongs to Playwright's own server):
 
    ```bash
    (npm run dev -- -p 3142 >/dev/null 2>&1 &)

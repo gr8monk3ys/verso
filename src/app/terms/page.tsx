@@ -16,14 +16,14 @@ export default function TermsPage() {
         lawyer read this before Verso takes money or leaves beta.
       </p>
 
-      <h2 className="label-caps mt-8 mb-2">What Verso is</h2>
+      <h2 className="section-title mt-8 mb-2">What Verso is</h2>
       <p className="text-sm">
         A diary for artworks you have seen, with ratings, reviews and lists, plus a
         catalogue assembled from open museum data. It is not a marketplace, does
         not sell art, and takes no commission on anything.
       </p>
 
-      <h2 className="label-caps mt-6 mb-2">Your account</h2>
+      <h2 className="section-title mt-6 mb-2">Your account</h2>
       <p className="text-sm">
         You are responsible for what you post under it. Don&apos;t post other
         people&apos;s private information, don&apos;t harass anyone, and don&apos;t
@@ -33,7 +33,7 @@ export default function TermsPage() {
         time, immediately and completely.
       </p>
 
-      <h2 className="label-caps mt-6 mb-2">Your writing stays yours</h2>
+      <h2 className="section-title mt-6 mb-2">Your writing stays yours</h2>
       <p className="text-sm">
         You keep the copyright in your reviews, notes and photographs. You give
         Verso permission to display them in the product — on the work&apos;s page,
@@ -44,7 +44,7 @@ export default function TermsPage() {
         the first day precisely because your writing is not being held hostage.
       </p>
 
-      <h2 className="label-caps mt-6 mb-2">The catalogue</h2>
+      <h2 className="section-title mt-6 mb-2">The catalogue</h2>
       <p className="text-sm">
         Work records come from open collection data — principally The Metropolitan
         Museum of Art&apos;s CC0 release — and are reconciled against Wikidata.
@@ -54,7 +54,14 @@ export default function TermsPage() {
         report it from the work&apos;s page and a person will look.
       </p>
 
-      <h2 className="label-caps mt-6 mb-2">No guarantees</h2>
+      <h2 className="section-title mt-6 mb-2">Patrons</h2>
+      <p className="text-sm">
+        Being a patron is a yearly payment that renews until you cancel. Cancel at any time from
+        the patron page and you stay a patron until the end of the year you paid for. Deleting your
+        account ends it at once.
+      </p>
+
+      <h2 className="section-title mt-6 mb-2">No guarantees</h2>
       <p className="text-sm">
         Verso is provided as-is. The catalogue may be wrong, a work may have moved,
         and &ldquo;on view&rdquo; is a best guess assembled partly from other

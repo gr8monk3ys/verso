@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { openDatabase } from "@/lib/db/driver.mjs";
+import { openDatabase, prepareDatabase } from "@/lib/db/driver.mjs";
 
 export type Row = Record<string, unknown>;
 
 /**
- * Where the database is. DATABASE_URL (a Neon Postgres connection string) is the
+ * Where the database is. DATABASE_URL (a Postgres server, Neon in production) is the
  * serverless path; VERSO_PGLITE_PATH (a local PGlite directory) is the local
  * path and the default. Both flow through the same async driver.
  */
@@ -41,19 +41,17 @@ type Db = {
   prepare: (sql: string) => Statement;
   exec: (sql: string) => Promise<unknown>;
   transaction: <T>(fn: (tx: TxHandle) => Promise<T> | T) => Promise<T>;
+  /** The whole local store as a gzipped tarball. Absent on managed Postgres. */
+  dump?: () => Promise<Buffer>;
 };
 
 declare global {
-  // eslint-disable-next-line no-var
   var __versoDb: Promise<Db> | undefined;
 }
 
 async function open(): Promise<Db> {
   const handle = (await openDatabase(DB_TARGET)) as Db;
-  // The schema is idempotent (IF NOT EXISTS throughout), so exec-ing it on every
-  // boot is a cheap no-op once the tables exist, and the whole bootstrap for a
-  // fresh Postgres database.
-  await handle.exec(readFileSync(resolveSchemaPath(), "utf8"));
+  await prepareDatabase(handle, DB_TARGET, readFileSync(resolveSchemaPath(), "utf8"));
   return handle;
 }
 
@@ -63,7 +61,13 @@ async function open(): Promise<Db> {
  * instance across requests rather than reconnecting per call.
  */
 export function db(): Promise<Db> {
-  if (!globalThis.__versoDb) globalThis.__versoDb = open();
+  if (!globalThis.__versoDb) {
+    // A failed open is not kept: a store that was busy at boot opens on the next request.
+    globalThis.__versoDb = open().catch((error) => {
+      globalThis.__versoDb = undefined;
+      throw error;
+    });
+  }
   return globalThis.__versoDb;
 }
 
