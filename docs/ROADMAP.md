@@ -34,12 +34,9 @@ Verso is an installable PWA today — home-screen icon, standalone window,
 camera, offline queue, app shortcuts. What it is not is *in a store*, and a
 consumer product that people are meant to open in a gallery is found in a store.
 
-The route is a [Capacitor](https://capacitorjs.com/) wrapper around this same
-app; no rewrite, because capture and the sync queue are already client-side.
-That buys the store listing, real push notifications on iOS, background sync,
-and a share-sheet target so "share this photo to Verso" works from the camera
-roll — which is the single most natural entry point the product has and
-currently cannot accept.
+The route is an [Expo](https://expo.dev/) app in `mobile/`, iPhone and Android
+from one codebase, on the same accounts and data as the web app. The plan is
+[`docs/plans/2026-12-22-verso-saas.md`](plans/2026-12-22-verso-saas.md).
 
 ### Email delivery is configured but unproven for *your* vendor
 The transport seam and the preflight check exist: `npm run preflight` refuses a

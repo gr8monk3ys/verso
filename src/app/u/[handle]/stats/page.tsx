@@ -9,7 +9,7 @@ import { currentUser } from "@/lib/auth/session";
 import { userByHandle } from "@/lib/domain/social";
 import { profileStats } from "@/lib/domain/stats";
 import { Stars } from "@/components/Stars";
-import { displayArtist, displayTitle, pluralize } from "@/lib/format";
+import { displayArtist, displayTitle, formatSeenOn, pluralize } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +52,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
         <h2 className="section-title mb-2">Logging by month</h2>
         <div className="flex h-24 items-end gap-1">
           {[...stats.byMonth].reverse().map((month) => (
-            <div key={month.month} className="flex-1" title={`${month.month}: ${month.n}`}>
+            <div key={month.month} className="flex-1" title={`${formatSeenOn(month.month, "month")}: ${month.n}`}>
               <div
                 className="w-full bg-[var(--color-stamp)]/70"
                 style={{ height: `${Math.max(2, (month.n / maxMonth) * 90)}px` }}
@@ -61,8 +61,8 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
           ))}
         </div>
         <div className="mt-1 flex justify-between text-[10px] text-[var(--color-muted)]">
-          <span>{stats.byMonth.at(-1)?.month ?? ""}</span>
-          <span>{stats.byMonth[0]?.month ?? ""}</span>
+          <span>{stats.byMonth.length > 0 && formatSeenOn(stats.byMonth.at(-1)?.month, "month")}</span>
+          <span>{stats.byMonth.length > 1 && formatSeenOn(stats.byMonth[0]?.month, "month")}</span>
         </div>
       </section>
 

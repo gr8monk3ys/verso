@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
+import { PHOTO, expect, signIn, test } from "./helpers";
 
 // The catalogue is immutable, so a few well-known works are safe to name.
 const DEGAS_WORK = { title: "Woman Combing Her Hair", slug: "woman-combing-her-hair-degas" };
@@ -32,17 +32,6 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "On now" })).toBeVisible();
   });
 
-  test("a picture beside its title is not read out as the title again", async ({ page }) => {
-    for (const path of ["/", "/popular", "/search?q=vermeer"]) {
-      await page.goto(path);
-      const pictures = page.locator("main li a img");
-      await expect(pictures.first()).toBeAttached();
-      for (const picture of await pictures.all()) await expect(picture).toHaveAttribute("alt", "");
-    }
-    await page.goto(`/work/${DEGAS_WORK.slug}`);
-    await expect(page.getByRole("img", { name: DEGAS_WORK.title }).first()).toBeVisible();
-  });
-
   test("the catalogue is browsable without an account", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Browse the catalogue" }).click();
@@ -53,6 +42,31 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "Artists", level: 1 })).toBeVisible();
     await page.getByRole("link", { name: "Edgar Degas" }).first().click();
     await expect(page.getByRole("heading", { name: "Edgar Degas", level: 1 })).toBeVisible();
+  });
+});
+
+test.describe("museum pictures", () => {
+  const MUSEUMS = /artic\.edu|metmuseum\.org|wikimedia\.org/;
+  test.use({ serviceWorkers: "block" });
+
+  test("a picture beside its title is not read out as the title again", async ({ page }) => {
+    await page.route(MUSEUMS, (route) => route.fulfill({ contentType: PHOTO.mimeType, body: PHOTO.buffer }));
+    for (const path of ["/", "/popular", "/search?q=vermeer"]) {
+      await page.goto(path);
+      const pictures = page.locator("main li a img");
+      await expect(pictures.first()).toBeAttached();
+      for (const picture of await pictures.all()) await expect(picture).toHaveAttribute("alt", "");
+    }
+    await page.goto(`/work/${DEGAS_WORK.slug}`);
+    await expect(page.getByRole("img", { name: DEGAS_WORK.title }).first()).toBeVisible();
+  });
+
+  test("a picture the museum doesn't send leaves the back of the canvas, not a broken image", async ({ page }) => {
+    // Nothing answers for the museums here (playwright.config.ts).
+    await page.goto(`/work/${DEGAS_WORK.slug}`);
+    await expect(page.getByRole("img", { name: DEGAS_WORK.title })).toHaveCount(0);
+    await expect(page.locator(".plate-back").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(DEGAS_WORK.title);
   });
 });
 

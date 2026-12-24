@@ -1,4 +1,4 @@
-<img src="docs/screenshots/hero.png" alt="Verso — capture, work page, and Year in Art screens" width="100%">
+<img src="docs/screenshots/desktop-home.webp" alt="Verso's home page: the words Log the art you actually see, beside a painting with a pasted label and a stamp" width="100%">
 
 # Verso
 
@@ -55,9 +55,8 @@ than assuming it — see [Metrics](#metrics).
 
 | | |
 |---|---|
-| <img src="docs/screenshots/capture.png" width="290"><br>**Capture** — camera-first, one tap to log, works offline, shows what's on the wall in the room you're standing in. | <img src="docs/screenshots/work.png" width="290"><br>**The work** — where it is right now, the rating distribution, and reviews from people who stood in front of it. |
-| <img src="docs/screenshots/diary.png" width="290"><br>**The diary** — grouped by day, so a visit reads as a block of works rather than a single entry. | <img src="docs/screenshots/year.png" width="290"><br>**Year in Art** — the Wrapped mechanic, built to be screenshotted. |
-| <img src="docs/screenshots/queue.png" width="290"><br>**The evening queue** — everything logged without a rating comes back, one thumb at a time. | <img src="docs/screenshots/dashboard.png" width="290"><br>**Institutional view** — what visitors actually stop at, under a strict anonymisation floor. |
+| <img src="docs/screenshots/phone-work.webp" width="290"><br>**The work**: where it is right now, one button to log it, and reviews from people who stood in front of it. | <img src="docs/screenshots/phone-popular.webp" width="290"><br>**Popular this week**: what people are stopping in front of, counted by person. |
+| <img src="docs/screenshots/phone-search.webp" width="290"><br>**Search**: 20,000 works by title, artist, medium or place. | <img src="docs/screenshots/phone-stats.webp" width="290"><br>**Stats**: what you saw, when, where, and how you rate. |
 
 ---
 
@@ -121,10 +120,8 @@ That is the right first step and an honest description of where it stops:
 | Background sync | **No** | Yes |
 | Share-sheet target ("share photo to Verso") | **No** | Yes |
 
-The route to stores is a [Capacitor](https://capacitorjs.com/) wrapper around
-this same app — it needs no rewrite, because the offline queue and the camera
-path are already client-side. That is a deliberate follow-up, not a claim; see
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+The route to the stores is an [Expo](https://expo.dev/) app on the same accounts
+and data. It is not built yet; see [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
