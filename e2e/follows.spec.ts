@@ -50,6 +50,9 @@ test("following an artist brings a stranger's sighting of their work into the fe
   await mo.goto(`/work/${work.slug}`);
   const artistPath = (await mo.locator('a[href^="/artist/"]').first().getAttribute("href"))!;
   await setFollowingAt(mo, artistPath, false);
+  // The museum's credit on the work can differ: Francisco Goya's own page is
+  // "Goya (Francisco de Goya y Lucientes)".
+  const artist = await mo.getByRole("heading", { level: 1 }).innerText();
 
   atTheMet = await logSighting(nils, work.slug, {
     review: `Seen for its maker ${RUN}.`,
@@ -65,7 +68,7 @@ test("following an artist brings a stranger's sighting of their work into the fe
 
   await mo.goto("/u/mo22/following");
   const followed = mo.getByRole("listitem").filter({ has: mo.locator(`a[href="${artistPath}"]`) });
-  await expect(followed).toContainText(work.artist);
+  await expect(followed).toContainText(artist);
 
   await setFollowingAt(mo, artistPath, false);
   await mo.goto(reviewsOnly);
