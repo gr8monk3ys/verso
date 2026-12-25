@@ -1,11 +1,12 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { plainAddress } from "@/lib/address.mjs";
-import { all, get, run } from "@/lib/db";
+import { all, db, get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
 import { signInPath } from "@/lib/auth/sign-in-path";
+import { checkRateLimit, clearRateLimit } from "@/lib/rate-limit.mjs";
 
 export const SESSION_COOKIE = "verso_session";
 const SESSION_DAYS = 90;
@@ -56,9 +57,19 @@ export async function setSessionCookie(sessionId: string) {
 const USER_COLUMNS =
   "u.id, u.handle, u.display_name, u.email, u.bio, u.home_city, u.is_private, u.created_at";
 
+/**
+ * The session a request presents: a phone's bearer token, or a browser's
+ * cookie. A request that carries a token is judged by the token alone, so one
+ * that has ended never falls back to whoever a cookie belongs to.
+ */
+async function presentedSession(): Promise<string | undefined> {
+  const authorization = (await headers()).get("authorization");
+  if (authorization) return /^Bearer ([0-9a-f]{64})$/.exec(authorization)?.[1];
+  return (await cookies()).get(SESSION_COOKIE)?.value;
+}
+
 export async function currentUser(): Promise<User | null> {
-  const jar = await cookies();
-  const sessionId = jar.get(SESSION_COOKIE)?.value;
+  const sessionId = await presentedSession();
   if (!sessionId) return null;
   return (
     (await get<User>(
@@ -78,6 +89,12 @@ export async function requireUser(next: string): Promise<User> {
   const user = await currentUser();
   if (!user) redirect(signInPath(next));
   return user;
+}
+
+/** Sign a phone out: ends the session its token names and no other. */
+export async function endPresentedSession() {
+  const sessionId = await presentedSession();
+  if (sessionId) await run("DELETE FROM sessions WHERE id = ?", sessionId);
 }
 
 export async function endSession() {
@@ -139,6 +156,24 @@ export async function authenticate(
     return { ok: false, error: "Those details don't match an account." };
   }
   return { ok: true, userId: user.id };
+}
+
+/**
+ * Password for session, under the per-account limit. The one way in for the
+ * sign-in page and the phone, so they share one count of wrong passwords.
+ */
+export async function signIn(
+  identifier: string,
+  password: string,
+): Promise<{ ok: true; userId: number; sessionId: string } | { ok: false; error: string; retryAfterMs?: number }> {
+  const key = `signin:${identifier.trim().toLowerCase()}`;
+  const limit = await checkRateLimit(await db(), key);
+  if (!limit.ok) return limit;
+
+  const result = await authenticate(identifier, password);
+  if (!result.ok) return result;
+  await clearRateLimit(await db(), key);
+  return { ...result, sessionId: await createSession(result.userId) };
 }
 
 /** Housekeeping; called opportunistically rather than on a timer. */
