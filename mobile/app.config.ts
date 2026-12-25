@@ -23,6 +23,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: "com.gr8monk3ys.verso",
+    // Asked for by the template, used by nothing here.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"],
     adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#c5b9a0" },
   },
   plugins: [

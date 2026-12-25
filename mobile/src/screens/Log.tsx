@@ -16,7 +16,8 @@ type ToLog = { id?: number; title: string; artist: string; date?: string };
 export function Log({ onOpen }: { onOpen(key: string): void }) {
   const { store, user, entries, venueId, listsVersion, write } = useVerso();
   const [venue, setVenue] = useState<(Venue & { isKept: 0 | 1 }) | null>(null);
-  const [works, setWorks] = useState<Work[]>([]);
+  /** Null until it has been read, so nothing is said about it too early. */
+  const [works, setWorks] = useState<Work[] | null>(null);
   const [query, setQuery] = useState("");
   const [last, setLast] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export function Log({ onOpen }: { onOpen(key: string): void }) {
   const loggedToday = useMemo(() => new Map(visit.map((entry) => [entry.work_id, entry.key])), [visit]);
   // The list follows the typing instead of holding it up.
   const searched = useDeferredValue(query.trim());
-  const shown = useMemo(() => searchOffline(works, searched, searched ? 40 : 20), [works, searched]);
+  const shown = useMemo(() => searchOffline(works ?? [], searched, searched ? 40 : 20), [works, searched]);
   const justLogged = entries.find((entry) => entry.key === last);
 
   async function log(work: ToLog) {
@@ -83,7 +84,7 @@ export function Log({ onOpen }: { onOpen(key: string): void }) {
               onPress={() => setSheet("venues")}
               style={[s.field, s.row, { justifyContent: "space-between" }]}
             >
-              <Text style={[s.text, { flex: 1, fontWeight: "600" }]}>{venue?.name ?? "Choose a venue"}</Text>
+              <Text style={[s.text, { flex: 1, fontWeight: "600" }]}>{venue?.name ?? (works ? "Choose a venue" : "")}</Text>
               <Text style={s.small}>Change</Text>
             </Pressable>
             <Text style={s.small}>
@@ -164,7 +165,7 @@ export function Log({ onOpen }: { onOpen(key: string): void }) {
         }}
         ListFooterComponent={
           <View style={{ gap: 12, paddingTop: 16, alignItems: "flex-start" }}>
-            {!shown.length && (
+            {works && !shown.length && (
               <Text style={s.text}>
                 {works.length
                   ? "Nothing matching here."

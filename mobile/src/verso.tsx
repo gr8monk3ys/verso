@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import type { Entry, Store } from "./core/store";
 import { waiting } from "./core/store";
 import { keepForLater, keepVenue, sync, type Outcome } from "./core/sync";
+import { finishInterruptedPhoto } from "./photo";
 import { apiFor, endSession, keepToken, readToken, removePhoto, type User } from "./device";
 
 type Verso = {
@@ -107,6 +108,9 @@ export function VersoProvider(props: {
     alive.current = true;
     void store.setting<number>("venue").then(setVenueId);
     void show();
+    finishInterruptedPhoto(store)
+      .then((found) => (found ? show() : undefined))
+      .catch((error: unknown) => console.warn("interrupted photo not found", error));
     const open = () => {
       void run(true);
       void refreshLists();

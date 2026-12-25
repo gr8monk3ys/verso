@@ -1,4 +1,5 @@
 import { Alert, Linking } from "react-native";
+import { Directory, File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import type { Store } from "./core/store";
 import { keepPhoto } from "./device";
@@ -27,8 +28,8 @@ export async function addPhoto(store: Store, key: string, from: "camera" | "libr
       return false;
     }
   }
-  // Android may close the app while the camera is open; this says whose photo comes back.
-  await store.set(WAITING_FOR, key);
+  // Android may close the app while the camera is open; this says whose photo it was.
+  if (from === "camera") await store.set(WAITING_FOR, { key, since: Date.now() });
   try {
     const result = await (from === "camera"
       ? ImagePicker.launchCameraAsync(options)
@@ -43,16 +44,22 @@ export async function addPhoto(store: Store, key: string, from: "camera" | "libr
   }
 }
 
-/** The photo that was being taken when Android closed the app. */
-export async function finishInterruptedPhoto(store: Store) {
-  const key = await store.setting<string>(WAITING_FOR);
-  if (!key) return;
-  try {
-    const result = await ImagePicker.getPendingResultAsync();
-    if (result && "assets" in result) await keepResult(store, key, result);
-  } catch (error) {
-    console.warn("no interrupted photo", error);
-  } finally {
-    await store.set(WAITING_FOR, null);
-  }
+/**
+ * The photo that was being taken when Android closed the app to make room for
+ * the camera. Nobody is left to receive the camera's answer then, but the camera
+ * has written the picture to the file it was given, in this app's cache.
+ * Resolves true when a photo was saved.
+ */
+export async function finishInterruptedPhoto(store: Store): Promise<boolean> {
+  const waiting = await store.setting<{ key: string; since: number }>(WAITING_FOR);
+  if (!waiting) return false;
+  const folder = new Directory(Paths.cache, "ImagePicker");
+  const taken = (folder.exists ? folder.list() : [])
+    .filter((entry): entry is File => entry instanceof File)
+    // The file is made empty before the camera opens, and stays so if nothing is taken.
+    .filter((file) => file.size > 0 && (file.lastModified ?? 0) >= waiting.since)
+    .sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0))[0];
+  if (taken) await store.addPhoto(waiting.key, await keepPhoto(taken.uri));
+  await store.set(WAITING_FOR, null);
+  return Boolean(taken);
 }

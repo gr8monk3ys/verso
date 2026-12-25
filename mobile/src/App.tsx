@@ -5,7 +5,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { Store } from "./core/store";
 import { keepToken, openDiary, readToken, type User } from "./device";
-import { finishInterruptedPhoto } from "./photo";
 import { Home } from "./screens/Home";
 import { SignIn } from "./screens/SignIn";
 import { color } from "./theme";
@@ -27,7 +26,6 @@ export function App() {
     void (async () => {
       try {
         const opened = await openDiary();
-        await finishInterruptedPhoto(opened);
         const user = await opened.setting<User>("user");
         setSession({ user, token: user ? await readToken().catch(() => null) : null });
         setStore(opened);

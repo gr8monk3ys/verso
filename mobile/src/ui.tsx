@@ -19,9 +19,9 @@ export const s = StyleSheet.create({
   text: { color: color.ink, fontSize: 16 },
   small: { color: color.muted, fontSize: 14 },
   caption: { color: color.muted, fontSize: 13 },
-  title: { color: color.ink, fontFamily: display, fontSize: 26, lineHeight: 33 },
-  section: { color: color.ink, fontFamily: display, fontSize: 19, lineHeight: 25 },
-  work: { color: color.ink, fontFamily: display, fontSize: 17, lineHeight: 22 },
+  title: { color: color.ink, fontFamily: display, fontSize: 26, lineHeight: 37 },
+  section: { color: color.ink, fontFamily: display, fontSize: 19, lineHeight: 27 },
+  work: { color: color.ink, fontFamily: display, fontSize: 17, lineHeight: 24 },
   slip: { backgroundColor: color.label, borderColor: color.line, borderWidth: 1, borderRadius: 2, padding: 14 },
   field: {
     backgroundColor: color.field,
