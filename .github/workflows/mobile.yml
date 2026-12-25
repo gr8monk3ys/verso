@@ -23,3 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Both apps' code, bundled and compiled. The apps themselves are built by hand: that needs a Mac.
+      - run: npm run bundle
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          EXPO_PUBLIC_API_URL: http://localhost:3000

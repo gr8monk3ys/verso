@@ -1,0 +1,47 @@
+import type { ExpoConfig } from "expo/config";
+
+// The address of the web app, fixed when the app is built. Only a server on
+// this machine may be reached without https (10.0.2.2 is this machine as an
+// Android emulator sees it), so a build for the stores never sends a password in the clear.
+const api = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+const local = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$/.test(api);
+if (!local && !/^https:\/\/[^/]+$/.test(api)) {
+  throw new Error("EXPO_PUBLIC_API_URL must be the web app's origin, like https://verso.example, with no path.");
+}
+
+const config: ExpoConfig = {
+  name: "Verso",
+  slug: "verso",
+  version: "1.0.0",
+  orientation: "portrait",
+  userInterfaceStyle: "light",
+  icon: "./assets/icon.png",
+  ios: {
+    bundleIdentifier: "com.gr8monk3ys.verso",
+    supportsTablet: false,
+    config: { usesNonExemptEncryption: false },
+  },
+  android: {
+    package: "com.gr8monk3ys.verso",
+    // Asked for by the template, used by nothing here.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"],
+    adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#c5b9a0" },
+  },
+  plugins: [
+    ["expo-build-properties", { android: { usesCleartextTraffic: local } }],
+    ["expo-font", { fonts: ["./node_modules/@expo-google-fonts/besley/600SemiBold/Besley_600SemiBold.ttf"] }],
+    [
+      "expo-image-picker",
+      {
+        cameraPermission: "Take a photo of a work you saw, to keep with it in your diary.",
+        photosPermission: "Choose a photo of a work you saw, to keep with it in your diary.",
+        microphonePermission: false,
+      },
+    ],
+    ["expo-secure-store", { faceIDPermission: false }],
+    ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: "#c5b9a0" }],
+    "expo-sqlite",
+  ],
+};
+
+export default config;
