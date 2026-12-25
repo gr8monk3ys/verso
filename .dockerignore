@@ -10,6 +10,9 @@ data/verso.db-*
 data/cache
 data/media
 
+# The phone app is built on its own.
+mobile
+
 .git
 .github
 Dockerfile
