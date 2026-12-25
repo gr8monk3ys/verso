@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { StarInput } from "@/components/Stars";
-import { displayTitle } from "@/lib/format";
+import { displayTitle, formatSeenOn } from "@/lib/format";
 import { VenueOptions } from "@/components/VenueOptions";
 import {
   cacheVenueCatalogue,
@@ -351,7 +351,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
           <VenueOptions venues={venues} />
         </select>
         <span className="text-xs text-[var(--color-muted)]">
-          {logged.length > 0 ? `${logged.length} logged today` : today}
+          {logged.length > 0 ? `${logged.length} logged today` : formatSeenOn(today)}
         </span>
       </div>
 
@@ -409,7 +409,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
                   </p>
                   <p className="truncate text-xs text-[var(--color-muted)]">
                     {candidate.artist || "Unattributed"} · {candidate.basis}
-                    {candidate.locationLabel ? ` · ${candidate.locationLabel}` : ""}
+                    {candidate.locationLabel && !candidate.basis.includes(candidate.locationLabel) ? ` · ${candidate.locationLabel}` : ""}
                   </p>
                 </div>
                 <button

@@ -176,7 +176,7 @@ export default async function ProfilePage({
                   </Link>
                   {/* A div, not a p: the remove form lives in here, and a form
                       inside a p is invalid nesting that fails hydration. */}
-                  <div className="flex items-center gap-2 text-[11px] text-[var(--color-muted)]">
+                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--color-muted)]">
                     <Stars value={favourite.rating} />
                     {isSelf && (
                       <form action={toggleFavouriteAction}>

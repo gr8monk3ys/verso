@@ -173,10 +173,10 @@ export default async function WorkPage({
             </p>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
               {display.source === "institutional"
-                ? "Published by the museum."
+                ? "Published by the museum"
                 : `Reported by ${pluralize(display.sighting_count, "visitor sighting")}` +
                   ` · confidence ${(display.confidence * 100).toFixed(0)}%`}
-              {display.last_seen_on ? ` · last confirmed ${display.last_seen_on}` : ""}
+              {display.last_seen_on ? ` · last confirmed ${formatSeenOn(display.last_seen_on)}` : ""}
             </p>
           </>
         ) : (
@@ -256,7 +256,7 @@ export default async function WorkPage({
                     </option>
                   ))}
                 </select>
-                <button className="btn px-3 py-1.5 text-sm">Add to list</button>
+                <button className="btn whitespace-nowrap px-3 py-1.5 text-sm">Add to list</button>
               </form>
             )}
           </div>
