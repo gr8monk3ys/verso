@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { plainAddress } from "@/lib/address.mjs";
 import { all, get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
+import { demoAccounts } from "@/lib/auth/demo.mjs";
 import { signInPath } from "@/lib/auth/sign-in-path";
 
 export const SESSION_COOKIE = "verso_session";
@@ -147,7 +148,5 @@ export async function pruneSessions() {
 }
 
 export async function listDemoUsers() {
-  return await all<{ handle: string; display_name: string }>(
-    "SELECT handle, display_name FROM users ORDER BY id LIMIT 6",
-  );
+  return demoAccounts(all);
 }
