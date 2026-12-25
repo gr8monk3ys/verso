@@ -29,6 +29,22 @@ export async function openSession(
   return page;
 }
 
+/**
+ * Several people, signed in one after another. Together they queue up on the
+ * one server and its in-process database, and a sign-in in the spec running
+ * beside this one waits at the back of that queue until its five seconds are up.
+ */
+export async function openSessions(
+  browser: Browser,
+  baseURL: string | undefined,
+  handles: string[],
+  errors: string[],
+) {
+  const pages: Page[] = [];
+  for (const handle of handles) pages.push(await openSession(browser, baseURL, handle, errors));
+  return pages;
+}
+
 /** Visit a path the viewer must not be able to see. */
 export async function expectNotFound(page: Page, path: string) {
   const response = await page.goto(path);

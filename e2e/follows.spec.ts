@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, logSighting, test } from "./helpers";
-import { RUN, openSession, rowFor, setFollowing, setFollowingAt } from "./social-helpers";
+import { RUN, openSessions, rowFor, setFollowing, setFollowingAt } from "./social-helpers";
 
 // mo22 follows things and reads the feed; nils23 is the stranger who logs.
 const errors: string[] = [];
@@ -26,9 +26,7 @@ const narrow = (page: Page) => page.getByRole("navigation", { name: "Narrow the 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  [mo, nils] = (await Promise.all(
-    ["mo22", "nils23"].map((handle) => openSession(browser, baseURL, handle, errors)),
-  )) as [Page, Page];
+  [mo, nils] = (await openSessions(browser, baseURL, ["mo22", "nils23"], errors)) as [Page, Page];
   await setFollowing(mo, "nils23", false);
 });
 
