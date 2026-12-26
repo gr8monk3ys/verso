@@ -1,0 +1,7 @@
+node_modules/
+# Made by `expo prebuild` from app.config.ts.
+/ios
+/android
+.expo/
+dist/
+expo-env.d.ts

@@ -100,7 +100,7 @@ export default async function ExhibitionPage({
             summary.avg_rating != null ? summary.avg_rating.toFixed(1) : "—",
           ],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-panel)] px-3 py-4">
             <div className="display text-xl">{value}</div>
             <div className="caption mt-1">{label}</div>
           </div>

@@ -24,7 +24,7 @@ export default async function OnboardingPage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-3xl">Have you seen any of these?</h1>
+      <h1 className="display text-4xl md:text-5xl">Have you seen any of these?</h1>
       <p className="mt-2 max-w-prose text-sm text-[var(--color-muted)]">
         Tap anything you&apos;ve stood in front of, whenever that was. You don&apos;t
         need the date — &ldquo;some time, at some point&rdquo; is a real answer and

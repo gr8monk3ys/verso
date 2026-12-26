@@ -22,7 +22,7 @@ export default async function UnsubscribePage({
   if (done === "1") {
     return (
       <div className="mx-auto max-w-sm pt-16 text-center">
-        <h1 className="display text-2xl">No more email from Verso.</h1>
+        <h1 className="display text-4xl md:text-5xl">No more email from Verso.</h1>
         <p className="mt-3 text-sm text-[var(--color-muted)]">
           A password reset still arrives when you ask for one. You can turn mail back on in{" "}
           <Link href="/me/settings" className="underline">
@@ -36,7 +36,7 @@ export default async function UnsubscribePage({
 
   return (
     <div className="mx-auto max-w-sm pt-16 text-center">
-      <h1 className="display text-2xl">Stop email from Verso?</h1>
+      <h1 className="display text-4xl md:text-5xl">Stop email from Verso?</h1>
       <p className="mt-3 text-sm text-[var(--color-muted)]">
         This turns off watchlist alerts and the weekly summary for the account this link was sent
         to. Nothing else about the account changes.

@@ -56,7 +56,7 @@ export default async function YearPage({
               ["days out", data.totals.days],
               ["venues", data.totals.venues],
             ].map(([label, value]) => (
-              <div key={String(label)} className="bg-[var(--color-label)] px-4 py-6">
+              <div key={String(label)} className="bg-[var(--color-panel)] px-4 py-6">
                 <div className="display text-4xl">{Number(value).toLocaleString()}</div>
                 <div className="caption mt-1">{label}</div>
               </div>
@@ -69,7 +69,7 @@ export default async function YearPage({
               {months.map((count, index) => (
                 <div key={index} className="flex-1 text-center">
                   <div
-                    className="w-full bg-[var(--color-stamp)]/70"
+                    className="w-full bg-[var(--color-edge)]"
                     style={{ height: `${Math.max(2, (count / maxMonth) * 100)}px` }}
                     title={`${count}`}
                   />

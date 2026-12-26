@@ -471,7 +471,7 @@ export function Capture({ venues, today }: { venues: Venue[]; today: string }) {
       </section>
 
       {unsaved && (
-        <p role="alert" className="border border-[var(--color-stamp)] px-3 py-2 text-sm">
+        <p role="alert" className="border border-[var(--color-gilt)] px-3 py-2 text-sm">
           <strong>{unsaved}</strong> could not be saved on this device. Free some space or leave
           private browsing, then try again.
         </p>

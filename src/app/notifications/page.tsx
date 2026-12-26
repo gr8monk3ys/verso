@@ -15,7 +15,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Alerts</h1>
+      <h1 className="display text-4xl md:text-5xl">Alerts</h1>
 
       {notifications.length === 0 ? (
         <p className="mt-4 text-sm text-[var(--color-muted)]">

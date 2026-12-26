@@ -25,15 +25,15 @@ export default async function ListsPage({
   const { page: pageParam } = await searchParams;
   const page = Math.max(0, Number(pageParam ?? 0) || 0);
   const PAGE = 20;
-  const lists = await publicLists(PAGE, page * PAGE);
-  const previews = await Promise.all(lists.map((list) => listPreviewWorks(list.id)));
   const user = await currentUser();
+  const lists = await publicLists(user?.id ?? null, PAGE, page * PAGE);
+  const previews = await Promise.all(lists.map((list) => listPreviewWorks(list.id)));
 
   return (
     <div className="pb-10">
       <header className="flex items-baseline justify-between border-b rule pb-4">
         <div>
-          <h1 className="display text-3xl">Lists</h1>
+          <h1 className="display text-4xl md:text-5xl">Lists</h1>
           <p className="mt-2 max-w-prose text-sm text-[var(--color-muted)]">
             Collections people are keeping, newest edits first.
           </p>

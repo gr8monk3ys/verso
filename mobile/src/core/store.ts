@@ -360,6 +360,16 @@ export class Store {
     return files;
   }
 
+  /** The account is gone, and what it kept here goes with it. Returns its photo files. */
+  async forgetMember(userId: number): Promise<string[]> {
+    const files = await this.db.all<{ photo_file: string }>(
+      "SELECT photo_file FROM entries WHERE user_id = ? AND photo_file IS NOT NULL",
+      [userId],
+    );
+    await this.db.run("DELETE FROM entries WHERE user_id = ?", [userId]);
+    return files.map((row) => row.photo_file);
+  }
+
   // ------------------------------------------------ venues and settings --
 
   async keepVenues(venues: Venue[]) {

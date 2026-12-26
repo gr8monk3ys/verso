@@ -4,13 +4,12 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  createSession,
   currentUser,
   endSession,
-  registerUser,
   requireUser,
   setSessionCookie,
   signIn,
+  signUp,
 } from "@/lib/auth/session";
 import {
   createSighting,
@@ -39,8 +38,8 @@ import {
 } from "@/lib/domain/lists";
 import { addFavouriteWork, removeFavouriteWork } from "@/lib/domain/favourites";
 import { recordRecognition } from "@/lib/recognition";
-import { db, get } from "@/lib/db";
-import { checkRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
+import { get } from "@/lib/db";
+import { countWrite } from "@/lib/write-limits";
 
 const actor = () => requireUser("/");
 
@@ -68,34 +67,18 @@ export async function signInAction(_state: AuthState, formData: FormData): Promi
   redirect(safeNext(formData.get("next")) ?? "/");
 }
 
-/**
- * Everyone's sign-ups share this ceiling. It is high because it has to let a
- * busy day through: set low, one person refreshing a form locks the door for
- * everybody. The per-address limit below is the real brake, where it can run.
- */
-const SIGNUP_CEILING = { max: 200 };
-
 export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
-  const store = await db();
-  // The header is the client's to write unless a proxy of ours overwrites it, as Vercel always does.
-  const address = process.env.VERSO_TRUST_PROXY === "1" || process.env.VERCEL
-    ? proxiedClientAddress((await headers()).get("x-forwarded-for"))
-    : null;
-  if (address) {
-    const perAddress = await checkRateLimit(store, `signup:${address}`);
-    if (!perAddress.ok) return { error: perAddress.error };
-  }
-  const limit = await checkRateLimit(store, "signup", SIGNUP_CEILING);
-  if (!limit.ok) return { error: limit.error };
-
-  const result = await registerUser({
-    handle: String(formData.get("handle") ?? ""),
-    displayName: String(formData.get("display_name") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-  });
+  const result = await signUp(
+    {
+      handle: String(formData.get("handle") ?? ""),
+      displayName: String(formData.get("display_name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      password: String(formData.get("password") ?? ""),
+    },
+    (await headers()).get("x-forwarded-for"),
+  );
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(await createSession(result.userId));
+  await setSessionCookie(result.sessionId);
   redirect("/onboarding");
 }
 
@@ -164,30 +147,9 @@ export async function deleteSightingAction(formData: FormData) {
 
 // ----------------------------------------------------------------- social --
 
-/**
- * Write-path limits.
- *
- * Auth was rate limited from the start; the social write paths were not, which
- * left comment and follow spam with nothing in the way but a report queue nobody
- * is staffing yet. The numbers are set well above real use and only bite scripts:
- * 30 comments an hour is far more than anybody writes about paintings, and 120
- * follows an hour is more than a person can meaningfully choose.
- *
- * Deliberately *not* applied to logging a sighting. A visit is fifteen works and
- * a retrospective import is hundreds in a sitting — throttling the core loop to
- * stop spam would break the one behaviour the product exists to encourage, and a
- * flood of sightings harms nobody else's feed the way a flood of comments does.
- */
-const WRITE_LIMITS = {
-  comment: { max: 30, windowMs: 60 * 60 * 1000 },
-  follow: { max: 120, windowMs: 60 * 60 * 1000 },
-  like: { max: 300, windowMs: 60 * 60 * 1000 },
-  list: { max: 30, windowMs: 60 * 60 * 1000 },
-};
-
 export async function toggleLikeAction(formData: FormData) {
   const user = await actor();
-  if (!(await checkRateLimit(await db(), `like:${user.id}`, WRITE_LIMITS.like)).ok) {
+  if (!(await countWrite("like", user.id)).ok) {
     revalidatePath(String(formData.get("next") ?? "/"));
     return;
   }
@@ -198,7 +160,7 @@ export async function toggleLikeAction(formData: FormData) {
 
 export async function addCommentAction(formData: FormData) {
   const user = await actor();
-  if (!(await checkRateLimit(await db(), `comment:${user.id}`, WRITE_LIMITS.comment)).ok) {
+  if (!(await countWrite("comment", user.id)).ok) {
     redirect(String(formData.get("next") ?? "/"));
   }
   await addComment(user.id, Number(formData.get("sighting_id")), String(formData.get("body") ?? ""));
@@ -207,7 +169,7 @@ export async function addCommentAction(formData: FormData) {
 
 export async function toggleFollowAction(formData: FormData) {
   const user = await actor();
-  if (!(await checkRateLimit(await db(), `follow:${user.id}`, WRITE_LIMITS.follow)).ok) {
+  if (!(await countWrite("follow", user.id)).ok) {
     revalidatePath(String(formData.get("next") ?? "/"));
     return;
   }
@@ -220,7 +182,7 @@ export async function toggleFollowAction(formData: FormData) {
 /** Follow or stop following an artist, venue or tag. Counts against the same limit as following people. */
 export async function toggleInterestAction(formData: FormData) {
   const user = await actor();
-  if ((await checkRateLimit(await db(), `follow:${user.id}`, WRITE_LIMITS.follow)).ok) {
+  if ((await countWrite("follow", user.id)).ok) {
     await toggleInterest(user.id, String(formData.get("kind")), String(formData.get("key")));
   }
   revalidatePath(String(formData.get("next") ?? "/"));
@@ -269,7 +231,7 @@ export async function createListAction(formData: FormData) {
   const user = await actor();
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
-  if (!(await checkRateLimit(await db(), `list:${user.id}`, WRITE_LIMITS.list)).ok) return;
+  if (!(await countWrite("list", user.id)).ok) return;
   const list = await createList({
     userId: user.id,
     title,

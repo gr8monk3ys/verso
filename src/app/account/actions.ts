@@ -1,12 +1,10 @@
 "use server";
 
-import { billing } from "@/lib/billing";
-import { endPatronage } from "@/lib/domain/patrons.mjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { baseUrl } from "@/lib/base-url";
-import { all, db, get, run } from "@/lib/db";
-import { deleteMedia } from "@/lib/media";
+import { db, get } from "@/lib/db";
+import { deleteAccount } from "@/lib/domain/account";
 import { createSession, endSession, requireUser, setSessionCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password.mjs";
 import { changePassword, createResetToken, consumeResetToken } from "@/lib/auth/reset.mjs";
@@ -89,17 +87,6 @@ export async function completeResetAction(
 
 // -------------------------------------------------------------- deletion ---
 
-/**
- * Delete the account and everything hanging off it.
- *
- * Every foreign key in the schema cascades from users, so this is one DELETE.
- * Deliberately a hard delete rather than a soft flag: "we kept your diary but
- * hid it" is not what the button says.
- *
- * The catalogue is untouched — works, venues and displays are shared facts, not
- * the user's data. Their *sightings* go, which removes their contribution to
- * the on-view evidence too, and that is the correct trade.
- */
 export async function deleteAccountAction(
   _state: FormState,
   formData: FormData,
@@ -112,31 +99,8 @@ export async function deleteAccountAction(
   if (confirmation !== user.handle) {
     return { error: `Type your handle (${user.handle}) to confirm.` };
   }
-  const stored = await get<{ password_hash: string }>(
-    "SELECT password_hash FROM users WHERE id = ?",
-    user.id,
-  );
-  if (!stored || !verifyPassword(password, stored.password_hash)) {
-    return { error: "That password doesn't match." };
-  }
-
-  // Before anything else: once the account is gone, nobody can stop its payments.
-  try {
-    await endPatronage(await db(), billing()?.stripe ?? null, user.id);
-  } catch (error) {
-    console.error("[patron] subscription not ended, so the account was not deleted", error);
-    return { error: "We could not end your patron payments just now, so nothing was deleted. Try again in a minute." };
-  }
-
-  // Collected before the cascade takes the rows that name them: photographs live
-  // on disk, and only the sighting rows know which files were theirs.
-  const photos = await all<{ photo_path: string }>(
-    "SELECT photo_path FROM sightings WHERE user_id = ? AND photo_path IS NOT NULL",
-    user.id,
-  );
-
-  await run("DELETE FROM users WHERE id = ?", user.id);
-  await Promise.all(photos.map((row) => deleteMedia(row.photo_path)));
+  const result = await deleteAccount(user.id, password);
+  if (!result.ok) return { error: result.error };
 
   await endSession();
   redirect("/?deleted=1");

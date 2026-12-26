@@ -54,7 +54,7 @@ export function ImportForm({ maxBytes, tooLargeMessage }: { maxBytes: number; to
       <Submit />
 
       <div role="status">
-        {error && <p className="border border-[var(--color-stamp)] px-3 py-2 text-sm">{error}</p>}
+        {error && <p className="border border-[var(--color-gilt)] px-3 py-2 text-sm">{error}</p>}
         {result && (
           <div className="slip px-3 py-2 text-sm">
             <p>

@@ -27,7 +27,7 @@ export default async function MetricsPage({
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Gates</h1>
+      <h1 className="display text-4xl md:text-5xl">Gates</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         {metrics.windowDays}-day window · {metrics.totals.activeUsers} active of{" "}
         {metrics.totals.users} users · {metrics.totals.sightings.toLocaleString()} sightings
@@ -152,7 +152,7 @@ function Gate({
         <span className="caption">{title}</span>
         <span
           className={`text-xs font-semibold ${
-            pass ? "text-[var(--color-stamp)]" : "text-[var(--color-ink)]"
+            pass ? "text-[var(--color-gilt)]" : "text-[var(--color-ink)]"
           }`}
         >
           {pass ? "PASS" : "FAIL"}
@@ -169,7 +169,7 @@ function Gate({
               </td>
               <td
                 className={`py-2 text-right text-xs ${
-                  check.pass ? "text-[var(--color-stamp)]" : "text-[var(--color-muted)]"
+                  check.pass ? "text-[var(--color-gilt)]" : "text-[var(--color-muted)]"
                 }`}
               >
                 {check.pass ? "pass" : "fail"}

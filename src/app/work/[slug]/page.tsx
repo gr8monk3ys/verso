@@ -82,7 +82,7 @@ export default async function WorkPage({
   const recent = await recentSightingsForWork(work.id, 8, user?.id ?? null);
   const tags = await topTagsForWork(work.id);
   const related = await relatedWorks(work, 6);
-  const inLists = await listsFeaturingWork(work.id);
+  const inLists = await listsFeaturingWork(work.id, user?.id ?? null);
   const venues = (await activeVenues()).map((venue) => ({
     id: venue.id,
     name: venue.name,
@@ -104,31 +104,33 @@ export default async function WorkPage({
   const maxBar = Math.max(1, ...summary.distribution.map((bucket) => bucket.count));
 
   return (
-    <article className="pb-10">
+    <article className="wide pb-10">
       {unchecked && <UncheckedNotice status={unchecked.status} />}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,max-content)_minmax(20rem,26rem)] lg:items-start">
         {/* The one screen where the picture is the subject: whole, never cropped. */}
-        <div className={work.image_url ? "w-full shrink-0 sm:w-64 md:w-96" : "w-28 shrink-0 md:w-40"}>
+        <div className="-mx-4 flex justify-center px-4 sm:mx-0 sm:px-0 lg:justify-start">
           <Plate
             title={work.title}
             artist={work.artist_display}
             imageUrl={work.image_url}
-            ratio={work.image_url ? "" : undefined}
+            whole
             named
+            className={work.image_url ? "max-h-[70vh] lg:max-h-[82vh]" : ""}
           />
         </div>
-        <div className="pasted min-w-0 sm:flex-1">
-          <h1 className="display text-2xl leading-tight md:text-3xl">
+        <div className="min-w-0">
+        <header>
+          <h1 className="display text-4xl leading-[1.08]">
             {displayTitle(work.title)}
           </h1>
           {/* The work page is the one screen with room for the original script,
               and the only place a reader can check the English against it. */}
           {originalTitle(work.title) && (
-            <p className="mt-0.5 text-lg leading-tight text-[var(--color-muted)]">
+            <p className="mt-2 text-lg leading-snug text-[var(--color-muted)]">
               {originalTitle(work.title)}
             </p>
           )}
-          <p className="mt-1 text-[var(--color-muted)]">
+          <p className="mt-3 text-lg text-[var(--color-muted)]">
             {/* Linked where the maker resolved to an artist page; plain text for
                 the unattributed, which is 62% of what hangs at the Met. */}
             {makers.length > 0
@@ -145,7 +147,7 @@ export default async function WorkPage({
           </p>
           {work.medium && <p className="mt-1 text-sm text-[var(--color-muted)]">{work.medium}</p>}
 
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-4 flex items-center gap-3">
             {summary.average != null ? (
               <>
                 <Stars value={Math.round(summary.average * 2)} size="md" />
@@ -157,11 +159,10 @@ export default async function WorkPage({
               <span className="text-sm text-[var(--color-muted)]">No ratings yet</span>
             )}
           </div>
-        </div>
-      </header>
+        </header>
 
       {/* Where is it? The answer nobody else can give (§10.3). */}
-      <section className="mt-5 slip px-4 py-3 text-sm">
+      <section className="mt-6 border-y rule py-4 text-sm">
         {display ? (
           <>
             <p>
@@ -288,21 +289,23 @@ export default async function WorkPage({
           to log this work.
         </p>
       )}
+        </div>
+      </div>
+
+      <div className="max-w-3xl">
 
       {summary.count > 0 && (
-        <section className="mt-8">
-          <h2 className="section-title mb-2">Ratings</h2>
+        <section className="mt-12">
+          <h2 className="section-title mb-4">Ratings</h2>
           <div className="flex items-end gap-1">
             {summary.distribution.map((bucket) => (
               <div key={bucket.stars} className="flex-1 text-center">
                 <div
-                  className="mx-auto w-full bg-[var(--color-stamp)]/70"
+                  className="mx-auto w-full bg-[var(--color-gilt)]"
                   style={{ height: `${Math.max(2, (bucket.count / maxBar) * 60)}px` }}
                   title={`${bucket.stars} stars · ${bucket.count}`}
                 />
-                {bucket.stars % 1 === 0 && (
-                  <div className="mt-1 text-[10px] text-[var(--color-muted)]">{bucket.stars}</div>
-                )}
+                <div className="mt-1 text-xs text-[var(--color-muted)]">{bucket.stars % 1 === 0 ? bucket.stars : "\u00a0"}</div>
               </div>
             ))}
           </div>
@@ -311,7 +314,7 @@ export default async function WorkPage({
 
       {tags.length > 0 && (
         <section className="mt-6">
-          <h2 className="section-title mb-2">Tagged</h2>
+          <h2 className="section-title mb-4">Tagged</h2>
           <ul className="flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <li key={tag.tag}>
@@ -327,8 +330,8 @@ export default async function WorkPage({
         </section>
       )}
 
-      <section className="mt-8">
-        <h2 className="section-title mb-2">Reviews</h2>
+      <section className="mt-12">
+        <h2 className="section-title mb-4">Reviews</h2>
         {reviews.length === 0 ? (
           <p className="text-sm text-[var(--color-muted)]">
             Nobody has written about this yet.
@@ -350,8 +353,8 @@ export default async function WorkPage({
       </section>
 
       {inLists.length > 0 && (
-        <section className="mt-8">
-          <h2 className="section-title mb-2">Appears in lists</h2>
+        <section className="mt-12">
+          <h2 className="section-title mb-4">Appears in lists</h2>
           <ul className="space-y-1 text-sm">
             {inLists.map((list) => (
               <li key={list.id}>
@@ -366,8 +369,8 @@ export default async function WorkPage({
       )}
 
       {recent.length > 0 && (
-        <section className="mt-8">
-          <h2 className="section-title mb-2">Recently seen by</h2>
+        <section className="mt-12">
+          <h2 className="section-title mb-4">Recently seen by</h2>
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {recent.map((sighting) => (
               <li key={sighting.id}>
@@ -381,10 +384,11 @@ export default async function WorkPage({
         </section>
       )}
 
+      </div>
       {related.length > 0 && (
-        <section className="mt-8">
-          <h2 className="section-title mb-2">Nearby and related</h2>
-          <ul className="grid grid-cols-3 gap-3 md:grid-cols-6">
+        <section className="mt-12">
+          <h2 className="section-title mb-4">Nearby and related</h2>
+          <ul className="grid grid-cols-3 gap-x-4 gap-y-6 md:grid-cols-6 md:gap-x-6">
             {related.map((item) => (
               <li key={item.id}>
                 <Link href={`/work/${item.slug}`}>
@@ -393,7 +397,7 @@ export default async function WorkPage({
                     artist={item.artist_display}
                     imageUrl={item.image_url}
                   />
-                  <p className="mt-1 truncate text-xs">{displayTitle(item.title)}</p>
+                  <p className="mt-2 truncate text-sm">{displayTitle(item.title)}</p>
                 </Link>
               </li>
             ))}
@@ -403,8 +407,8 @@ export default async function WorkPage({
 
       {/* Catalogue provenance. If we claim the reconciliation is the product
           work (§10.2), it has to be inspectable. */}
-      <section className="mt-10 border-t rule pt-4 text-xs text-[var(--color-muted)]">
-        <h2 className="section-title mb-2">Catalogue record</h2>
+      <section className="mt-14 max-w-3xl border-t rule pt-6 text-sm text-[var(--color-muted)]">
+        <h2 className="section-title mb-4">Catalogue record</h2>
         <dl className="grid grid-cols-[8rem_1fr] gap-y-1">
           {work.dimensions && (
             <>

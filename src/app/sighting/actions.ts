@@ -8,6 +8,7 @@ import { changeSightingWork, deleteSighting, updateSighting } from "@/lib/domain
 import { deleteMedia, saveSightingPhoto } from "@/lib/media";
 import { appeal, report } from "@/lib/domain/moderation.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
+import { countWrite } from "@/lib/write-limits";
 
 function emptyToNull(value: FormDataEntryValue | null): string | null {
   const text = value == null ? "" : String(value).trim();
@@ -169,8 +170,7 @@ export async function appealAction(formData: FormData) {
 export async function reportAction(formData: FormData) {
   const user = await requireUser("/");
 
-  const limit = await checkRateLimit(await db(), `report:${user.id}`, { max: 20 });
-  if (!limit.ok) redirect(String(formData.get("next") ?? "/"));
+  if (!(await countWrite("report", user.id)).ok) redirect(String(formData.get("next") ?? "/"));
 
   await report(await db(), {
     reporterId: user.id,

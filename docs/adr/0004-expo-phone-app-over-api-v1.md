@@ -26,4 +26,5 @@ A phone signs in with the same handle and password. Its bearer token is the id o
 - The phone writes to SQLite before it says "Logged", and sends later. A create is frozen at its first attempt, and the server answers a replay with the row it already has, unchanged.
 - Later edits carry the value the phone started from. The server applies a field only if nobody else changed it, and otherwise says so and the member chooses. Nothing written is overwritten silently.
 - `mobile/` has its own `package.json`, lockfile and React version. The root type check, Docker image and lint leave it out; its own workflow checks it.
-- Three tabs and a few sheets need no navigation library. Take `expo-router` when the social screens arrive.
+- Screens are files under `mobile/src/app`, by `expo-router`, with the web's own paths, so an alert's link opens the same place on both. (Three tabs and a few sheets did without it until the social screens arrived.)
+- The diary never needs signal. Every other screen does: it shows what it last showed and says when it could not ask again.

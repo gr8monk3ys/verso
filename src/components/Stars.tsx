@@ -2,21 +2,21 @@
 
 import { useState } from "react";
 
-/**
- * One star, filled 0 / 50 / 100%. Drawn as a gold star clipped over a dim one
- * rather than with a half-star glyph, which is missing from enough fonts to
- * show as a box on exactly the phones this is used on.
- */
+const STAR = "M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z";
+
+/** One star, filled 0 / 50 / 100%: a gilt star clipped over a dim one. Drawn, because phones draw a typed one each their own way. */
 function Star({ fill, className = "" }: { fill: 0 | 0.5 | 1; className?: string }) {
+  const star = (colour: string) => (
+    <svg viewBox="0 0 24 24" className={`block h-[1em] w-[1em] max-w-none ${colour}`} fill="currentColor">
+      <path d={STAR} />
+    </svg>
+  );
   return (
-    <span className={`relative inline-block leading-none ${className}`} aria-hidden>
-      <span className="text-[var(--color-line)]">★</span>
+    <span className={`relative inline-block ${className}`} aria-hidden>
+      {star("text-[var(--color-line)]")}
       {fill > 0 && (
-        <span
-          className="absolute inset-0 overflow-hidden text-[var(--color-stamp)]"
-          style={{ width: fill === 1 ? "100%" : "50%" }}
-        >
-          ★
+        <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: fill === 1 ? "100%" : "50%" }}>
+          {star("text-[var(--color-gilt)]")}
         </span>
       )}
     </span>
@@ -42,10 +42,10 @@ export function Stars({
   className?: string;
 }) {
   if (value == null) return null;
-  const sizes = { sm: "text-[13px]", md: "text-base", lg: "text-2xl" };
+  const sizes = { sm: "text-[15px]", md: "text-xl", lg: "text-3xl" };
   return (
     <span
-      className={`${sizes[size]} whitespace-nowrap tracking-[0.06em] ${className}`}
+      className={`${sizes[size]} inline-flex gap-[0.12em] whitespace-nowrap ${className}`}
       title={`${value / 2} out of 5`}
       aria-label={`${value / 2} out of 5`}
     >

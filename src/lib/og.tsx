@@ -20,14 +20,11 @@ import { ImageResponse } from "next/og";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-// The same materials as globals.css.
-const LINEN = "#c5b9a0";
-const PINE = "#bb925e";
-const LABEL = "#ece7d8";
-const INK = "#241a12";
-const MUTED = "#4a4033";
-const PRINT = "#36566e";
-const STAMP = "#4b2a86";
+// The same colours as globals.css.
+const WALL = "#13221c";
+const INK = "#f5f2e9";
+const MUTED = "#a9bab0";
+const GILT = "#f2bd57";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 
@@ -37,7 +34,7 @@ function Mark({ size = 44 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 128 128">
       <rect x="22" y="14" width="84" height="100" fill="none" stroke={INK} strokeWidth="8" />
       <rect x="22" y="61" width="84" height="6" fill={INK} opacity="0.5" />
-      <rect x="32" y="82" width="26" height="20" fill={STAMP} />
+      <rect x="32" y="82" width="26" height="20" fill={GILT} />
     </svg>
   );
 }
@@ -56,7 +53,7 @@ function Stars({ rating }: { rating: number | null }) {
         const half = rating % 2 === 1 && index === Math.floor(rating / 2);
         return (
           <svg key={index} width={half ? 20 : 40} height={40} viewBox={half ? "0 0 12 24" : "0 0 24 24"}>
-            <path d={star} fill={STAMP} />
+            <path d={star} fill={GILT} />
           </svg>
         );
       })}
@@ -85,18 +82,6 @@ export async function ogCard({
   ]);
   return new ImageResponse(
     (
-      // The stretcher bar around the linen, and one label filling it.
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          background: LINEN,
-          border: `26px solid ${PINE}`,
-          padding: 26,
-          fontFamily: "Besley, Besley Ext",
-        }}
-      >
       <div
         style={{
           width: "100%",
@@ -104,10 +89,10 @@ export async function ogCard({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: LABEL,
+          background: WALL,
           color: INK,
-          border: `3px solid ${PRINT}`,
-          padding: 40,
+          fontFamily: "Besley, Besley Ext",
+          padding: 72,
         }}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -179,7 +164,6 @@ export async function ogCard({
             </div>
           </div>
         </div>
-      </div>
       </div>
     ),
     {

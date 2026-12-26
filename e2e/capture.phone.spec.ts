@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./helpers";
+import { expect, signIn, test, THIS_MACHINE_ONLY } from "./helpers";
 
 // A fake camera, so the viewfinder path runs. The recogniser in the demo build
 // is a venue prior that ignores the pixels, which is what the shortlist shows.
 test.use({
   launchOptions: {
-    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+    args: [THIS_MACHINE_ONLY, "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
   },
   permissions: ["camera"],
 });

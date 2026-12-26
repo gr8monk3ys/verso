@@ -7,7 +7,7 @@ import { all, db, get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
 import { demoAccounts } from "@/lib/auth/demo.mjs";
 import { signInPath } from "@/lib/auth/sign-in-path";
-import { checkRateLimit, clearRateLimit } from "@/lib/rate-limit.mjs";
+import { checkRateLimit, clearRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
 
 export const SESSION_COOKIE = "verso_session";
 const SESSION_DAYS = 90;
@@ -174,6 +174,34 @@ export async function signIn(
   const result = await authenticate(identifier, password);
   if (!result.ok) return result;
   await clearRateLimit(await db(), key);
+  return { ...result, sessionId: await createSession(result.userId) };
+}
+
+/**
+ * Everyone's sign-ups share this ceiling. It is high because it has to let a
+ * busy day through: set low, one person refreshing a form locks the door for
+ * everybody. The per-address limit below is the real brake, where it can run.
+ */
+const SIGNUP_CEILING = { max: 200 };
+
+/** A new account and its first session, for the sign-up page and the phone, under one count. */
+export async function signUp(
+  input: Parameters<typeof registerUser>[0],
+  forwardedFor: string | null,
+): Promise<{ ok: true; userId: number; sessionId: string } | { ok: false; error: string; retryAfterMs?: number }> {
+  const store = await db();
+  // The header is the client's to write unless a proxy of ours overwrites it, as Vercel always does.
+  const address =
+    process.env.VERSO_TRUST_PROXY === "1" || process.env.VERCEL ? proxiedClientAddress(forwardedFor) : null;
+  if (address) {
+    const perAddress = await checkRateLimit(store, `signup:${address}`);
+    if (!perAddress.ok) return perAddress;
+  }
+  const limit = await checkRateLimit(store, "signup", SIGNUP_CEILING);
+  if (!limit.ok) return limit;
+
+  const result = await registerUser(input);
+  if (!result.ok) return result;
   return { ...result, sessionId: await createSession(result.userId) };
 }
 

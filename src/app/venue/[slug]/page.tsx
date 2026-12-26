@@ -68,7 +68,7 @@ export default async function VenuePage({
     <div className="pb-10">
       <header className="border-b rule pb-4">
         <div className="flex items-start justify-between gap-4">
-          <h1 className="display text-3xl">{venue.name}</h1>
+          <h1 className="display text-4xl md:text-5xl">{venue.name}</h1>
           {viewer && (
             <FollowInterest
               kind="venue"

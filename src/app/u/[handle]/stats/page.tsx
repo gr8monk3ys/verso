@@ -29,7 +29,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">
+      <h1 className="display text-4xl md:text-5xl">
         <Link href={`/u/${profile.handle}`}>{profile.display_name}</Link>
         <span className="text-[var(--color-muted)]"> · stats</span>
       </h1>
@@ -41,7 +41,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
           ["Days out", stats.totals.days],
           ["Venues", stats.totals.venues],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-panel)] px-3 py-4">
             <div className="display text-2xl">{Number(value).toLocaleString()}</div>
             <div className="caption mt-1">{label}</div>
           </div>
@@ -54,7 +54,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
           {[...stats.byMonth].reverse().map((month) => (
             <div key={month.month} className="flex-1" title={`${formatSeenOn(month.month, "month")}: ${month.n}`}>
               <div
-                className="w-full bg-[var(--color-stamp)]/70"
+                className="w-full bg-[var(--color-edge)]"
                 style={{ height: `${Math.max(2, (month.n / maxMonth) * 90)}px` }}
               />
             </div>
@@ -81,7 +81,7 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
               <li key={bucket.rating} className="flex items-center gap-2 text-xs">
                 <Stars value={bucket.rating} />
                 <div
-                  className="h-2 bg-[var(--color-stamp)]/70"
+                  className="h-2 bg-[var(--color-gilt)]"
                   style={{ width: `${(bucket.n / maxRating) * 70}%` }}
                 />
                 <span className="text-[var(--color-muted)]">{bucket.n}</span>

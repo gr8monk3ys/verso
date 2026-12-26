@@ -2,9 +2,11 @@ import { clashes, FIELDS, type Entry, type ServerSighting, type Store, type Venu
 
 export type Reply = { status: number; body: unknown };
 
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 /** One request to /api/v1. Rejects when no answer came. */
 export interface Api {
-  send(method: "GET" | "POST" | "PATCH", path: string, json?: unknown): Promise<Reply>;
+  send(method: Method, path: string, json?: unknown): Promise<Reply>;
   sendPhoto(path: string, file: string): Promise<Reply>;
 }
 
