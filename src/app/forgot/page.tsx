@@ -7,7 +7,7 @@ export const metadata = { title: "Reset your password — Verso" };
 export default function ForgotPage() {
   return (
     <div className="mx-auto max-w-sm pt-8">
-      <h1 className="display text-3xl">Reset your password</h1>
+      <h1 className="display text-4xl md:text-5xl">Reset your password</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         Give us the handle or email on the account and we&apos;ll send a link.
       </p>

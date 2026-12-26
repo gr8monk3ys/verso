@@ -25,7 +25,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-prose pb-10">
-      <h1 className="display text-2xl">Settings</h1>
+      <h1 className="display text-4xl md:text-5xl">Settings</h1>
 
       <form action={updateProfileAction} className="mt-6 space-y-4">
         <label className="block">
@@ -150,7 +150,7 @@ export default async function SettingsPage() {
         <button className="btn">Sign out</button>
       </form>
 
-      <section className="mt-10 border-t border-[var(--color-stamp)]/40 pt-6">
+      <section className="mt-10 border-t border-[var(--color-gilt)]/40 pt-6">
         <h2 className="section-title mb-2">Delete your account</h2>
         <p className="max-w-prose text-sm text-[var(--color-muted)]">
           This removes your diary, reviews, lists, watchlist and follows, permanently

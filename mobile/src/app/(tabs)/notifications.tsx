@@ -31,7 +31,7 @@ export default function Alerts() {
     <FlatList
       data={alerts ?? []}
       keyExtractor={(alert) => String(alert.id)}
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ padding: 20 }}
       refreshControl={<RefreshControl refreshing={page.busy && !!page.data} onRefresh={() => void page.reload()} tintColor={color.ink} />}
       ListHeaderComponent={
         <>

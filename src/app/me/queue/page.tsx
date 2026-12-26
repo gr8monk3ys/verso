@@ -21,7 +21,7 @@ export default async function QueuePage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">To rate</h1>
+      <h1 className="display text-4xl md:text-5xl">To rate</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         Logged in the gallery, left unrated. No obligation — an unrated sighting is
         still a record.

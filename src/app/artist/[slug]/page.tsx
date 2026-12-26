@@ -66,10 +66,10 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
   const percent = progress.total ? Math.round((progress.seen / progress.total) * 100) : 0;
 
   return (
-    <article className="pb-10">
+    <article className="wide-within pb-10">
       <header>
         <div className="flex items-start justify-between gap-4">
-          <h1 className="display text-3xl leading-tight">{artist.display_name}</h1>
+          <h1 className="display text-5xl leading-none md:text-6xl">{artist.display_name}</h1>
           {viewer && (
             <FollowInterest
               kind="artist"
@@ -79,7 +79,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             />
           )}
         </div>
-        <p className="mt-1 text-sm text-[var(--color-muted)]">
+        <p className="mt-4 text-sm text-[var(--color-muted)]">
           {lifeDates(artist.birth_year, artist.death_year) && (
             <>{lifeDates(artist.birth_year, artist.death_year)} · </>
           )}
@@ -117,7 +117,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
       </header>
 
       {viewer && progress.total > 0 && (
-        <section className="mt-5 slip p-3">
+        <section className="mt-8 slip p-4">
           <div className="flex items-baseline justify-between">
             <span className="caption">Your progress</span>
             <span className="text-sm">
@@ -125,7 +125,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             </span>
           </div>
           <div
-            className="mt-2 h-2 w-full bg-[var(--color-line)]"
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-line)]"
             role="progressbar"
             aria-valuenow={progress.seen}
             aria-valuemin={0}
@@ -133,7 +133,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             aria-label={`${progress.seen} of ${progress.total} works seen`}
           >
             <div
-              className="h-full bg-[var(--color-stamp)]"
+              className="h-full bg-[var(--color-gilt)]"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -147,26 +147,24 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
 
       {summary.count > 0 && (
         <section className="mt-6">
-          <h2 className="section-title mb-2">Ratings</h2>
+          <h2 className="section-title mb-4">Ratings</h2>
           <div className="flex items-end gap-1">
             {summary.distribution.map((bucket) => (
               <div key={bucket.stars} className="flex-1 text-center">
                 <div
-                  className="mx-auto w-full bg-[var(--color-stamp)]/70"
+                  className="mx-auto w-full bg-[var(--color-gilt)]"
                   style={{ height: `${Math.max(2, (bucket.count / maxBar) * 60)}px` }}
                   title={`${bucket.stars} stars · ${bucket.count}`}
                 />
-                {bucket.stars % 1 === 0 && (
-                  <div className="mt-1 text-[10px] text-[var(--color-muted)]">{bucket.stars}</div>
-                )}
+                <div className="mt-1 text-xs text-[var(--color-muted)]">{bucket.stars % 1 === 0 ? bucket.stars : "\u00a0"}</div>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      <section className="mt-8">
-        <h2 className="section-title mb-2">
+      <section className="wide mt-12">
+        <h2 className="section-title mb-5">
           On view
           {works.length < artist.work_count && (
             <span className="ml-2 font-normal normal-case text-[var(--color-muted)]">
@@ -174,12 +172,12 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             </span>
           )}
         </h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:gap-x-8 lg:grid-cols-4">
           {works.map((work) => (
             <li key={work.id}>
               <Link href={`/work/${work.slug}`} className="block">
                 <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
-                <p className="mt-1 line-clamp-2 text-sm leading-snug">{displayTitle(work.title)}</p>
+                <p className="display mt-3 line-clamp-2 text-lg leading-snug">{displayTitle(work.title)}</p>
               </Link>
               <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                 {work.location_label ?? "not on view"}
@@ -199,7 +197,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
 
       {reviews.length > 0 && (
         <section className="mt-8">
-          <h2 className="section-title mb-2">Reviews</h2>
+          <h2 className="section-title mb-4">Reviews</h2>
           <ul className="divide-y divide-[var(--color-line)] border-y rule">
             {reviews.map((review) => (
               <li key={review.id} className="py-3">
@@ -215,7 +213,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
                     {displayTitle(review.work_title)}
                   </Link>
                 </div>
-                <p className="mt-1 text-sm leading-relaxed">{review.review}</p>
+                <p className="mt-4 text-sm leading-relaxed">{review.review}</p>
               </li>
             ))}
           </ul>

@@ -46,11 +46,11 @@ export default function Profile() {
           <Text style={s.text}>This diary is private.</Text>
         ) : (
           <>
-            <View style={[s.slip, { gap: 8 }]}>
+            <View style={{ gap: 10 }}>
               <Text style={s.title}>{member.displayName}</Text>
               <Text style={s.small}>{[`@${member.handle}`, profile.homeCity].filter(Boolean).join(" · ")}</Text>
               {!!member.bio && <Text style={[s.text, { lineHeight: 23 }]}>{member.bio}</Text>}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 26, rowGap: 14, paddingVertical: 8 }}>
                 <Count n={profile.works} of="works" />
                 <Count n={profile.days} of="days out" />
                 <Count n={profile.reviews} of="reviews" />
@@ -127,7 +127,7 @@ export default function Profile() {
 function Count({ n, of, onPress }: { n: number; of: string; onPress?(): void }) {
   const inside = (
     <>
-      <Text style={s.section}>{n.toLocaleString()}</Text>
+      <Text style={s.post}>{n.toLocaleString()}</Text>
       <Text style={[s.caption, onPress && { textDecorationLine: "underline" }]}>{of}</Text>
     </>
   );

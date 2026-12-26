@@ -48,7 +48,7 @@ export default function You() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 28 }}>
       <View>
         <Text accessibilityRole="header" style={s.title}>
           {user.displayName}
@@ -62,7 +62,7 @@ export default function You() {
             accessibilityRole="button"
             accessibilityLabel={[title, note].filter(Boolean).join(", ")}
             onPress={() => router.push(to)}
-            style={[s.row, { minHeight: 52, paddingVertical: 6, flexWrap: "wrap", rowGap: 0, justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: color.line }]}
+            style={[s.row, { minHeight: 52, paddingVertical: 6, flexWrap: "wrap", alignContent: "center", rowGap: 0, justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: color.line }]}
           >
             <Text style={s.work}>{title}</Text>
             <Text style={s.small}>{note}</Text>

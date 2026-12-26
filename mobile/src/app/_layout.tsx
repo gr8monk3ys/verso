@@ -39,18 +39,18 @@ export default function Root() {
 
   if (broken) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: color.linen }}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: color.wall }}>
         <Text accessibilityRole="alert" style={s.text}>
           The diary on this phone could not be opened. Nothing was changed. Close Verso and open it again.
         </Text>
       </View>
     );
   }
-  if (!store) return <View style={{ flex: 1, backgroundColor: color.linen }} />;
+  if (!store) return <View style={{ flex: 1, backgroundColor: color.wall }} />;
 
   const { user, token } = session;
   const pages = (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.linen } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.wall } }}>
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="work/[slug]" />
@@ -77,7 +77,7 @@ export default function Root() {
   );
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <SessionProvider
         store={store}
         onSession={(next) => {

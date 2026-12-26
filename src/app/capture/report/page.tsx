@@ -37,7 +37,7 @@ export default async function MissingWorkPage({
 
   return (
     <div className="max-w-prose pb-10">
-      <h1 className="display text-2xl">Not in the catalogue?</h1>
+      <h1 className="display text-4xl md:text-5xl">Not in the catalogue?</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         Copy what the label says and it goes in your diary now. Other people see it once we have
         checked it.

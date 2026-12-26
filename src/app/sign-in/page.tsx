@@ -15,7 +15,7 @@ export default async function SignInPage({
 
   return (
     <div className="mx-auto max-w-sm pt-8">
-      <h1 className="display text-3xl">Sign in</h1>
+      <h1 className="display text-4xl md:text-5xl">Sign in</h1>
       <AuthForm action={signInAction} submitLabel="Sign in">
         {typeof next === "string" && <input type="hidden" name="next" value={next} />}
         <label className="block">

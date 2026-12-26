@@ -75,7 +75,7 @@ export function Log({ onOpen }: { onOpen(key: string): void }) {
         data={shown}
         keyExtractor={(work) => String(work.id)}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
         ListHeaderComponent={
           <View style={{ gap: 14, paddingBottom: 6 }}>
             <Pressable
@@ -159,7 +159,7 @@ export function Log({ onOpen }: { onOpen(key: string): void }) {
               {logged ? (
                 <Button title="Logged" label={`Logged ${item.title} today. Open it`} onPress={() => onOpen(logged)} />
               ) : (
-                <Button primary title="Log" label={`Log ${item.title}`} onPress={() => void log(item)} />
+                <Button title="Log" label={`Log ${item.title}`} onPress={() => void log(item)} />
               )}
             </View>
           );

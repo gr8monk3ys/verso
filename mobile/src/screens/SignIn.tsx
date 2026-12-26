@@ -75,7 +75,7 @@ export function SignIn(props: { inSheet?: boolean; handle?: string }) {
   );
   if (props.inSheet) return form;
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.linen }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.wall }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }}

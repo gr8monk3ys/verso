@@ -43,7 +43,7 @@ export function SightingRow({ entry, onOpen, children }: { entry: Entry; onOpen(
               {entry.review}
             </Text>
           )}
-          {state && <Text style={[s.small, { color: color.stamp, fontWeight: "600" }]}>{state}</Text>}
+          {state && <Text style={[s.small, { color: color.gilt, fontWeight: "600" }]}>{state}</Text>}
         </View>
       </Pressable>
       {children}

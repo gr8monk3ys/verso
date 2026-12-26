@@ -44,7 +44,7 @@ export default async function VenueDashboard({
   return (
     <div className="pb-10">
       <p className="caption">Institutional view</p>
-      <h1 className="display text-2xl">{venue.name}</h1>
+      <h1 className="display text-4xl md:text-5xl">{venue.name}</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         Derived from sightings people chose to log publicly. Not beacons, not dwell
         time, not a location trail.
@@ -67,7 +67,7 @@ export default async function VenueDashboard({
                 overview.avg_rating != null ? overview.avg_rating.toFixed(2) : "—",
               ],
             ].map(([label, value]) => (
-              <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
+              <div key={String(label)} className="bg-[var(--color-panel)] px-3 py-4">
                 <dt className="display text-xl">{value}</dt>
                 <dd className="caption mt-1">{label}</dd>
               </div>
@@ -80,7 +80,7 @@ export default async function VenueDashboard({
               {weeks.map((week) => (
                 <div
                   key={week.week}
-                  className="flex-1 bg-[var(--color-stamp)]/70"
+                  className="flex-1 bg-[var(--color-gilt)]"
                   style={{ height: `${Math.max(2, (week.sightings / maxWeek) * 80)}px` }}
                   title={`${week.week}: ${week.suppressed ? "suppressed" : week.sightings}`}
                 />

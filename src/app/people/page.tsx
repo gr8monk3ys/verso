@@ -38,7 +38,7 @@ export default async function PeoplePage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">People</h1>
+      <h1 className="display text-4xl md:text-5xl">People</h1>
 
       {suggestions.length > 0 && (
         <section className="mt-6">

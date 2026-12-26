@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy — Verso" };
 export default function PrivacyPage() {
   return (
     <div className="max-w-prose pb-16">
-      <h1 className="display text-3xl">Privacy</h1>
+      <h1 className="display text-4xl md:text-5xl">Privacy</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         What Verso stores, why, and what leaves the building.
       </p>

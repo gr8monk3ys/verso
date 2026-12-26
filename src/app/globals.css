@@ -2,43 +2,36 @@
 @import "@fontsource-variable/besley/wght.css";
 
 /*
- * Verso is the back of a canvas: raw linen held by pine stretcher bars, paper
- * labels pasted on it, and the violet ink of a customs stamp. docs/BRAND.md says
- * what each material means; the phone app uses the same names.
+ * Verso is a painted gallery wall at night: deep green, the works lit and large,
+ * lettering in off-white, and gilt for a rating. docs/BRAND.md says what each
+ * colour means; the phone app uses the same names.
  */
 
 @theme {
-  --color-linen: #c5b9a0;
-  --color-pine: #bb925e;
-  --color-label: #ece7d8;
-  --color-ink: #241a12;
-  --color-muted: #4a4033;
-  --color-line: #9d8e73;
-  --color-edge: #786a51;
-  --color-print: #36566e;
-  --color-stamp: #4b2a86;
+  --color-wall: #13221c;
+  --color-panel: #1c3028;
+  --color-field: #0d1814;
+  --color-ink: #f5f2e9;
+  --color-muted: #a9bab0;
+  --color-line: #30483d;
+  --color-edge: #728c7f;
+  --color-gilt: #f2bd57;
 
-  /* A Clarendon: the letter of printed inventory labels and shipping stamps. */
   --font-display: "Besley Variable", ui-serif, Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
-  --radius-card: 2px;
+  --radius-card: 8px;
 }
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   html {
-    background-color: var(--color-linen);
-
-    /* The weave: two sets of threads, too faint to sit behind words as noise.
-       On the root, so it covers the window when a page is short. */
-    background-image:
-      repeating-linear-gradient(0deg, rgb(70 50 20 / 0.07) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(90deg, rgb(255 250 235 / 0.1) 0 1px, transparent 1px 3px);
+    background-color: var(--color-wall);
+    scrollbar-color: var(--color-line) var(--color-wall);
   }
 
   html,
@@ -66,8 +59,8 @@
   }
 
   ::selection {
-    background: var(--color-stamp);
-    color: var(--color-label);
+    background: var(--color-gilt);
+    color: var(--color-wall);
   }
 
   input,
@@ -76,10 +69,36 @@
   button {
     font: inherit;
     color: inherit;
+    caret-color: var(--color-gilt);
+    accent-color: var(--color-gilt);
+  }
+
+  h1 {
+    line-height: 1.08;
+    margin-bottom: 0.75rem;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  /* A page is a readable column from the left edge; what is hung goes wide. */
+  main > * {
+    max-width: 50rem;
+  }
+
+  main > .wide,
+  main > .wide-within {
+    max-width: none;
+  }
+
+  .wide-within > :not(.wide) {
+    max-width: 50rem;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-stamp);
+    outline: 2px solid var(--color-gilt);
     outline-offset: 2px;
   }
 
@@ -97,15 +116,17 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-weight: 560;
-  letter-spacing: -0.012em;
+  font-weight: 480;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 @utility section-title {
   font-family: var(--font-display);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 @utility caption {
@@ -113,78 +134,15 @@
   color: var(--color-muted);
 }
 
-/* A plain slip of paper: forms, notices, lists of rows, tags. */
+/* A lifted surface: forms, notices, tags. Never around a picture. */
 @utility slip {
-  background-color: var(--color-label);
-  border: 1px solid var(--color-line);
-}
-
-/* The gummed label: cut corners and a double printed rule. It carries the one
-   thing a page is about and appears once on it. Nothing may hang outside it,
-   because the cut corners clip. */
-@utility pasted {
-  background-color: var(--color-label);
-  padding: 1.375rem;
-  outline: 3px double var(--color-print);
-  outline-offset: -9px;
-  clip-path: polygon(
-    10px 0,
-    calc(100% - 10px) 0,
-    100% 10px,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
-    10px 100%,
-    0 calc(100% - 10px),
-    0 10px
-  );
-}
-
-/* A stretcher bar, with the grain along its length. */
-@utility bar {
-  background-color: var(--color-pine);
-  background-image:
-    repeating-linear-gradient(180deg, rgb(90 50 15 / 0.1) 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(180deg, rgb(255 235 200 / 0.12) 0 2px, transparent 2px 17px);
-}
-
-@utility bar-upright {
-  background-color: var(--color-pine);
-  background-image:
-    repeating-linear-gradient(90deg, rgb(90 50 15 / 0.1) 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(90deg, rgb(255 235 200 / 0.12) 0 2px, transparent 2px 17px);
-}
-
-/* A rubber stamp, a little off square, inked onto the paper. The words come from
-   attributes because the page already says them in a sentence. */
-@utility stamp {
-  display: inline-grid;
-  justify-items: center;
-  rotate: -5deg;
-  border: 2px solid var(--color-stamp);
-  border-radius: 6px;
-  padding: 0.375rem 0.75rem;
-  color: var(--color-stamp);
-  font-family: var(--font-display);
-  line-height: 1.25;
-  opacity: 0.86;
-
-  &::before {
-    content: attr(data-word);
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
-
-  &::after {
-    content: attr(data-day);
-    font-size: 1.0625rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
+  background-color: var(--color-panel);
+  border-radius: var(--radius-card);
 }
 
 @utility field {
   width: 100%;
-  background: #f8f5ec;
+  background: var(--color-field);
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-card);
   padding: 0.625rem 0.75rem;
@@ -198,23 +156,25 @@
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-card);
   padding: 0.625rem 1rem;
-  background: var(--color-label);
+  background: transparent;
+  font-weight: 550;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
 
   &:hover {
     border-color: var(--color-ink);
+    background: var(--color-panel);
   }
 }
 
 @utility btn-primary {
   background: var(--color-ink);
-  color: var(--color-label);
+  color: var(--color-wall);
   border-color: var(--color-ink);
-  font-weight: 600;
+  font-weight: 650;
 
   &:hover {
-    background: #3a2b1f;
+    background: #ffffff;
   }
 }
 
@@ -229,20 +189,26 @@
   }
 }
 
+/* A picture in a grid: square corners, as it was painted, and lit from above. */
 @utility plate {
-  background: var(--color-label);
-  border: 1px solid var(--color-edge);
+  background: var(--color-panel);
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.55);
 }
 
-/* Many works have no picture we may show (§10.5). Those hang face to the wall:
-   the same back of a canvas, with the maker's initials on its label. */
+/* A picture at its own shape, whole. */
+@utility hung {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.65);
+}
+
+/* Many works have no picture we may show (§10.5). Their place on the wall is
+   kept, with the maker's initials where the picture would hang. */
 @utility plate-back {
-  border: 6px solid var(--color-pine);
-  outline: 1px solid var(--color-edge);
-  outline-offset: -1px;
-  background:
-    linear-gradient(var(--color-pine), var(--color-pine)) center / 100% 6px no-repeat,
-    #b5a88d;
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
 @keyframes pulse-soft {

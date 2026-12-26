@@ -116,7 +116,7 @@ function DeleteAccount() {
   return (
     <Section title="Delete your account">
       {open ? (
-        <View style={[s.slip, { gap: 14, borderColor: color.stamp }]}>
+        <View style={[s.slip, { gap: 14, borderColor: color.gilt }]}>
           <Text style={s.text}>Everything you have kept here goes at once, and it cannot be brought back. You can take your diary out as a file on the web first.</Text>
           <Field label="Your password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" />
           <Button title={busy ? "Deleting…" : "Delete my account"} disabled={busy || !password} onPress={ask} />

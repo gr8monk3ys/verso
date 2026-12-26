@@ -20,14 +20,14 @@ const TABS = {
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: color.linen }}>
+    <View style={{ flex: 1, backgroundColor: color.wall }}>
       <View style={[bar, { paddingTop: insets.top + 6 }]}>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: display, fontSize: 24, letterSpacing: 1.5, color: color.ink }}>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: display, fontSize: 23, letterSpacing: 2, color: color.ink }}>
           VERSO
         </Text>
       </View>
       <SyncBar />
-      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.linen } }} tabBar={(props) => <TabRail {...props} />}>
+      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.wall } }} tabBar={(props) => <TabRail {...props} />}>
         {Object.keys(TABS).map((route) => (
           <Tabs.Screen key={route} name={route} />
         ))}
@@ -44,7 +44,7 @@ function TabRail({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: "row", backgroundColor: color.pine, borderTopWidth: 1, borderTopColor: color.edge, paddingBottom: insets.bottom }}
+      style={{ flexDirection: "row", backgroundColor: color.wall, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: insets.bottom }}
     >
       {state.routes.map((route, index) => {
         const tab = TABS[route.name as keyof typeof TABS];
@@ -67,14 +67,14 @@ function TabRail({ state, emitter, navigateToTab }: BottomTabBarProps) {
             <View
               style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: main ? color.ink : "transparent" }}
             >
-              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={main ? color.label : color.ink} strokeWidth={current ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={main ? color.wall : current ? color.ink : color.muted} strokeWidth={current ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">
                 <Path d={tab.icon} />
               </Svg>
             </View>
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.4}
-              style={{ fontSize: 12, color: color.ink, fontWeight: current ? "700" : "400", textDecorationLine: current ? "underline" : "none" }}
+              style={{ fontSize: 12, color: current ? color.ink : color.muted, fontWeight: current ? "700" : "400" }}
             >
               {tab.name}
               {count ? ` ${count > 99 ? "99+" : count}` : ""}
@@ -109,7 +109,7 @@ function SyncBar() {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[s.row, { backgroundColor: color.label, borderBottomWidth: 1, borderBottomColor: color.line, paddingHorizontal: 16, flexWrap: "wrap", justifyContent: "space-between" }]}
+      style={[s.row, { backgroundColor: color.panel, borderBottomWidth: 1, borderBottomColor: color.line, paddingHorizontal: 20, flexWrap: "wrap", justifyContent: "space-between" }]}
     >
       <Text style={[s.small, { flexShrink: 1, paddingVertical: 8 }]}>{text}</Text>
       <LinkText title="Sync now" onPress={() => void syncNow()} />

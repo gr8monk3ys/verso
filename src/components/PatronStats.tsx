@@ -14,7 +14,7 @@ function Bars({ title, rows }: { title: string; rows: { name: string; n: number 
         {rows.map((row) => (
           <li key={row.name} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-2">
             <span className="truncate">{row.name}</span>
-            <span className="h-2 bg-[var(--color-stamp)]/70" style={{ width: `${(row.n / most) * 100}%` }} aria-hidden />
+            <span className="h-2 bg-[var(--color-gilt)]/70" style={{ width: `${(row.n / most) * 100}%` }} aria-hidden />
             <span className="text-[var(--color-muted)]">{row.n}</span>
           </li>
         ))}

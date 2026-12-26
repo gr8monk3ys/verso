@@ -62,7 +62,7 @@ export default async function ProfilePage({
   if (profile.is_private && !isSelf) {
     return (
       <div className="slip p-6 text-center">
-        <h1 className="display text-2xl">@{profile.handle}</h1>
+        <h1 className="display text-4xl md:text-5xl">@{profile.handle}</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">This diary is private.</p>
       </div>
     );
@@ -82,29 +82,29 @@ export default async function ProfilePage({
   const backdrop = await backdropOf(await db(), profile.id);
 
   return (
-    <div className="pb-10">
+    <div className="wide pb-10">
       {reported && <ReportedNotice />}
       {backdrop && (
         <figure className="mb-4">
           {/* Named by the caption, so the picture itself is silent. */}
-          <img src={backdrop.image_url} alt="" className="h-40 w-full object-cover plate md:h-56" />
-          <figcaption className="mt-1 truncate text-xs text-[var(--color-muted)]">
+          <img src={backdrop.image_url} alt="" className="h-48 w-full object-cover plate md:h-80" />
+          <figcaption className="mt-2.5 truncate text-sm text-[var(--color-muted)]">
             <Link href={`/work/${backdrop.slug}`}>
               {displayTitle(backdrop.title)}, {displayArtist(backdrop.artist_display)}
             </Link>
           </figcaption>
         </figure>
       )}
-      <header className="pasted">
-        <div className="flex items-start justify-between gap-4">
+      <header>
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="display text-2xl">{profile.display_name}</h1>
-            {patron && <p className="caption font-semibold text-[var(--color-stamp)]">Patron</p>}
-            <p className="text-sm text-[var(--color-muted)]">
+            <h1 className="display text-5xl leading-none md:text-6xl">{profile.display_name}</h1>
+            {patron && <p className="caption font-semibold text-[var(--color-gilt)]">Patron</p>}
+            <p className="mt-3 text-[var(--color-muted)]">
               @{profile.handle}
               {profile.home_city ? ` · ${profile.home_city}` : ""}
             </p>
-            {profile.bio && <p className="mt-2 max-w-prose text-sm">{profile.bio}</p>}
+            {profile.bio && <p className="mt-3 max-w-prose text-lg">{profile.bio}</p>}
           </div>
           {viewer && !isSelf && (
             <form action={toggleFollowAction}>
@@ -117,22 +117,22 @@ export default async function ProfilePage({
           )}
         </div>
 
-        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
           <Stat label="works" value={stats.totals.works} />
           <Stat label="sightings" value={stats.totals.sightings} />
           <Stat label="days out" value={stats.totals.days} />
           <Stat label="reviews" value={stats.totals.reviewed} />
           <Link href={`${path}/following`} className="flex flex-col">
-            <span className="display text-xl">{counts.following}</span>
+            <span className="display text-3xl tabular-nums">{counts.following}</span>
             <span className="caption">following</span>
           </Link>
           <Link href={`${path}/followers`} className="flex flex-col">
-            <span className="display text-xl">{counts.followers}</span>
+            <span className="display text-3xl tabular-nums">{counts.followers}</span>
             <span className="caption">followers</span>
           </Link>
         </dl>
 
-        <nav className="mt-4 flex flex-wrap gap-4 text-sm">
+        <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-y rule py-3.5 text-sm">
           <Link href={`${path}/diary`}>Diary</Link>
           <Link href={`${path}/lists`}>Lists</Link>
           <Link href={`${path}/stats`}>Stats</Link>
@@ -149,8 +149,8 @@ export default async function ProfilePage({
       </header>
 
       {(favourites.length > 0 || isSelf) && (
-        <section className="py-6">
-          <div className="mb-2 flex items-baseline justify-between">
+        <section className="pt-12">
+          <div className="mb-5 flex items-baseline justify-between">
             <h2 className="section-title">Favourites</h2>
             {isSelf && favourites.length < MAX_FAVOURITES && (
               <span className="text-xs text-[var(--color-muted)]">
@@ -163,7 +163,7 @@ export default async function ProfilePage({
               Four works, chosen. It is the part of a profile people actually read.
             </p>
           ) : (
-            <ul className="grid grid-cols-4 gap-3">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 md:gap-x-8">
               {favourites.map((favourite) => (
                 <li key={favourite.work_id}>
                   <Link href={`/work/${favourite.slug}`}>
@@ -172,11 +172,11 @@ export default async function ProfilePage({
                       artist={favourite.artist_display}
                       imageUrl={favourite.image_url}
                     />
-                    <p className="mt-1 truncate text-xs">{displayTitle(favourite.title)}</p>
+                    <p className="mt-2.5 truncate text-sm">{displayTitle(favourite.title)}</p>
                   </Link>
                   {/* A div, not a p: the remove form lives in here, and a form
                       inside a p is invalid nesting that fails hydration. */}
-                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--color-muted)]">
+                  <div className="flex flex-wrap items-center gap-x-2 mt-1 text-xs text-[var(--color-muted)]">
                     <Stars value={favourite.rating} />
                     {isSelf && (
                       <form action={toggleFavouriteAction}>
@@ -199,8 +199,8 @@ export default async function ProfilePage({
         </section>
       )}
 
-      <section className="py-6">
-        <div className="mb-2 flex items-baseline justify-between">
+      <section className="pt-12">
+        <div className="mb-5 flex items-baseline justify-between">
           <h2 className="section-title">Seen</h2>
           <Link href={`${path}/diary`} className="text-xs text-[var(--color-muted)]">
             all {stats.totals.works} →
@@ -209,7 +209,7 @@ export default async function ProfilePage({
         {works.length === 0 ? (
           <p className="text-sm text-[var(--color-muted)]">Nothing logged yet.</p>
         ) : (
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+          <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6 md:gap-x-6">
             {works.map((work) => (
               <li key={work.work_id}>
                 <Link href={`/work/${work.slug}`}>
@@ -218,8 +218,8 @@ export default async function ProfilePage({
                     artist={work.artist_display}
                     imageUrl={work.image_url}
                   />
-                  <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
-                  <p className="flex items-center gap-1 truncate text-[11px] text-[var(--color-muted)]">
+                  <p className="mt-2.5 truncate text-sm">{displayTitle(work.title)}</p>
+                  <p className="flex items-center gap-1 truncate mt-1 text-xs text-[var(--color-muted)]">
                     <Stars value={work.best_rating} />
                     {work.times_seen > 1 && <span>×{work.times_seen}</span>}
                   </p>
@@ -231,9 +231,9 @@ export default async function ProfilePage({
       </section>
 
       {stats.topArtists.length > 0 && (
-        <section className="border-t rule py-6">
-          <h2 className="section-title mb-2">Most seen artists</h2>
-          <ul className="space-y-1 text-sm">
+        <section className="max-w-2xl pt-12">
+          <h2 className="section-title mb-4">Most seen artists</h2>
+          <ul className="space-y-2">
             {stats.topArtists.map((artist) => (
               <li key={artist.id} className="flex justify-between gap-4">
                 <Link href={`/artist/${artist.slug}`} className="truncate">
@@ -250,9 +250,9 @@ export default async function ProfilePage({
       )}
 
       {lists.length > 0 && (
-        <section className="border-t rule py-6">
-          <h2 className="section-title mb-2">Lists</h2>
-          <ul className="space-y-1 text-sm">
+        <section className="max-w-2xl pt-12">
+          <h2 className="section-title mb-4">Lists</h2>
+          <ul className="space-y-2">
             {lists.map((list) => (
               <li key={list.id}>
                 <Link href={`${path}/list/${list.slug}`}>
@@ -300,8 +300,8 @@ export default async function ProfilePage({
         </details>
       )}
 
-      <section className="border-t rule pt-4">
-        <h2 className="section-title mb-2">Recent activity</h2>
+      <section className="pt-12">
+        <h2 className="section-title mb-4">Recent activity</h2>
         {recent.map((sighting) => (
           <SightingItem key={sighting.id} sighting={sighting} showUser={false} next={path} />
         ))}
@@ -313,7 +313,7 @@ export default async function ProfilePage({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
-      <dt className="display text-xl">{value.toLocaleString()}</dt>
+      <dt className="display text-3xl tabular-nums">{value.toLocaleString()}</dt>
       <dd className="caption">{label}</dd>
     </div>
   );

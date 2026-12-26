@@ -52,7 +52,7 @@ export default async function HomePage({
     return query.size ? `/?${query}` : "/";
   };
   const chip = (on: boolean) =>
-    `py-1.5 ${on ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]"}`;
+    `py-1.5 ${on ? "font-semibold text-[var(--color-ink)]" : "text-[var(--color-muted)]"}`;
   const liked = await likedByUser(
     user.id,
     feed.map((item) => item.id),
@@ -61,11 +61,11 @@ export default async function HomePage({
   const suggestions = feed.length < 5 && !narrowed ? await suggestedUsers(user.id, 5) : [];
 
   return (
-    <div>
+    <div className="wide">
       {unrated > 0 && (
         <Link
           href="/me/queue"
-          className="mb-4 flex items-center justify-between slip px-4 py-3"
+          className="mb-8 flex items-center justify-between slip px-5 py-3.5"
         >
           <span className="text-sm">
             <strong className="font-semibold">
@@ -77,9 +77,9 @@ export default async function HomePage({
         </Link>
       )}
 
-      <h1 className="section-title mb-2">Recent</h1>
+      <h1 className="display text-4xl md:text-5xl">Recent</h1>
 
-      <nav aria-label="Narrow the feed" className="mb-2 flex flex-wrap items-center gap-x-4 text-xs">
+      <nav aria-label="Narrow the feed" className="mb-6 mt-3 flex flex-wrap items-center gap-x-5 text-sm">
         <Link
           href={feedHref({ reviews: false })}
           aria-current={reviewsOnly ? undefined : "true"}
@@ -171,9 +171,9 @@ export default async function HomePage({
       {suggestions.length > 0 && (
         <section className="mt-8">
           <h2 className="section-title mb-2">People who log what you log</h2>
-          <ul className="slip divide-y divide-[var(--color-line)]">
+          <ul className="max-w-2xl divide-y divide-[var(--color-line)]">
             {suggestions.map((person) => (
-              <li key={person.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <li key={person.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <Link href={`/u/${person.handle}`} className="block truncate">
                     {person.display_name}{" "}
@@ -201,17 +201,17 @@ async function Landing() {
   const stats = await catalogueStats();
   const venues = await activeVenues();
   const exhibitions = await currentExhibitions(3);
-  const chart = await popularChart(6);
-  const top = chart.works[0];
+  const chart = await popularChart(24);
+  const hung = chart.works.filter((work) => work.image_url).slice(0, 8);
 
   return (
-    <div className="pb-8">
-      <section className="grid items-center gap-8 pb-10 pt-6 md:grid-cols-[1fr_18rem]">
+    <div className="wide pb-8">
+      <section className="grid gap-x-16 gap-y-6 pb-12 pt-4 md:grid-cols-[1.25fr_1fr] md:items-end md:pb-16 md:pt-10">
+        <h1 className="display text-5xl leading-[1.02] sm:text-6xl lg:text-[5.25rem]">
+          Log the art you actually see.
+        </h1>
         <div>
-          <h1 className="display text-4xl leading-[1.08] md:text-5xl">
-            Log the art you actually see.
-          </h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+          <p className="max-w-md text-lg leading-relaxed text-[var(--color-muted)]">
             Verso is a diary for artworks. Every painting, bronze and altarpiece you
             stop in front of, with a date, a rating and a note. Search it in ten
             years, and take it with you if you leave.
@@ -225,28 +225,35 @@ async function Landing() {
             </Link>
           </div>
         </div>
-        {/* The top of the chart, shown the way the diary keeps it. */}
-        {top && (
-          <Link href={`/work/${top.slug}`} className="block" aria-hidden tabIndex={-1}>
-            <Plate title={top.title} artist={top.artist_display} imageUrl={top.image_url} ratio="aspect-square" />
-            <div className="pasted relative -mt-10 ml-5 mr-[-0.5rem]">
-              <p className="display text-lg leading-tight">{displayTitle(top.title)}</p>
-              <p className="mt-1 text-sm text-[var(--color-muted)]">
-                {[displayArtist(top.artist_display), top.date_display].filter(Boolean).join(", ")}
-              </p>
-              {top.logger_count > 0 && (
-                <div
-                  className="stamp mt-4"
-                  data-word="Seen by"
-                  data-day={pluralize(top.logger_count, "person", "people")}
-                />
-              )}
-            </div>
-          </Link>
-        )}
       </section>
 
-      <p className="border-y rule py-4 text-sm">
+      {/* What people are stopping in front of, hung in a row that runs off the wall. */}
+      {hung.length > 0 && (
+        <ul
+          aria-label="Works people are logging"
+          className="mx-[calc(50%-50vw)] flex gap-6 overflow-x-auto px-[calc(50vw-50%)] pb-12 [scrollbar-width:none] md:gap-10"
+        >
+          {hung.map((work) => (
+            <li key={work.id} className="shrink-0">
+              <Link href={`/work/${work.slug}`} className="block w-min">
+                <Plate
+                  title={work.title}
+                  artist={work.artist_display}
+                  imageUrl={work.image_url}
+                  whole
+                  className="h-64 !max-w-none sm:h-80 lg:h-[26rem]"
+                />
+                <p className="display mt-4 truncate text-lg">{displayTitle(work.title)}</p>
+                <p className="truncate text-sm text-[var(--color-muted)]">
+                  {displayArtist(work.artist_display)}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="border-y rule py-5">
         {stats.works.toLocaleString()} works to log, {stats.on_view.toLocaleString()} of them on
         view now, at {venues.length.toLocaleString()} places.
       </p>
@@ -254,19 +261,19 @@ async function Landing() {
       {/* A chart rather than a sample. What a stranger needs from a landing page
           is evidence that somebody is using this, and six arbitrary works from
           the catalogue prove only that the catalogue exists. */}
-      <section className="py-8">
-        <div className="mb-3 flex items-baseline justify-between">
+      <section className="py-12">
+        <div className="mb-5 flex items-baseline justify-between">
           <h2 className="section-title">Popular {chart.label}</h2>
-          <Link href="/popular" className="text-xs text-[var(--color-muted)]">
+          <Link href="/popular" className="text-sm text-[var(--color-muted)]">
             the whole chart →
           </Link>
         </div>
-        <ul className="grid grid-cols-3 gap-3 md:grid-cols-6">
-          {chart.works.map((work) => (
+        <ul className="grid grid-cols-3 gap-x-4 gap-y-7 md:grid-cols-6 md:gap-x-6">
+          {chart.works.slice(0, 12).map((work) => (
             <li key={work.id}>
               <Link href={`/work/${work.slug}`}>
                 <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
-                <p className="mt-1 truncate text-xs">{displayTitle(work.title)}</p>
+                <p className="mt-2.5 truncate text-sm">{displayTitle(work.title)}</p>
                 <p className="truncate text-xs text-[var(--color-muted)]">
                   {displayArtist(work.artist_display)}
                 </p>
@@ -276,10 +283,10 @@ async function Landing() {
         </ul>
       </section>
 
-      <section className="grid gap-6 border-t rule py-8 md:grid-cols-2">
+      <section className="grid gap-10 border-t rule py-12 md:grid-cols-2">
         <div>
-          <h2 className="section-title mb-2">Where you can log</h2>
-          <ul className="space-y-1 text-sm">
+          <h2 className="section-title mb-4">Where you can log</h2>
+          <ul className="space-y-2">
             {venues.slice(0, 8).map((venue) => (
               <li key={venue.id}>
                 <Link href={`/venue/${venue.slug}`}>
@@ -298,8 +305,8 @@ async function Landing() {
           </p>
         </div>
         <div>
-          <h2 className="section-title mb-2">On now</h2>
-          <ul className="space-y-1 text-sm">
+          <h2 className="section-title mb-4">On now</h2>
+          <ul className="space-y-2">
             {exhibitions.map((exhibition) => (
               <li key={exhibition.id}>
                 <Link href={`/exhibition/${exhibition.slug}`}>

@@ -44,21 +44,44 @@ export function Nav({
 
   return (
     <>
-      <header className="bar sticky top-0 z-20 shadow-[0_2px_6px_rgb(50_30_10/0.35)]">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/" className="display text-2xl font-bold tracking-[0.06em]">
+      <header className="sticky top-0 z-20 border-b rule bg-[var(--color-wall)]">
+        <div className="mx-auto flex max-w-6xl items-center gap-8 px-4 py-3 md:px-8 md:py-4">
+          <Link href="/" className="display text-2xl !tracking-[0.08em]">
             VERSO
           </Link>
 
+          {user && (
+            <div className="hidden items-center gap-6 text-sm md:flex">
+              {ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={
+                    item.primary
+                      ? "btn btn-primary order-last px-4 py-1.5"
+                      : isActive(item.href)
+                        ? "font-semibold underline decoration-[var(--color-gilt)] decoration-2 underline-offset-8"
+                        : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                  }
+                >
+                  {item.label}
+                  {item.href === "/me/queue" && unrated > 0 && (
+                    <span className="ml-1.5 tabular-nums">{unrated}</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+          )}
+
           {user ? (
-            <nav className="flex items-center gap-4 text-sm">
+            <nav className="ml-auto flex items-center gap-5 text-sm">
               <Link
                 href="/notifications"
                 className="relative hover:underline"
               >
                 Alerts
                 {unread > 0 && (
-                  <span className="absolute -right-3 -top-2 rounded-full bg-[var(--color-stamp)] px-1.5 text-[10px] font-semibold text-[var(--color-label)]">
+                  <span className="absolute -right-3 -top-2 rounded-full bg-[var(--color-gilt)] px-1.5 text-[10px] font-semibold text-[var(--color-wall)]">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 )}
@@ -71,7 +94,7 @@ export function Nav({
               </Link>
             </nav>
           ) : (
-            <nav className="flex items-center gap-4 text-sm">
+            <nav className="ml-auto flex items-center gap-5 text-sm">
               <Link href="/search" className="hover:underline">
                 Catalogue
               </Link>
@@ -85,46 +108,25 @@ export function Nav({
             </nav>
           )}
         </div>
-
-        {user && (
-          <div className="mx-auto hidden max-w-3xl gap-6 px-4 pb-2 text-sm md:flex">
-            {ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={
-                  isActive(item.href)
-                    ? "border-b-2 border-[var(--color-ink)] pb-1 font-semibold"
-                    : "pb-1 hover:underline"
-                }
-              >
-                {item.label}
-                {item.href === "/me/queue" && unrated > 0 && (
-                  <span className="ml-1 font-semibold">{unrated}</span>
-                )}
-              </Link>
-            ))}
-          </div>
-        )}
       </header>
 
       {/* Mobile: the log button sits in the thumb's path, because §9.1's target
           is ten seconds one-handed. */}
       {user && (
-        <nav className="bar fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_6px_rgb(50_30_10/0.35)] md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t rule bg-[var(--color-wall)] pb-[env(safe-area-inset-bottom)] md:hidden">
           <div className="mx-auto flex max-w-3xl items-stretch justify-around">
             {ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${
-                  isActive(item.href) ? "font-semibold" : ""
+                  isActive(item.href) ? "font-semibold" : "text-[var(--color-muted)]"
                 }`}
               >
                 <span
                   className={
                     item.primary
-                      ? "flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-ink)] text-[var(--color-label)]"
+                      ? "flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-ink)] text-[var(--color-wall)]"
                       : "flex h-9 items-center"
                   }
                 >

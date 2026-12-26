@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Image, Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useState } from "react";
+import { Alert, Image, Keyboard, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatRelative, formatSeenOn } from "../../../../src/lib/format.ts";
 import type { Comment, SightingPage } from "../../core/online";
 import { serverPhoto } from "../../device";
-import { Body, Like, Page, Section, Stale, useBack, Waiting } from "../../pieces";
+import { Body, Like, Page, Section, Stale, useBack, useWritingLast, Waiting } from "../../pieces";
 import { Text } from "../../text";
 import { color } from "../../theme";
-import { Button, Check, Field, LinkText, Plate, s, Stars } from "../../ui";
+import { Button, Check, Field, Hung, LinkText, s, Stars } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 import { useVerso } from "../../verso";
 
@@ -21,15 +21,7 @@ export default function Sighting() {
   const page = usePage<SightingPage>(path);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
-  const body = useRef<ComponentRef<typeof ScrollView>>(null);
-  const field = useRef<ComponentRef<typeof TextInput>>(null);
-  // The field and the button under it, above the keyboard together.
-  useEffect(() => {
-    const shown = Keyboard.addListener("keyboardDidShow", () => {
-      if (field.current?.isFocused()) body.current?.scrollToEnd();
-    });
-    return () => shown.remove();
-  }, []);
+  const { body, field, onContentSizeChange } = useWritingLast();
   if (!page.data) {
     return (
       <Page title="">
@@ -79,11 +71,11 @@ export default function Sighting() {
           accessibilityLabel={`${work.title}, ${work.artist}`}
           accessibilityHint="Opens the work"
           onPress={() => router.push(`/work/${work.slug}`)}
-          style={[s.slip, { flexDirection: "row", gap: 14 }]}
+          style={{ gap: 14 }}
         >
-          <Plate title={work.title} artist={work.artist} image={work.image} width={72} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.section}>{work.title}</Text>
+          <Hung image={work.image} tallest={380} />
+          <View style={{ gap: 4 }}>
+            <Text style={s.title}>{work.title}</Text>
             <Text style={s.small}>{[work.artist, work.date].filter(Boolean).join(" · ")}</Text>
           </View>
         </Pressable>
@@ -104,7 +96,7 @@ export default function Sighting() {
             resizeMode="contain"
             accessibilityRole="image"
             accessibilityLabel={`${member.displayName}'s photo of ${work.title}`}
-            style={{ width: "100%", height: 320, backgroundColor: color.label, borderWidth: 1, borderColor: color.line }}
+            style={{ width: "100%", height: 320, backgroundColor: color.panel, borderWidth: 1, borderColor: color.line }}
           />
         )}
         <Like post={sighting} />
@@ -121,7 +113,7 @@ export default function Sighting() {
           ) : (
             <Text style={s.text}>No replies yet.</Text>
           )}
-          <Field ref={field} autoFocus={!!replying} label="Your reply" value={reply} onChangeText={setReply} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: "top" }} />
+          <Field ref={field} onContentSizeChange={onContentSizeChange} autoFocus={!!replying} label="Your reply" value={reply} onChangeText={setReply} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: "top" }} />
           <Button primary title={sending ? "Sending…" : "Reply"} disabled={sending || !reply.trim()} onPress={() => void send()} />
         </Section>
         {sighting.mine ? (

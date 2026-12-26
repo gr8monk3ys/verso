@@ -18,7 +18,7 @@ export function ToRate({ onOpen }: { onOpen(key: string): void }) {
     <FlatList
       data={rows}
       keyExtractor={(entry) => entry.key}
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ padding: 20 }}
       ListHeaderComponent={
         <View style={{ gap: 6 }}>
           <Text accessibilityRole="header" style={s.title}>

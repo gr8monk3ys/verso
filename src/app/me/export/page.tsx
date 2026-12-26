@@ -13,7 +13,7 @@ export default async function ExportPage() {
 
   return (
     <div className="max-w-prose pb-10">
-      <h1 className="display text-2xl">Take your diary with you</h1>
+      <h1 className="display text-4xl md:text-5xl">Take your diary with you</h1>
       <p className="mt-3 text-sm text-[var(--color-muted)]">
         Everything you&apos;ve logged, in two open formats, right now — no request
         form, no waiting period. An archive you can&apos;t take with you isn&apos;t a
@@ -21,11 +21,11 @@ export default async function ExportPage() {
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-px bg-[var(--color-line)]">
-        <div className="bg-[var(--color-label)] px-4 py-4">
+        <div className="bg-[var(--color-panel)] px-4 py-4">
           <dt className="display text-2xl">{rows.length.toLocaleString()}</dt>
           <dd className="caption">sightings</dd>
         </div>
-        <div className="bg-[var(--color-label)] px-4 py-4">
+        <div className="bg-[var(--color-panel)] px-4 py-4">
           <dt className="display text-2xl">
             {rows.length ? Math.round((100 * reconciled) / rows.length) : 0}%
           </dt>

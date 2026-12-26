@@ -50,7 +50,7 @@ export default async function DiaryPage({
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">
+      <h1 className="display text-4xl md:text-5xl">
         <Link href={`/u/${profile.handle}`}>{profile.display_name}</Link>
         <span className="text-[var(--color-muted)]"> · diary</span>
       </h1>
@@ -61,7 +61,7 @@ export default async function DiaryPage({
 
       {[...groups.entries()].map(([day, entries]) => (
         <section key={day} className="mt-6">
-          <h2 className="section-title sticky top-16 z-10 bg-[var(--color-label)] py-1">
+          <h2 className="section-title sticky top-16 z-10 bg-[var(--color-wall)] py-2">
             {day === "undated"
               ? "From memory, undated"
               : formatSeenOn(day, entries[0]?.date_precision)}

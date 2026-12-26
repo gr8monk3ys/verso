@@ -22,7 +22,7 @@ export default function Artist() {
     <Page title="Artist">
       <Body busy={page.busy} onRefresh={() => void page.reload()}>
         <Stale page={page} />
-        <View style={[s.slip, { gap: 8 }]}>
+        <View style={{ gap: 8 }}>
           <Text style={s.title}>{artist.name}</Text>
           {!!life && <Text style={s.small}>{life}</Text>}
           <Text style={s.text}>

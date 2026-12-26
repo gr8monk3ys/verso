@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#bb925e",
+  themeColor: "#13221c",
   width: "device-width",
   initialScale: 1,
   // The capture screen is a camera viewfinder; letting it scale is worse.
@@ -53,13 +53,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           unread={unread}
           unrated={unrated}
         />
-        {/* The upright bars. With the header above, the page is the back of a canvas. */}
-        <div aria-hidden className="bar-upright fixed inset-y-0 left-0 z-10 hidden w-6 shadow-[2px_0_6px_rgb(50_30_10/0.35)] lg:block" />
-        <div aria-hidden className="bar-upright fixed inset-y-0 right-0 z-10 hidden w-6 shadow-[-2px_0_6px_rgb(50_30_10/0.35)] lg:block" />
-        <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-4 md:pt-8">{children}</main>
-        <footer className="mx-auto w-full max-w-3xl border-t rule px-4 py-6 text-xs text-[var(--color-muted)]">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 md:px-8 md:pt-12">{children}</main>
+        <footer className="mx-auto w-full max-w-6xl border-t rule px-4 py-8 md:px-8 text-xs text-[var(--color-muted)]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="display tracking-[0.06em]">VERSO</span>
+            <span className="display !tracking-[0.08em]">VERSO</span>
             <a href="/search">Catalogue</a>
             <a href="/artists">Artists</a>
             <a href="/lists">Lists</a>

@@ -15,7 +15,7 @@ export default async function WatchlistPage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Want to see</h1>
+      <h1 className="display text-4xl md:text-5xl">Want to see</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         You&apos;ll get a note when one of these goes on display in your city.
       </p>
