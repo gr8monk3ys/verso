@@ -82,7 +82,7 @@ export default async function WorkPage({
   const recent = await recentSightingsForWork(work.id, 8, user?.id ?? null);
   const tags = await topTagsForWork(work.id);
   const related = await relatedWorks(work, 6);
-  const inLists = await listsFeaturingWork(work.id);
+  const inLists = await listsFeaturingWork(work.id, user?.id ?? null);
   const venues = (await activeVenues()).map((venue) => ({
     id: venue.id,
     name: venue.name,

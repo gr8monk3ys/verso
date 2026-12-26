@@ -25,9 +25,9 @@ export default async function ListsPage({
   const { page: pageParam } = await searchParams;
   const page = Math.max(0, Number(pageParam ?? 0) || 0);
   const PAGE = 20;
-  const lists = await publicLists(PAGE, page * PAGE);
-  const previews = await Promise.all(lists.map((list) => listPreviewWorks(list.id)));
   const user = await currentUser();
+  const lists = await publicLists(user?.id ?? null, PAGE, page * PAGE);
+  const previews = await Promise.all(lists.map((list) => listPreviewWorks(list.id)));
 
   return (
     <div className="pb-10">

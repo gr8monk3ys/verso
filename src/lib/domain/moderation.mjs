@@ -69,6 +69,16 @@ export async function isBlockedEitherWay(db, a, b) {
   );
 }
 
+/**
+ * Whether this person did the blocking. What a page may tell them, and the only
+ * thing: showing "Unblock" to the one who was blocked would tell them.
+ */
+export async function hasBlocked(db, blockerId, blockedId) {
+  return Boolean(
+    await db.prepare("SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?").get(blockerId, blockedId),
+  );
+}
+
 /** @returns {Promise<number[]>} ids this viewer must not see, in either direction. */
 export async function hiddenUserIds(db, viewerId) {
   if (!viewerId) return [];

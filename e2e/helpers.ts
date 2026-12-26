@@ -6,8 +6,8 @@ import { expect, test as base, type APIRequestContext, type ConsoleMessage, type
  *
  *   1. A spec file that writes owns its demo users, and no other file signs in
  *      as them (table below). Tests in one file run in order.
- *   2. Only auth.spec.ts creates accounts. Everything else signs in as a demo
- *      user its file owns.
+ *   2. Only auth, account and api-v1-social create accounts. Everything else
+ *      signs in as a demo user its file owns.
  *   3. Assert on rows your test made, never on totals or empty states another
  *      file can change (feed order, like counts, queue lengths).
  *

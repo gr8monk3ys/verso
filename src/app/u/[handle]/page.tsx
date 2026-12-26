@@ -20,7 +20,7 @@ import { displayArtist, displayTitle, pluralize } from "@/lib/format";
 import { toggleFavouriteAction, toggleFollowAction } from "@/app/actions";
 import { blockUserAction } from "@/app/account/actions";
 import { reportAction } from "@/app/sighting/actions";
-import { isBlockedEitherWay, REPORT_REASONS } from "@/lib/domain/moderation.mjs";
+import { hasBlocked, REPORT_REASONS } from "@/lib/domain/moderation.mjs";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +76,7 @@ export default async function ProfilePage({
   const followed = viewer ? await isFollowing(viewer.id, profile.id) : false;
   const years = await loggedYears(profile.id, viewerId);
   const path = `/u/${profile.handle}`;
-  const blocked = viewer ? await isBlockedEitherWay(await db(), viewer.id, profile.id) : false;
+  const blocked = viewer ? await hasBlocked(await db(), viewer.id, profile.id) : false;
   const favourites = await favouritesForUser(profile.id, viewerId);
   const patron = await isPatron(await db(), profile.id);
   const backdrop = await backdropOf(await db(), profile.id);
