@@ -57,6 +57,20 @@ test("a serverless host with Neon and Blob configured passes both", () => {
   assert.equal(summarise(checks).fail, 0);
 });
 
+test("a Blob store attached by its id alone counts, which is how Vercel attaches one now", () => {
+  const checks = checkAll(
+    configured({
+      VERCEL: "1",
+      DATABASE_URL: "postgres://verso:pw@ep-cool-frog.us-east-2.aws.neon.tech/verso?sslmode=require",
+      BLOB_STORE_ID: "store_x",
+      CRON_SECRET: "0123456789abcdef",
+    }),
+    { exists: (p) => p === "src/proxy.ts", writable: () => false },
+    READY_STATE,
+  );
+  assert.equal(statusOf(checks, "media"), "pass");
+});
+
 test("a Neon connection string passes with no separate token, and its password is never echoed", () => {
   // Postgres embeds credentials in the URL, so there is no auth token to set —
   // but that means preflight output must never print the connection string

@@ -167,16 +167,16 @@ export function checkAll(env, fsProbe, state = {}) {
     }
   }
 
-  // Photos: Vercel Blob when its token is present, else the local media dir.
+  // Photos: Vercel Blob when a store is attached, else the local media dir.
   // On serverless the local dir is the same ephemeral trap as the database.
-  if (env.BLOB_READ_WRITE_TOKEN) {
+  if (env.BLOB_STORE_ID || env.BLOB_READ_WRITE_TOKEN) {
     add("media", "pass", "Vercel Blob (private)");
   } else if (onServerless) {
     add(
       "media",
       "fail",
       "serverless host with local-disk photo storage — uploads vanish on redeploy",
-      "attach a Vercel Blob store (sets BLOB_READ_WRITE_TOKEN)",
+      "attach a private Vercel Blob store to the project",
     );
   } else {
     const mediaDir = env.VERSO_MEDIA_DIR ?? "data/media";

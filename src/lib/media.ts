@@ -21,7 +21,7 @@ import { preparePhoto } from "./photo.mjs";
  *
  *   filesystem   (default) — a directory under VERSO_MEDIA_DIR. Correct for the
  *                one-box deploy, and what the tests and dev use.
- *   Vercel Blob  when BLOB_READ_WRITE_TOKEN is set — the serverless path, where
+ *   Vercel Blob  when a store is attached — the serverless path, where
  *                the local filesystem is ephemeral and per-instance.
  *
  * The security model is identical in both and does not depend on the backend:
@@ -35,8 +35,8 @@ import { preparePhoto } from "./photo.mjs";
 const MEDIA_DIR = process.env.VERSO_MEDIA_DIR ?? path.join(process.cwd(), "data", "media");
 const MAX_BYTES = 8 * 1024 * 1024;
 
-/** Vercel sets BLOB_READ_WRITE_TOKEN when a Blob store is attached to the project. */
-const USE_BLOB = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+/** Attaching a store sets its id, and Vercel then vouches for each request. The token is the older way in. */
+const USE_BLOB = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 /** Magic bytes, because a Content-Type header is a claim, not evidence. */
 const SIGNATURES: { ext: string; mime: string; test: (bytes: Uint8Array) => boolean }[] = [

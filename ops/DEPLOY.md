@@ -65,17 +65,15 @@ tested on an ordinary Postgres server, and Blob is untested.
 
 1. **Database.** Create a Neon project in the same region as the functions
    (Vercel's default is Washington, D.C., so `aws-us-east-1`). Copy the
-   *pooled* connection string: the host has `-pooler` in it.
-2. **Catalogue.** From a checkout on your own machine, not `db:demo`. It takes
-   under a minute and can be run again at any time, also while the site is up:
-
-   ```bash
-   DATABASE_URL='postgres://…-pooler….neon.tech/verso?sslmode=require' npm run db:seed
-   ```
-
-3. **Project and photos.** `vercel link`, then `vercel blob store add
-   verso-photos`, which sets `BLOB_READ_WRITE_TOKEN` by itself. The store must
-   be a private one.
+   *pooled* connection string: the host has `-pooler` in it. Made in the Vercel
+   project's Storage tab, Neon sets `DATABASE_URL` itself; connect it to
+   Production only, or every preview writes to the real diary.
+2. **Catalogue.** Nothing to do: a production build loads it after the app has
+   built, and each later one adds what is new. By hand it is `npm run db:seed`
+   with `DATABASE_URL` set, never `db:demo`.
+3. **Project and photos.** `vercel link`, then `vercel blob create-store
+   verso-photos --access private --environment production --yes`, which sets
+   `BLOB_STORE_ID`. No token is needed.
 4. **Settings**, each with `vercel env add NAME production`:
 
    | Name | Value |
@@ -94,11 +92,16 @@ tested on an ordinary Postgres server, and Blob is untested.
    Preview deployments skip that check; give them a database of their own, never
    the production one.
 
-`vercel.json` also schedules the mail run every 15 minutes.
+`vercel.json` also schedules the mail run, once an hour: each run wakes the
+database for at least five minutes, and Neon's free plan has 100 compute hours a
+month, which a run every 15 minutes would mostly spend on its own.
 
-Before announcing it, on the real address: sign up, log a work with a photo, open the
-sighting signed out and see the photo, ask for a password reset and get the
-mail, delete the account and see its sightings gone.
+Before announcing it, run the **Live check** workflow with the real address. Two
+throwaway members sign up, log a work with a photo, review, follow, report, ask
+for a password reset and delete themselves, on a desktop and a phone screen, and
+the pictures land on a branch named in its summary. The reset mail goes to
+Resend's test address, so look for it in Resend's log. Their one report each
+stays in `/internal/moderation`, marked "live check".
 
 Limits to know about: a function takes at most 4.5 MB in one request. The
 photo field makes a large photo smaller before sending it and an import file is
