@@ -23,8 +23,16 @@ export default function PrivacyPage() {
       <ul className="list-disc space-y-1 pl-4 text-sm">
         <li>No location tracking. Your city is a field you typed, used for one thing: telling you when a work on your watchlist goes on display near you.</li>
         <li>No advertising, no ad networks, no third-party analytics, no tracking pixels.</li>
-        <li>No selling or sharing of personal data. Ever, and not as a policy that could quietly change — it is the business model in §12 that makes it unnecessary.</li>
+        <li>No selling or sharing of personal data. Ever.</li>
       </ul>
+
+      <h2 className="section-title mt-6 mb-2">Who else handles it</h2>
+      <p className="text-sm">
+        Vercel runs the site and keeps the photos, Neon keeps the database, and
+        Resend delivers the mail you ask for. Pictures of works come straight
+        from the museums and Wikimedia, whose servers see your browser&apos;s
+        address when it loads one.
+      </p>
 
       <h2 className="section-title mt-6 mb-2">What museums see</h2>
       <p className="text-sm">
