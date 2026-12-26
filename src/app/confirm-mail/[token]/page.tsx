@@ -22,7 +22,7 @@ export default async function ConfirmMailPage({
   if (done === "1") {
     return (
       <div className="mx-auto max-w-sm pt-16 text-center">
-        <h1 className="display text-2xl">Email from Verso is on.</h1>
+        <h1 className="display text-4xl md:text-5xl">Email from Verso is on.</h1>
         <p className="mt-3 text-sm text-[var(--color-muted)]">
           Every message has a link that turns it off again.
         </p>
@@ -32,7 +32,7 @@ export default async function ConfirmMailPage({
   if (done === "0") {
     return (
       <div className="mx-auto max-w-sm pt-16 text-center">
-        <h1 className="display text-2xl">That link no longer works.</h1>
+        <h1 className="display text-4xl md:text-5xl">That link no longer works.</h1>
         <p className="mt-3 text-sm text-[var(--color-muted)]">
           Nothing was turned on. To get a new link, save your email choices again in{" "}
           <Link href="/me/settings" className="underline">
@@ -46,7 +46,7 @@ export default async function ConfirmMailPage({
 
   return (
     <div className="mx-auto max-w-sm pt-16 text-center">
-      <h1 className="display text-2xl">Start email from Verso?</h1>
+      <h1 className="display text-4xl md:text-5xl">Start email from Verso?</h1>
       <p className="mt-3 text-sm text-[var(--color-muted)]">
         A Verso member asked for watchlist alerts or a weekly summary at this address. If that was
         not you, close this page and nothing will be sent.

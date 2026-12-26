@@ -24,7 +24,7 @@ export default function Error({
 
   return (
     <div className="mx-auto max-w-sm pt-16 text-center">
-      <h1 className="display text-3xl">That didn&apos;t load.</h1>
+      <h1 className="display text-4xl md:text-5xl">That didn&apos;t load.</h1>
       <p className="mt-3 text-sm text-[var(--color-muted)]">
         Something broke on our side. Anything you logged is still saved on your
         device and will sync — you haven&apos;t lost a visit.

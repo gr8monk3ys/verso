@@ -1,8 +1,8 @@
 # Brand
 
-Verso looks like the back of a canvas: raw linen held by pine stretcher bars,
-paper labels pasted on it, and a violet stamp. The art stays the brightest thing
-on the page, because everything around it is the colour of cloth, wood and paper.
+Verso looks like a painted gallery wall: deep bottle green, the works hung large
+and whole, off-white lettering beside them, and gilt for a rating. The art is the
+brightest and the biggest thing on the page. Everything else keeps quiet.
 
 ---
 
@@ -20,8 +20,8 @@ has seen it and what they thought.
 <img src="../public/brand/mark.svg" width="120">
 
 A canvas seen from behind: the stretcher frame, its cross brace, and the
-provenance label pasted in the corner. The label is the only element in the
-stamp's violet, because the label is the idea.
+provenance label pasted in the corner. The label is the only element in gilt,
+because the label is the idea.
 
 Three variants, because one drawing cannot serve 16px and 512px:
 
@@ -35,49 +35,52 @@ Three variants, because one drawing cannot serve 16px and 512px:
 Rendered PNGs (`icon-192`, `icon-512`, `icon-maskable-512`, `apple-icon`) are
 generated from the SVGs and committed in `public/`.
 
-**Don't:** recolour the label to anything but the violet, add a gradient, or set
+**Don't:** recolour the label to anything but the gilt, add a gradient, or set
 the wordmark in a sans.
 
 ---
 
 ## Colour
 
-| Token | Hex | Material | Role |
-|---|---|---|---|
-| `--color-linen` | `#c5b9a0` | Raw linen | Background |
-| `--color-pine` | `#bb925e` | Stretcher bar | The header, the phone tab bar, the uprights on a wide screen. Words on it are always ink. |
-| `--color-label` | `#ece7d8` | Pasted paper | Labels, forms, notices, buttons |
-| `--color-ink` | `#241a12` | Printed letters | Text, and the fill of the main button |
-| `--color-muted` | `#4a4033` | Faded print | Dates, captions, second lines |
-| `--color-line` | `#9d8e73` | A pencil line | Rules between rows |
-| `--color-edge` | `#786a51` | | The edge of a button or a field |
-| `--color-print` | `#36566e` | Label printer's blue | The double rule on a pasted label. Nothing else. |
-| `--color-stamp` | `#4b2a86` | Customs stamp ink | Ratings, stamps, focus, the logo's label |
+| Token | Hex | Role |
+|---|---|---|
+| `--color-wall` | `#13221c` | The background, the header and the tab bar |
+| `--color-panel` | `#1c3028` | A lifted surface: a form, a notice, a tag, an empty place |
+| `--color-field` | `#0d1814` | Inside a field |
+| `--color-ink` | `#f5f2e9` | Text, and the fill of the main button |
+| `--color-muted` | `#a9bab0` | Artists, dates, captions, second lines |
+| `--color-line` | `#30483d` | Rules between rows, an unfilled star |
+| `--color-edge` | `#728c7f` | The edge of a button or a field, a bar that is not a rating |
+| `--color-gilt` | `#f2bd57` | Ratings, focus, the logo's label |
 
-Violet means *a rating* or *Verso itself*. If it starts to mean "this button is
+Gilt means *a rating* or *Verso itself*. If it starts to mean "this button is
 important" it stops meaning either, so the main button is ink.
 
-One theme. `tests/look.test.mjs` fails when a pair of these colours that carries
-words falls below 4.5:1. The phone app uses the same names and values.
+One theme, dark: it is used in dim galleries, and a picture on a dark wall is lit.
+`tests/look.test.mjs` fails when a pair of these colours that carries words falls
+below 4.5:1. The phone app uses the same names and values.
 
 ---
 
 ## The pieces
 
-- **Pasted label** (`.pasted`): cut corners and a double blue rule, like a gummed
-  inventory label. It carries the one thing a page is about, and a page has one.
-- **Slip** (`.slip`): plain paper with a hairline, for everything else that needs
-  a surface.
-- **Stamp** (`.stamp`): the date on a sighting, set a little off square. One to a
-  page. Its words come from attributes, because the page already says them.
-- **Bar** (`.bar`): pine, for the frame around the page and nothing inside it.
+- **Hung** (`.hung`, the phone's `Hung`): a picture at its own shape, never
+  cropped, never framed. The feed, a work and a sighting each lead with one.
+- **Plate** (`.plate`): a picture cropped 4:5 to stand in a grid or a row.
+- **Slip** (`.slip`): a lifted surface, for what needs one. Never around a picture,
+  and never around a page's title.
+- **Width:** a page is a readable column from the left edge. What is hung goes the
+  full width: give it `wide`, or `wide-within` when only one section of it is.
+
+Pictures have square corners, because paintings do. Controls are rounded by 8px,
+10 on the phone.
 
 ---
 
 ## Type
 
 Titles and headings are set in **Besley**, a Clarendon: the letter of printed
-inventory labels and shipping stamps. It is one variable file of 37 KB, served
+inventory labels. On the web it is set light and large; the phone carries one weight. It is one variable file of 37 KB, served
 from Verso itself, and the page shows in Georgia until it arrives, so the
 capture screen never waits for it in a basement. Everything you read or press is
 in the phone's own sans. Text grows with the size a person sets on their phone, up to
@@ -109,7 +112,7 @@ to lose them.
 ## Share cards
 
 `src/lib/og.tsx` generates a 1200×630 Open Graph card per work, profile, sighting
-and Year in Art page: a label on linen, framed in pine, set in Besley, with the
+and Year in Art page: off-white Besley on the green wall, with the
 mark and wordmark bottom-right.
 
 They are **typographic and image-free by design**. Most of the catalogue has no
@@ -121,6 +124,7 @@ card that is sometimes beautiful is worse than one that is always right.
 
 ## The placeholder
 
-A work with no picture we may show hangs face to the wall: `.plate-back` draws
-the back of a canvas with the artist's initials on its label. It has to look like
-a decision, because it is one (see [`DATA.md`](DATA.md)).
+A work with no picture we may show keeps its place on the wall: `.plate-back` is
+an empty panel with the artist's initials where the picture would hang. It has to
+look like a decision, because it is one (see [`DATA.md`](DATA.md)). In the feed on
+a phone it is left out, and the title leads.

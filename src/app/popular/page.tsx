@@ -30,10 +30,10 @@ export default async function PopularPage() {
   const { label, window, works } = await popularChart(24);
 
   return (
-    <div className="pb-10">
-      <header className="border-b rule pb-4">
-        <h1 className="display text-3xl">Popular {label}</h1>
-        <p className="mt-2 max-w-prose text-sm text-[var(--color-muted)]">
+    <div className="wide pb-10">
+      <header className="pb-4">
+        <h1 className="display text-5xl">Popular {label}</h1>
+        <p className="mt-4 max-w-prose text-[var(--color-muted)]">
           Ranked by how many different people logged each work
           {window === "week" ? " in the last seven days" : ""}
           {window === "month" ? " in the last thirty days" : ""}. Seeing the same
@@ -47,33 +47,28 @@ export default async function PopularPage() {
           Nothing has been logged yet. The first person to log a work puts it here.
         </p>
       ) : (
-        <ol className="grid grid-cols-2 gap-x-3 gap-y-5 py-6 sm:grid-cols-3 md:grid-cols-4">
+        <ol className="grid grid-cols-2 gap-x-5 gap-y-10 py-8 sm:grid-cols-3 md:gap-x-8 lg:grid-cols-4">
           {works.map((work, index) => (
             <li key={work.id}>
               <Link href={`/work/${work.slug}`}>
-                <div className="relative">
-                  <Plate
+                <Plate
                     title={work.title}
                     artist={work.artist_display}
                     imageUrl={work.image_url}
                   />
-                  <span className="display absolute left-0 top-0 bg-[var(--color-label)]/90 px-1.5 py-0.5 text-xs">
-                    {index + 1}
-                  </span>
-                </div>
-                <p className="mt-1 line-clamp-2 text-sm leading-snug">
-                  {displayTitle(work.title)}
+                <p className="display mt-3 line-clamp-2 text-lg leading-snug">
+                  {index + 1}. {displayTitle(work.title)}
                 </p>
-                <p className="truncate text-xs text-[var(--color-muted)]">
+                <p className="truncate text-sm text-[var(--color-muted)]">
                   {displayArtist(work.artist_display)}
                 </p>
               </Link>
-              <p className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--color-muted)]">
+              <p className="mt-1.5 flex items-center gap-2 text-xs text-[var(--color-muted)]">
                 <Stars value={work.avg_rating == null ? null : Math.round(work.avg_rating * 2)} />
                 <span>{pluralize(work.logger_count, "logger")}</span>
               </p>
               {work.venue_name && (
-                <p className="truncate text-[11px] text-[var(--color-muted)]">
+                <p className="mt-0.5 truncate text-xs text-[var(--color-muted)]">
                   {work.location_label ?? work.venue_name}
                 </p>
               )}

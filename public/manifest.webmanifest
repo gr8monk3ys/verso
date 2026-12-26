@@ -5,8 +5,8 @@
   "start_url": "/capture",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#c5b9a0",
-  "theme_color": "#bb925e",
+  "background_color": "#13221c",
+  "theme_color": "#13221c",
   "orientation": "portrait",
   "categories": ["lifestyle", "education", "social"],
   "shortcuts": [

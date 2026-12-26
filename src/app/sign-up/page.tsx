@@ -9,7 +9,7 @@ export default async function SignUpPage() {
 
   return (
     <div className="mx-auto max-w-sm pt-8">
-      <h1 className="display text-3xl">Start your diary</h1>
+      <h1 className="display text-4xl md:text-5xl">Start your diary</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         Everything you log is yours and exportable from the first day.
       </p>

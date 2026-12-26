@@ -30,38 +30,48 @@ export function SightingItem({
   const tags = sighting.tags ? sighting.tags.split(",").filter(Boolean) : [];
 
   return (
-    <article className="flex gap-3 border-b rule py-4">
+    <article
+      className={
+        showWork
+          ? "grid gap-x-10 gap-y-4 border-b rule py-8 first-of-type:pt-2 md:grid-cols-[20rem_minmax(0,1fr)] md:py-12"
+          : "border-b rule py-5"
+      }
+    >
       {showWork && (
-        <Link href={`/work/${sighting.work_slug}`} className="w-16 shrink-0 md:w-20" aria-hidden tabIndex={-1}>
+        <Link
+          href={`/work/${sighting.work_slug}`}
+          className={sighting.work_image ? "justify-self-start" : "hidden w-40 md:block"}
+          aria-hidden
+          tabIndex={-1}
+        >
           <Plate
             title={sighting.work_title}
             artist={sighting.work_artist}
             imageUrl={sighting.work_image}
+            whole
+            className="max-h-[26rem]"
           />
         </Link>
       )}
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 max-w-prose">
         {showWork && (
           <>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <Link
-                href={`/work/${sighting.work_slug}`}
-                className="display text-lg leading-tight"
-              >
-                {displayTitle(sighting.work_title)}
-              </Link>
-              <span className="text-sm text-[var(--color-muted)]">{sighting.work_date}</span>
-            </div>
-            <p className="truncate text-sm text-[var(--color-muted)]">
-              {displayArtist(sighting.work_artist)}
+            <Link
+              href={`/work/${sighting.work_slug}`}
+              className="display block text-2xl leading-tight md:text-3xl"
+            >
+              {displayTitle(sighting.work_title)}
+            </Link>
+            <p className="mt-1.5 text-[var(--color-muted)]">
+              {[displayArtist(sighting.work_artist), sighting.work_date].filter(Boolean).join(", ")}
             </p>
           </>
         )}
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-muted)]">
+        <div className={`${showWork ? "mt-5 " : ""}flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--color-muted)]`}>
           {showUser && (
-            <Link href={`/u/${sighting.handle}`} className="text-[var(--color-ink)]">
+            <Link href={`/u/${sighting.handle}`} className="font-semibold text-[var(--color-ink)]">
               @{sighting.handle}
             </Link>
           )}
@@ -78,18 +88,18 @@ export function SightingItem({
         </div>
 
         {sighting.review && (
-          <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">
+          <p className="mt-3 whitespace-pre-line text-[17px] leading-relaxed">
             {sighting.review}
           </p>
         )}
 
         {tags.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+          <ul className="mt-3 flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <li key={tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(tag)}`}
-                  className="slip px-1.5 py-0.5 text-[11px] text-[var(--color-muted)]"
+                  className="slip px-2 py-1 text-xs text-[var(--color-muted)]"
                 >
                   {tag}
                 </Link>
@@ -98,14 +108,14 @@ export function SightingItem({
           </ul>
         )}
 
-        <div className="mt-2 flex items-center gap-4 text-xs text-[var(--color-muted)]">
+        <div className="mt-4 flex items-center gap-5 text-sm text-[var(--color-muted)]">
           {canLike ? (
             <form action={toggleLikeAction}>
               <input type="hidden" name="sighting_id" value={sighting.id} />
               <input type="hidden" name="next" value={next} />
               <button
                 type="submit"
-                className={`cursor-pointer ${liked ? "text-[var(--color-stamp)]" : ""}`}
+                className={`cursor-pointer py-1 ${liked ? "text-[var(--color-gilt)]" : ""}`}
               >
                 ♥ {sighting.like_count}
               </button>

@@ -35,7 +35,7 @@ export default async function ListPage({
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">{list.title}</h1>
+      <h1 className="display text-4xl md:text-5xl">{list.title}</h1>
       <p className="text-sm text-[var(--color-muted)]">
         <Link href={`/u/${profile.handle}`}>@{profile.handle}</Link> ·{" "}
         {pluralize(items.length, "work")}

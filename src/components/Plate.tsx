@@ -4,8 +4,8 @@
  * Works still in copyright have no image we are allowed to show (§10.5), and
  * neither do some older ones nobody has photographed freely. Some museums' pictures
  * don't arrive. A text-only Work page is an accepted fallback, so the fallback
- * has to look like a decision rather than a broken <img>. The work
- * hangs face to the wall, with the artist's initials on the label at its back.
+ * has to look like a decision rather than a broken <img>. Its place on the
+ * wall is kept, with the artist's initials where the picture would hang.
  *
  * Everywhere but the work page the title is printed right beside the plate, so
  * the picture is silent to a screen reader: with the title as its `alt`, every
@@ -24,6 +24,7 @@ export function Plate({
   className = "",
   ratio = "aspect-[4/5]",
   named = false,
+  whole = false,
 }: {
   title: string;
   artist?: string | null;
@@ -32,6 +33,8 @@ export function Plate({
   ratio?: string;
   /** The picture is the subject of the page, so say what it is. */
   named?: boolean;
+  /** At its own shape, never cropped; `className` says how large it may get. */
+  whole?: boolean;
 }) {
   const label = displayTitle(title);
 
@@ -45,10 +48,10 @@ export function Plate({
 
   const back = (
     <div
-      className={`${ratio} w-full plate-back flex items-end p-[8%] ${className}`}
+      className={`${whole ? "aspect-[4/5] max-w-40" : ratio} w-full plate-back flex items-center justify-center [container-type:inline-size] ${className}`}
       aria-hidden
     >
-      <span className="display bg-[var(--color-label)] px-1.5 text-sm text-[var(--color-ink)]">
+      <span className="display text-[30cqw] text-[var(--color-edge)]">
         {initials || "—"}
       </span>
     </div>
@@ -61,7 +64,7 @@ export function Plate({
     <PlateImage
       src={imageUrl}
       alt={named ? label : ""}
-      className={`${ratio} w-full object-cover plate ${className}`}
+      className={whole ? `hung ${className}` : `${ratio} w-full object-cover object-top plate ${className}`}
       back={back}
     />
   );

@@ -10,7 +10,7 @@ export default async function InternalIndex() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Internal</h1>
+      <h1 className="display text-4xl md:text-5xl">Internal</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
         The pages that decide things rather than show things.
       </p>

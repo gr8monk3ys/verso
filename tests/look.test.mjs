@@ -25,14 +25,19 @@ function contrast(a, b) {
 
 // Every pair the interface sets as words, and the edges a control is found by.
 const PAIRS = [
-  ["ink", "linen", 4.5],
-  ["ink", "label", 4.5],
-  ["ink", "pine", 4.5],
-  ["muted", "linen", 4.5],
-  ["muted", "label", 4.5],
-  ["stamp", "linen", 4.5],
-  ["stamp", "label", 4.5],
-  ["edge", "label", 3],
+  ["ink", "wall", 4.5],
+  ["ink", "panel", 4.5],
+  ["ink", "field", 4.5],
+  ["muted", "wall", 4.5],
+  ["muted", "panel", 4.5],
+  ["muted", "field", 4.5],
+  ["gilt", "wall", 4.5],
+  ["gilt", "panel", 4.5],
+  // The words on the main button and on a count.
+  ["wall", "ink", 4.5],
+  ["wall", "gilt", 4.5],
+  ["edge", "wall", 3],
+  ["edge", "panel", 3],
 ];
 
 for (const [front, back, least] of PAIRS) {

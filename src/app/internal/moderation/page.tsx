@@ -87,7 +87,7 @@ export default async function ModerationPage({
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Moderation</h1>
+      <h1 className="display text-4xl md:text-5xl">Moderation</h1>
       <p className="mt-1 max-w-prose text-sm text-[var(--color-muted)]">
         Reports are queue items, not verdicts. Nothing is hidden by report count.
       </p>

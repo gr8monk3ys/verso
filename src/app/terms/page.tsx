@@ -10,7 +10,7 @@ export const metadata = { title: "Terms — Verso" };
 export default function TermsPage() {
   return (
     <div className="max-w-prose pb-16">
-      <h1 className="display text-3xl">Terms</h1>
+      <h1 className="display text-4xl md:text-5xl">Terms</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         Short, in plain English, and honest about being a first draft. Have a
         lawyer read this before Verso takes money or leaves beta.

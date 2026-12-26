@@ -44,7 +44,7 @@ export default async function RelationPage({
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">
+      <h1 className="display text-4xl md:text-5xl">
         <Link href={`/u/${profile.handle}`}>{profile.display_name}</Link>
         <span className="text-[var(--color-muted)]"> · {relation}</span>
       </h1>

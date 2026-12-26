@@ -73,7 +73,7 @@ export default async function ReconciliationPage() {
 
   return (
     <div className="pb-10">
-      <h1 className="display text-2xl">Catalogue reconciliation</h1>
+      <h1 className="display text-4xl md:text-5xl">Catalogue reconciliation</h1>
       <p className="mt-1 max-w-prose text-sm text-[var(--color-muted)]">
         Every work should resolve to one Wikidata Q-number. Art has no agreed
         identifier space the way film does, so this is the product work, not a
@@ -88,7 +88,7 @@ export default async function ReconciliationPage() {
           ["conflicted", counts.conflicted],
           ["in queue", counts.pending],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-[var(--color-label)] px-3 py-4">
+          <div key={String(label)} className="bg-[var(--color-panel)] px-3 py-4">
             <dt className="display text-xl">{Number(value).toLocaleString()}</dt>
             <dd className="caption mt-1">{label}</dd>
           </div>

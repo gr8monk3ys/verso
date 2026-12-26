@@ -47,7 +47,7 @@ export default async function EditSightingPage({
       </p>
 
       {typeof error === "string" && (
-        <p className="mt-4 border border-[var(--color-stamp)] px-3 py-2 text-sm">{error}</p>
+        <p className="mt-4 border border-[var(--color-gilt)] px-3 py-2 text-sm">{error}</p>
       )}
 
       <EditSightingForm

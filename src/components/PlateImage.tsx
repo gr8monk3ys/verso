@@ -32,6 +32,8 @@ export function PlateImage({
       src={src}
       alt={alt}
       loading="lazy"
+      // Which page somebody is on is not the museum's to know, and Chicago refuses some that say.
+      referrerPolicy="no-referrer"
       onError={() => setFailed(src)}
       className={className}
     />

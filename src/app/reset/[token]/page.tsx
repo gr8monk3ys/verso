@@ -18,7 +18,7 @@ export default async function ResetPage({
   if (!valid) {
     return (
       <div className="mx-auto max-w-sm pt-16 text-center">
-        <h1 className="display text-2xl">That link has expired.</h1>
+        <h1 className="display text-4xl md:text-5xl">That link has expired.</h1>
         <p className="mt-3 text-sm text-[var(--color-muted)]">
           Reset links last an hour and work once. Ask for a fresh one.
         </p>
@@ -31,7 +31,7 @@ export default async function ResetPage({
 
   return (
     <div className="mx-auto max-w-sm pt-8">
-      <h1 className="display text-3xl">Choose a new password</h1>
+      <h1 className="display text-4xl md:text-5xl">Choose a new password</h1>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         Signing in as <strong>@{valid.handle}</strong>. Every other device will be
         signed out.

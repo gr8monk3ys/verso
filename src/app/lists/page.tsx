@@ -33,7 +33,7 @@ export default async function ListsPage({
     <div className="pb-10">
       <header className="flex items-baseline justify-between border-b rule pb-4">
         <div>
-          <h1 className="display text-3xl">Lists</h1>
+          <h1 className="display text-4xl md:text-5xl">Lists</h1>
           <p className="mt-2 max-w-prose text-sm text-[var(--color-muted)]">
             Collections people are keeping, newest edits first.
           </p>

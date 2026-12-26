@@ -91,7 +91,17 @@ export default async function SightingPage({
   const path = `/sighting/${sighting.id}`;
 
   return (
-    <article className="pb-10">
+    <article className="wide grid gap-x-14 gap-y-8 pb-10 lg:grid-cols-[minmax(0,max-content)_minmax(20rem,1fr)] lg:items-start">
+        <Link href={`/work/${sighting.work_slug}`} className="block w-fit max-w-full" aria-hidden tabIndex={-1}>
+          <Plate
+            title={sighting.work_title}
+            artist={sighting.work_artist}
+            imageUrl={sighting.work_image}
+            whole
+            className="max-h-[60vh]"
+          />
+        </Link>
+        <div className="min-w-0 max-w-2xl">
       {reported && <ReportedNotice />}
       {unchecked && <UncheckedNotice status={unchecked.status} />}
       {hidden && (
@@ -104,16 +114,9 @@ export default async function SightingPage({
         </div>
       )}
 
-      <header className="pasted flex gap-4">
-        <Link href={`/work/${sighting.work_slug}`} className="w-24 shrink-0 md:w-32" aria-hidden tabIndex={-1}>
-          <Plate
-            title={sighting.work_title}
-            artist={sighting.work_artist}
-            imageUrl={sighting.work_image}
-          />
-        </Link>
+      <header>
         <div className="min-w-0">
-          <Link href={`/work/${sighting.work_slug}`} className="display text-2xl leading-tight">
+          <Link href={`/work/${sighting.work_slug}`} className="display text-4xl leading-[1.08]">
             {displayTitle(sighting.work_title)}
           </Link>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -133,14 +136,6 @@ export default async function SightingPage({
           <div className="mt-2">
             <Stars value={sighting.rating} size="md" />
           </div>
-          {sighting.seen_on && (
-            <div
-              aria-hidden
-              className="stamp mt-5"
-              data-word={sighting.encounter === "reproduction" ? "Reproduction" : "Seen"}
-              data-day={formatSeenOn(sighting.seen_on, sighting.date_precision)}
-            />
-          )}
           {sighting.encounter === "reproduction" && (
             <p className="mt-2 inline-block slip px-2 py-0.5 text-[11px] text-[var(--color-muted)]">
               Saw a reproduction, not the original
@@ -150,7 +145,7 @@ export default async function SightingPage({
       </header>
 
       {sighting.review && (
-        <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{sighting.review}</p>
+        <p className="mt-6 whitespace-pre-line text-xl leading-relaxed">{sighting.review}</p>
       )}
 
       {photo && (
@@ -177,7 +172,7 @@ export default async function SightingPage({
       )}
 
       {sighting.private_note && isOwner && (
-        <p className="mt-4 border-l-2 rule pl-3 text-sm text-[var(--color-muted)]">
+        <p className="mt-4 border-t rule pt-3 text-sm text-[var(--color-muted)]">
           <span className="caption mr-2">Private note</span>
           {sighting.private_note}
         </p>
@@ -203,7 +198,7 @@ export default async function SightingPage({
           <form action={toggleLikeAction}>
             <input type="hidden" name="sighting_id" value={sighting.id} />
             <input type="hidden" name="next" value={path} />
-            <button className={liked ? "text-[var(--color-stamp)]" : ""}>
+            <button className={liked ? "text-[var(--color-gilt)]" : ""}>
               ♥ {sighting.like_count}
             </button>
           </form>
@@ -228,7 +223,7 @@ export default async function SightingPage({
       </div>
 
       <section className="mt-6">
-        <h2 className="section-title mb-2">
+        <h2 className="section-title mb-4">
           {replies ? `${replies} ${replies === 1 ? "reply" : "replies"}` : "Replies"}
         </h2>
         {comments.map((comment) =>
@@ -284,6 +279,7 @@ export default async function SightingPage({
           <ReportForm subjectType="sighting" subjectId={sighting.id} next={path} />
         </details>
       )}
+        </div>
     </article>
   );
 }

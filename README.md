@@ -1,4 +1,4 @@
-<img src="docs/screenshots/desktop-home.webp" alt="Verso's home page: the words Log the art you actually see, beside a painting with a pasted label and a stamp" width="100%">
+<img src="docs/screenshots/desktop-home.webp" alt="Verso's home page: the words Log the art you actually see above a row of paintings on a dark green wall" width="100%">
 
 # Verso
 
@@ -207,8 +207,8 @@ people are tapping suggestions.
 ## Design
 
 Quiet, typographic, and out of the way of the work — a wall label, not a social
-network. Ink `#12100e`, paper `#f7f4ee`, one accent gold `#c9a227` used
-sparingly for ratings and the label in the logo.
+network. A dark green wall `#13221c`, off-white `#f5f2e9`, and gilt `#f2bd57` kept for
+ratings and the label in the logo.
 
 The mark is a canvas seen from the *verso*: the stretcher frame, its cross
 brace, and the provenance label pasted in the corner. That label — the record on

@@ -38,7 +38,7 @@ export default async function PatronPage({
 
   return (
     <div className="max-w-prose pb-10">
-      <h1 className="display text-2xl">{patron ? "You are a patron" : "Become a patron"}</h1>
+      <h1 className="display text-4xl md:text-5xl">{patron ? "You are a patron" : "Become a patron"}</h1>
       <p className="mt-2 text-[var(--color-muted)]">
         {patron
           ? "Thank you. You pay for Verso, so it needs no advertising."
