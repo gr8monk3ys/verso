@@ -48,7 +48,7 @@ export function Plate({
 
   const back = (
     <div
-      className={`${whole ? "aspect-[4/5] max-w-40" : ratio} w-full plate-back flex items-center justify-center [container-type:inline-size] ${className}`}
+      className={`${whole ? "aspect-[4/5] w-40" : `${ratio} w-full`} plate-back flex items-center justify-center [container-type:inline-size] ${className}`}
       aria-hidden
     >
       <span className="display text-[30cqw] text-[var(--color-edge)]">
@@ -65,6 +65,8 @@ export function Plate({
       src={imageUrl}
       alt={named ? label : ""}
       className={whole ? `hung ${className}` : `${ratio} w-full object-cover object-top plate ${className}`}
+      // As tall as the back that may take its place, so the page does not jump.
+      waiting={whole ? "min-h-50 object-contain object-left-top" : ""}
       back={back}
     />
   );

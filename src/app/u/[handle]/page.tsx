@@ -96,7 +96,7 @@ export default async function ProfilePage({
         </figure>
       )}
       <header>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="display text-5xl leading-none md:text-6xl">{profile.display_name}</h1>
             {patron && <p className="caption font-semibold text-[var(--color-gilt)]">Patron</p>}

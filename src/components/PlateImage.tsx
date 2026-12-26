@@ -10,19 +10,25 @@ export function PlateImage({
   src,
   alt,
   className,
+  waiting = "",
   back,
 }: {
   src: string;
   alt: string;
   className: string;
+  /** Extra classes until the picture arrives, to hold its room on the page. */
+  waiting?: string;
   back: ReactNode;
 }) {
   const image = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null);
 
-  // A picture can fail before React is listening for it.
+  // A picture can arrive or fail before React is listening for it.
   useEffect(() => {
-    if (image.current?.complete && image.current.naturalWidth === 0) setFailed(src);
+    if (!image.current?.complete) return;
+    if (image.current.naturalWidth === 0) setFailed(src);
+    else setArrived(src);
   }, [src]);
 
   if (failed === src) return back;
@@ -34,8 +40,9 @@ export function PlateImage({
       loading="lazy"
       // Which page somebody is on is not the museum's to know, and Chicago refuses some that say.
       referrerPolicy="no-referrer"
+      onLoad={() => setArrived(src)}
       onError={() => setFailed(src)}
-      className={className}
+      className={arrived === src ? className : `${className} ${waiting}`}
     />
   );
 }
