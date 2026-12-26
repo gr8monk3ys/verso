@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  authenticate,
   createSession,
   currentUser,
   endSession,
   registerUser,
   requireUser,
   setSessionCookie,
+  signIn,
 } from "@/lib/auth/session";
 import {
   createSighting,
@@ -40,7 +40,7 @@ import {
 import { addFavouriteWork, removeFavouriteWork } from "@/lib/domain/favourites";
 import { recordRecognition } from "@/lib/recognition";
 import { db, get } from "@/lib/db";
-import { checkRateLimit, clearRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
+import { checkRateLimit, proxiedClientAddress } from "@/lib/rate-limit.mjs";
 
 const actor = () => requireUser("/");
 
@@ -62,14 +62,9 @@ export async function signInAction(_state: AuthState, formData: FormData): Promi
   const identifier = String(formData.get("identifier") ?? "");
   const password = String(formData.get("password") ?? "");
 
-  const key = `signin:${identifier.trim().toLowerCase()}`;
-  const limit = await checkRateLimit(await db(), key);
-  if (!limit.ok) return { error: limit.error };
-
-  const result = await authenticate(identifier, password);
+  const result = await signIn(identifier, password);
   if (!result.ok) return { error: result.error };
-  await clearRateLimit(await db(), key);
-  await setSessionCookie(await createSession(result.userId));
+  await setSessionCookie(result.sessionId);
   redirect(safeNext(formData.get("next")) ?? "/");
 }
 
