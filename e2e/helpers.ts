@@ -117,6 +117,14 @@ export async function logSighting(page: Page, slug: string, log: Log = {}): Prom
 const OFFLINE_NETWORK_ERROR =
   /net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED|Failed to fetch RSC payload/;
 
+/**
+ * The browser reaches this machine and nothing else. The catalogue's pictures
+ * live on the museums' servers: their bad minute is not our failure, and a test
+ * run is no reason to load them. A spec with launch options of its own replaces
+ * the config's, so it has to say this again.
+ */
+export const THIS_MACHINE_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost";
+
 /** A museum's picture, which the browser is not let out to fetch (playwright.config.ts). */
 export const isMuseumPicture = (message: ConsoleMessage) => message.text().includes("net::ERR_NAME_NOT_RESOLVED");
 

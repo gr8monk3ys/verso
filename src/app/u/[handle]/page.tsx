@@ -87,7 +87,7 @@ export default async function ProfilePage({
       {backdrop && (
         <figure className="mb-4">
           {/* Named by the caption, so the picture itself is silent. */}
-          <img src={backdrop.image_url} referrerPolicy="no-referrer" alt="" className="h-40 w-full object-cover plate md:h-56" />
+          <img src={backdrop.image_url} alt="" className="h-40 w-full object-cover plate md:h-56" />
           <figcaption className="mt-1 truncate text-xs text-[var(--color-muted)]">
             <Link href={`/work/${backdrop.slug}`}>
               {displayTitle(backdrop.title)}, {displayArtist(backdrop.artist_display)}

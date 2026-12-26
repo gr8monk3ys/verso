@@ -32,8 +32,6 @@ export function PlateImage({
       src={src}
       alt={alt}
       loading="lazy"
-      // Some museums refuse a picture when they are told which site asked.
-      referrerPolicy="no-referrer"
       onError={() => setFailed(src)}
       className={className}
     />

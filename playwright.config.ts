@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BACKUP_TOKEN, MAIL_PORT, STRIPE_PORT } from "./e2e/helpers";
+import { BACKUP_TOKEN, MAIL_PORT, STRIPE_PORT, THIS_MACHINE_ONLY } from "./e2e/helpers";
 
 // Runs against a production build: the service worker, the Secure session
 // cookie and the production CSP only exist under `next start`.
@@ -15,10 +15,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
-    // The browser reaches this machine and nothing else. The catalogue's
-    // pictures live on the museums' servers: their bad minute is not our
-    // failure, and a test run is no reason to load them.
-    launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"] },
+    launchOptions: { args: [THIS_MACHINE_ONLY] },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(phone|look)\.spec\.ts$/ },
