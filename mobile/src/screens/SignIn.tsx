@@ -1,11 +1,15 @@
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, ScrollView, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SERVER, signIn, type User } from "../device";
+import { SERVER, signIn } from "../device";
+import { useEnter } from "../session";
 import { color, display } from "../theme";
 import { Button, Field, LinkText, Notice, s } from "../ui";
 
-export function SignIn(props: { onSignedIn(token: string, user: User): Promise<void>; inSheet?: boolean; handle?: string }) {
+export function SignIn(props: { inSheet?: boolean; handle?: string }) {
+  const enter = useEnter();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   // Not state: Return, or a password manager, can submit before a render has caught up with the fields.
   const identifier = useRef(props.handle ?? "");
@@ -22,7 +26,7 @@ export function SignIn(props: { onSignedIn(token: string, user: User): Promise<v
     if ("error" in result) {
       setError(result.error);
       setBusy(false);
-    } else await props.onSignedIn(result.token, result.user);
+    } else await enter(result.token, result.user);
   }
 
   const form = (
@@ -62,7 +66,7 @@ export function SignIn(props: { onSignedIn(token: string, user: User): Promise<v
       <Button primary title={busy ? "Signing in…" : "Sign in"} disabled={busy} onPress={() => void submit()} />
       {!props.inSheet && (
         <View>
-          <LinkText title="No account? Start a diary" onPress={() => void Linking.openURL(`${SERVER}/sign-up`)} />
+          <LinkText title="No account? Start a diary" onPress={() => router.push("/sign-up")} />
           <LinkText title="Forgot your password?" onPress={() => void Linking.openURL(`${SERVER}/forgot`)} />
         </View>
       )}

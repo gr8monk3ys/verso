@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from "react-native";
 import type { Entry, Store } from "./core/store";
 import { waiting } from "./core/store";
-import { keepForLater, keepVenue, sync, type Outcome } from "./core/sync";
+import { call } from "./core/online";
+import { keepForLater, keepVenue, SignedOut, sync, type Method, type Outcome } from "./core/sync";
 import { finishInterruptedPhoto } from "./photo";
 import { apiFor, endSession, keepToken, readToken, removePhoto, type User } from "./device";
 
@@ -24,7 +25,18 @@ type Verso = {
   write(change: (store: Store) => Promise<unknown>, options?: { send?: boolean }): Promise<void>;
   syncNow(): Promise<void>;
   signOut(): Promise<void>;
+  /** The account is deleted: its diary leaves this phone too. */
+  forgetMe(): Promise<void>;
   askToSignIn(): void;
+  /** Ask Verso something that needs signal. Rejects with what core/online.ts knows how to say. */
+  call<T>(method: Method, path: string, json?: unknown): Promise<T>;
+  /** What the online screens last showed, by path, so going back is instant and works with no signal. */
+  pages: Map<string, unknown>;
+  /** Throw those away, after something that changes who may be seen. */
+  forgetPages(but?: string): void;
+  pagesVersion: number;
+  unread: number;
+  setUnread(count: number): void;
 };
 
 const Context = createContext<Verso | null>(null);
@@ -44,6 +56,9 @@ export function VersoProvider(props: {
   const [syncing, setSyncing] = useState(false);
   const [venueId, setVenueId] = useState<number | null>(null);
   const [listsVersion, setListsVersion] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [pagesVersion, setPagesVersion] = useState(0);
+  const pages = useRef(new Map<string, unknown>()).current;
   const running = useRef<Promise<void> | null>(null);
   const again = useRef<"no" | "send" | "pull">("no");
   const alive = useRef(true);
@@ -123,6 +138,23 @@ export function VersoProvider(props: {
     };
   }, [store, show, run, refreshLists]);
 
+  const callVerso = useCallback(
+    async function <T>(method: Method, path: string, json?: unknown): Promise<T> {
+      try {
+        if (!token) throw new SignedOut("not signed in");
+        return await call<T>(apiFor(token), method, path, json);
+      } catch (error) {
+        if (error instanceof SignedOut && alive.current) setOutcome("signed-out");
+        throw error;
+      }
+    },
+    [token],
+  );
+  const forgetPages = useCallback((but?: string) => {
+    for (const path of pages.keys()) if (path !== but) pages.delete(path);
+    setPagesVersion((n) => n + 1);
+  }, [pages]);
+
   const waitingCount = useMemo(() => entries.filter(waiting).length, [entries]);
   useEffect(() => {
     if (!waitingCount || !token || outcome === "signed-out") return;
@@ -163,7 +195,19 @@ export function VersoProvider(props: {
       if (old) void endSession(old);
       onSignedOut();
     },
+    async forgetMe() {
+      for (const file of await store.forgetMember(user.id)) removePhoto(file);
+      await store.set("user", null);
+      await keepToken(null);
+      onSignedOut();
+    },
     askToSignIn: onSignIn,
+    call: callVerso,
+    pages,
+    forgetPages,
+    pagesVersion,
+    unread,
+    setUnread,
   };
   return <Context.Provider value={value}>{props.children}</Context.Provider>;
 }

@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -173,7 +174,7 @@ export function StarInput({ value, onChange, of }: { value: number | null; onCha
 }
 
 /** The work's picture, or the back of the canvas with the artist's initials when there is none to show. */
-export function Plate({ title, artist, image }: { title: string; artist: string; image: string | null }) {
+export function Plate({ title, artist, image, width = 56 }: { title: string; artist: string; image: string | null; width?: number }) {
   const [failed, setFailed] = useState(false);
   const initials = (artist && artist !== "Unattributed" ? artist : title)
     .replace(/[^\p{L}\s]/gu, " ")
@@ -186,7 +187,7 @@ export function Plate({ title, artist, image }: { title: string; artist: string;
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: 56, height: 70, backgroundColor: "#b5a98e", borderWidth: 5, borderColor: color.pine }}
+      style={{ width, height: width * 1.25, backgroundColor: "#b5a98e", borderWidth: 5, borderColor: color.pine }}
     >
       <View style={{ position: "absolute", top: "46%", left: 0, right: 0, height: 5, backgroundColor: color.pine }} />
       <Text
@@ -196,7 +197,7 @@ export function Plate({ title, artist, image }: { title: string; artist: string;
         {initials || "—"}
       </Text>
       {image && !failed && (
-        <Image source={{ uri: image }} onError={() => setFailed(true)} style={{ position: "absolute", top: -5, left: -5, width: 56, height: 70 }} />
+        <Image source={{ uri: image }} onError={() => setFailed(true)} style={{ position: "absolute", top: -5, left: -5, width, height: width * 1.25 }} />
       )}
     </View>
   );
@@ -226,14 +227,7 @@ function SheetBody({ title, onClose, closeTitle = "Back", scroll = true, childre
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: color.linen }} accessibilityViewIsModal>
-      <View style={[bar, { paddingTop: insets.top + 6, flexDirection: "row", alignItems: "center", gap: 12 }]}>
-        <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}>
-          <Text style={[s.text, { fontWeight: "600" }]}>{closeTitle}</Text>
-        </Pressable>
-        <Text accessibilityRole="header" numberOfLines={2} style={[s.section, { flex: 1 }]}>
-          {title}
-        </Text>
-      </View>
+      <TopBar title={title} onBack={onClose} backTitle={closeTitle} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         {scroll ? (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }}>
@@ -243,6 +237,64 @@ function SheetBody({ title, onClose, closeTitle = "Back", scroll = true, childre
           children
         )}
       </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/** The pine rail at the top of a page that was opened from another. */
+export function TopBar({ title, onBack, backTitle = "Back" }: { title: string; onBack(): void; backTitle?: string }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[bar, { paddingTop: insets.top + 6, flexDirection: "row", alignItems: "center", gap: 12 }]}>
+      <Pressable accessibilityRole="button" onPress={onBack} style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}>
+        <Text style={[s.text, { fontWeight: "600" }]}>{backTitle}</Text>
+      </Pressable>
+      <Text accessibilityRole="header" numberOfLines={2} style={[s.section, { flex: 1 }]}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+/** A few ways to see one thing; one of them is on. */
+export function Choice<V>(props: { label: string; options: { value: V; title: string }[]; value: V; onChange(value: V): void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={props.label} style={[s.row, { flexWrap: "wrap", gap: 20 }]}>
+      {props.options.map(({ value, title }) => {
+        const on = value === props.value;
+        return (
+          <Pressable
+            key={title}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => props.onChange(value)}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text style={[s.text, { textDecorationLine: on ? "underline" : "none", color: on ? color.ink : color.muted }]}>{title}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A setting that is on or off. */
+export function Check({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange(value: boolean): void }) {
+  return (
+    <View style={[s.row, { justifyContent: "space-between" }]}>
+      <View style={{ flex: 1 }} aria-hidden importantForAccessibility="no-hide-descendants">
+        <Text style={s.text}>{label}</Text>
+        {hint && <Text style={s.small}>{hint}</Text>}
+      </View>
+      <Switch
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: color.stamp, false: color.line }}
+        thumbColor={color.field}
+        ios_backgroundColor={color.line}
+      />
     </View>
   );
 }

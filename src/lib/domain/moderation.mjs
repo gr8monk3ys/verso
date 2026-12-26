@@ -18,14 +18,7 @@
  *     delete button (R7's gaming problem in a different coat).
  */
 
-export const REPORT_REASONS = [
-  { value: "spam", label: "Spam or advertising" },
-  { value: "harassment", label: "Harassment or abuse" },
-  { value: "wrong-work", label: "Wrong work — this isn't what the review is about" },
-  { value: "catalogue-error", label: "Catalogue error (title, artist, attribution)" },
-  { value: "rights", label: "Image or copyright problem" },
-  { value: "other", label: "Something else" },
-];
+export { REPORT_REASONS } from "../report-reasons.mjs";
 
 const SUBJECT_TYPES = new Set(["sighting", "comment", "user", "work"]);
 

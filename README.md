@@ -122,11 +122,15 @@ Where each stands:
 | Share-sheet target ("share photo to Verso") | **No** | Not built |
 
 It is an [Expo](https://expo.dev/) app on the same accounts and data, with its
-own packages. To run it, with the web app running on port 3000:
+own packages: the diary, the feed, search, reviews, profiles, lists, alerts, and
+joining, blocking, reporting and deleting an account. Bringing a diary in or
+taking it out as a file, mail preferences, the year page and Patron are on the
+web only. To run it, with the web app running on port 3000:
 
 ```bash
 cd mobile && npm ci
 npm run check                    # types, tests on real SQLite, both bundles
+npm run test:screens             # every screen, against `npm run e2e:server` on port 3187
 npx expo run:ios                 # needs Xcode
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 npx expo run:android   # needs JDK 17
 ```

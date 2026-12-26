@@ -12,6 +12,7 @@ if (!local && !/^https:\/\/[^/]+$/.test(api)) {
 const config: ExpoConfig = {
   name: "Verso",
   slug: "verso",
+  scheme: "verso",
   version: "1.0.0",
   orientation: "portrait",
   userInterfaceStyle: "light",
@@ -28,6 +29,7 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#c5b9a0" },
   },
   plugins: [
+    "expo-router",
     ["expo-build-properties", { android: { usesCleartextTraffic: local } }],
     ["expo-font", { fonts: ["./node_modules/@expo-google-fonts/besley/600SemiBold/Besley_600SemiBold.ttf"] }],
     [

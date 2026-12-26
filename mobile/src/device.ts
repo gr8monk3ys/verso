@@ -79,20 +79,33 @@ function parse(text: string): unknown {
   }
 }
 
-export async function signIn(
-  identifier: string,
-  password: string,
-): Promise<{ token: string; user: User } | { error: string }> {
+type NewSession = { token: string; user: User } | { error: string };
+
+async function enter(path: string, details: object, unreachable: string): Promise<NewSession> {
   try {
-    const { status, body } = await request("POST", "/session", null, { identifier, password });
+    const { status, body } = await request("POST", path, null, details);
     const answer = body as { token?: string; user?: User; error?: string } | null;
-    if (status === 200 && answer?.token && answer.user) return { token: answer.token, user: answer.user };
+    if (status < 300 && answer?.token && answer.user) return { token: answer.token, user: answer.user };
     if (answer?.error) return { error: answer.error };
   } catch {
     // no answer: said below
   }
-  return { error: "Verso cannot be reached. Signing in needs signal; after that, logging does not." };
+  return { error: unreachable };
 }
+
+export const signIn = (identifier: string, password: string) =>
+  enter(
+    "/session",
+    { identifier, password },
+    "Verso cannot be reached. Signing in needs signal; after that, logging does not.",
+  );
+
+export const signUp = (details: { handle: string; displayName: string; email: string; password: string }) =>
+  enter(
+    "/account",
+    details,
+    "Verso cannot be reached. Starting a diary needs signal; after that, logging does not.",
+  );
 
 /** Best effort: with no signal the server's session runs out by itself. */
 export const endSession = (token: string) => request("DELETE", "/session", token).catch(() => undefined);
@@ -118,9 +131,12 @@ export function removePhoto(name: string) {
   }
 }
 
+/** A member's photo on the server, which it shows only to those who may see it. */
+export const serverPhoto = (path: string, token: string | null) =>
+  token ? { uri: SERVER + path, headers: authorised(token) } : null;
+
 /** This phone's own copy first, because it needs no signal. */
 export function photoSource(entry: { photo_file: string | null; server_photo: string | null }, token: string | null) {
   if (entry.photo_file && photo(entry.photo_file).exists) return { uri: photo(entry.photo_file).uri };
-  if (entry.server_photo && token) return { uri: SERVER + entry.server_photo, headers: authorised(token) };
-  return null;
+  return entry.server_photo ? serverPhoto(entry.server_photo, token) : null;
 }

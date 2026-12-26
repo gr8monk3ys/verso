@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, Image, Keyboard, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { clashes, type Entry, type Field as EntryField } from "../core/store";
 import { photoSource, removePhoto } from "../device";
 import { addPhoto } from "../photo";
 import { color } from "../theme";
-import { Button, Field, Notice, s, Sheet, StarInput } from "../ui";
+import { Body, Page } from "../pieces";
+import { Button, Field, LinkText, Notice, s, StarInput } from "../ui";
 import { useVerso } from "../verso";
 import { day } from "./Row";
 
@@ -12,6 +14,7 @@ const inWords = (field: EntryField, value: string | number | null) =>
   value == null ? (field === "rating" ? "No rating" : "No review") : field === "rating" ? `${Number(value) / 2} / 5` : String(value);
 
 export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) {
+  const router = useRouter();
   const { token, write } = useVerso();
   const [review, setReview] = useState(entry.review ?? "");
   const saved = useRef(entry.review ?? "");
@@ -35,7 +38,11 @@ export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) 
   // Leaving the app must not lose half a review; it is sent once they are done with it.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => state !== "active" && void saveRef.current({ send: false }));
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      // However it was left: Done, a swipe back, or Android's back button.
+      void saveRef.current();
+    };
   }, []);
 
   const photo = photoSource(entry, token);
@@ -43,7 +50,8 @@ export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) 
   const canAddPhoto = !entry.server_photo && (!entry.photo_file || entry.photo_problem != null);
 
   return (
-    <Sheet title={entry.title} onClose={() => void save().finally(onClose)} closeTitle="Done">
+    <Page title={entry.title} onBack={onClose} backTitle="Done">
+      <Body>
       <View style={{ gap: 2 }}>
         <Text style={s.text}>{[entry.artist, entry.work_date].filter(Boolean).join(" · ")}</Text>
         <Text style={s.small}>{[day(entry), entry.venue_name].filter(Boolean).join(" · ")}</Text>
@@ -65,7 +73,6 @@ export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) 
                     void write(async (store) => {
                       const file = await store.removeRefused(entry.key);
                       if (file) removePhoto(file);
-                      onClose();
                     }),
                 },
               ])
@@ -135,9 +142,11 @@ export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) 
           </>
         )}
       </View>
-      <Text style={s.caption}>
-        Saved on this device and synced when there&apos;s signal. The date, the work and deleting it are on the web.
-      </Text>
-    </Sheet>
+        <Text style={s.caption}>Saved on this device and synced when there&apos;s signal.</Text>
+        {entry.server_id != null && (
+          <LinkText title="Likes, replies, the date, and deleting it" onPress={() => router.push(`/sighting/${entry.server_id}`)} />
+        )}
+      </Body>
+    </Page>
   );
 }

@@ -5,7 +5,7 @@ name: Phone app
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["mobile/**", "src/lib/**", ".github/workflows/mobile.yml"]
+    paths: ["mobile/**", "src/lib/**", "src/app/api/v1/**", ".github/workflows/mobile.yml"]
 
 jobs:
   mobile:
@@ -28,3 +28,33 @@ jobs:
         env:
           EXPO_NO_TELEMETRY: "1"
           EXPO_PUBLIC_API_URL: http://localhost:3000
+
+  # The app's own screens and router, used the way a member would, against a
+  # real Verso server on the demo diaries.
+  screens:
+    runs-on: ubuntu-latest
+    env:
+      PORT: "3187"
+      VERSO_BASE_URL: http://localhost:3187
+      EXPO_PUBLIC_API_URL: http://localhost:3187
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - name: Start Verso
+        run: |
+          npm run e2e:server > server.log 2>&1 &
+          timeout 900 sh -c 'until curl -sf localhost:3187/api/health; do sleep 2; done' || { tail -50 server.log; exit 1; }
+      - run: npm run test:screens
+        working-directory: mobile
+      - if: failure()
+        run: tail -100 server.log
