@@ -36,7 +36,7 @@ consumer product that people are meant to open in a gallery is found in a store.
 
 The route is an [Expo](https://expo.dev/) app in `mobile/`, iPhone and Android
 from one codebase, on the same accounts and data as the web app. The plan is
-[`docs/plans/2026-12-22-verso-saas.md`](plans/2026-12-22-verso-saas.md).
+[`docs/plans/2026-12-25-phone-app.md`](plans/2026-12-25-phone-app.md).
 
 ### Email delivery is configured but unproven for *your* vendor
 The transport seam and the preflight check exist: `npm run preflight` refuses a
