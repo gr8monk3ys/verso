@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
-import { ActivityIndicator, FlatList, Image, Keyboard, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Keyboard, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, View, type ScrollViewProps } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatRelative, formatSeenOn, pluralize } from "../../src/lib/format.ts";
@@ -31,11 +31,13 @@ export function Page(props: { title: string; onBack?(): void; backTitle?: string
 }
 
 /** The scrolling body of a page that is not a long list. An iPhone scrolls it itself, to keep what is being typed above the keyboard. */
-export function Body({ children, busy, onRefresh, ref }: { children: ReactNode; busy?: boolean; onRefresh?(): void; ref?: Ref<ComponentRef<typeof ScrollView>> }) {
+export function Body({ children, busy, onRefresh, onScroll, ref }: { children: ReactNode; busy?: boolean; onRefresh?(): void; onScroll?: ScrollViewProps["onScroll"]; ref?: Ref<ComponentRef<typeof ScrollView>> }) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
       ref={ref}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: insets.bottom + 40 }}
