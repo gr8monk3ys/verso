@@ -19,7 +19,7 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(phone|look)\.spec\.ts$/ },
-    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts$/ },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /(phone|live)\.spec\.ts$/ },
     {
       name: "look-desktop",
       use: { ...devices["Desktop Chrome"], launchOptions: { args: [] } },

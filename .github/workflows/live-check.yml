@@ -1,0 +1,40 @@
+name: Live check
+
+# One member's whole life on a deployed site, on a desktop and a phone screen.
+# Started by hand, because it makes and deletes two members per screen.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: The site to check, like https://verso.example
+        required: true
+
+permissions:
+  contents: write # the pictures go to a branch of their own
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.live.config.ts
+        env:
+          VERSO_LIVE_URL: ${{ inputs.url }}
+      - name: Keep the pictures
+        if: always()
+        run: |
+          [ -d live-evidence ] || exit 0
+          branch="live-check/$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan "$branch"
+          git add -f live-evidence
+          git commit -qm "Live check pictures, run $GITHUB_RUN_ID"
+          git push -q origin "$branch"
+          echo "Pictures: branch \`$branch\`" >> "$GITHUB_STEP_SUMMARY"
