@@ -11,6 +11,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "build:vercel": "node scripts/preflight.mjs --before-vercel-build && npm run build && if [ \"$VERCEL_ENV\" = production ]; then npm run db:seed; fi",
+    "store:images": "node scripts/store-images.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
