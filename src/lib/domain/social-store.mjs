@@ -2,6 +2,7 @@
  * Likes and comments, written against a database handle so the tests can
  * exercise them on an in-memory database. social.ts wraps them for the app.
  */
+import { maskWords } from "../masked-words.mjs";
 import { screenAndReport, screenVolume } from "./screening.mjs";
 import { canSeeSighting } from "./sighting-store.mjs";
 
@@ -44,7 +45,7 @@ export async function toggleLike(db, userId, sightingId) {
 
 /** @param {any} db @param {number} userId @param {number} sightingId @param {string} body */
 export async function addComment(db, userId, sightingId, body) {
-  const text = body.trim().slice(0, 2000);
+  const text = maskWords(body).trim().slice(0, 2000);
   if (!text) return;
   if (!(await canSeeSighting(db, userId, sightingId))) return;
   const created = await db

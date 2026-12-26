@@ -7,7 +7,7 @@
  * and the member chooses.
  */
 import { addMissingWork } from "./missing-works.mjs";
-import { createSighting, updateSighting } from "./sighting-store.mjs";
+import { createSighting, keptReview, updateSighting } from "./sighting-store.mjs";
 
 /** The sighting this upload already made, if it did. */
 export async function sightingByClientUuid(db, userId, clientUuid) {
@@ -40,7 +40,7 @@ export async function logFromPhone(db, { missing, ...input }) {
 
 const EDITABLE = {
   rating: (value) => value ?? null,
-  review: (value) => (value ?? "").trim() || null,
+  review: keptReview,
 };
 
 /**

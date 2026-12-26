@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { plainAddress } from "@/lib/address.mjs";
 import { all, db, get, run } from "@/lib/db";
+import { maskWords } from "@/lib/masked-words.mjs";
 import { hashPassword, verifyPassword } from "@/lib/auth/password.mjs";
 import { demoAccounts } from "@/lib/auth/demo.mjs";
 import { signInPath } from "@/lib/auth/sign-in-path";
@@ -117,6 +118,9 @@ export async function registerUser(input: {
   if (!HANDLE_PATTERN.test(handle)) {
     return { ok: false, error: "Handles are 2–20 characters: a–z, 0–9, underscore." };
   }
+  if (maskWords(handle) !== handle) {
+    return { ok: false, error: "Choose another handle." };
+  }
   if (input.password.length < 8) {
     return { ok: false, error: "Use at least 8 characters." };
   }
@@ -135,7 +139,7 @@ export async function registerUser(input: {
     `INSERT INTO users (handle, display_name, email, password_hash)
      VALUES (?, ?, ?, ?) RETURNING id`,
     handle,
-    input.displayName?.trim() || handle,
+    maskWords(input.displayName).trim() || handle,
     email,
     hashPassword(input.password),
   );

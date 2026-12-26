@@ -14,9 +14,13 @@ import { isRealTime } from "./dates.mjs";
 import { assertDisplay } from "./display.mjs";
 import { pruneUnseenFavourites } from "./favourites-store.mjs";
 import { screenVolume } from "./screening.mjs";
+import { maskWords } from "../masked-words.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
+
+/** A review as it is kept: nothing typed is null, and slurs are starred out. */
+export const keptReview = (review) => maskWords(review).trim() || null;
 
 /** Tags are lowercase, hyphenated, and short. `Close Looking` → `close-looking`. */
 export function normalizeTag(tag) {
@@ -35,7 +39,7 @@ export async function setTags(db, sightingId, tags) {
   );
   const seen = new Set();
   for (const raw of tags ?? []) {
-    const tag = normalizeTag(raw);
+    const tag = normalizeTag(maskWords(raw));
     if (!tag || seen.has(tag)) continue;
     seen.add(tag);
     await insert.run(sightingId, tag);
@@ -120,7 +124,7 @@ export async function createSighting(db, input) {
       .get(input.clientUuid, input.userId);
     if (existing) {
       const rating = input.rating ?? existing.rating;
-      const review = (input.review ?? "").trim() || existing.review;
+      const review = keptReview(input.review) || existing.review;
       if (rating !== existing.rating || review !== existing.review) {
         await db
           .prepare(`UPDATE sightings SET rating = ?, review = ?, updated_at = ${NOW} WHERE id = ?`)
@@ -156,7 +160,7 @@ export async function createSighting(db, input) {
       seenOn,
       precision,
       input.rating ?? null,
-      (input.review ?? "").trim() || null,
+      keptReview(input.review),
       (input.privateNote ?? "").trim() || null,
       input.photoPath ?? null,
       input.source ?? "search",
@@ -355,7 +359,7 @@ export async function updateSighting(db, id, userId, patch) {
     )
     .run(
       patch.rating === undefined ? existing.rating : patch.rating,
-      patch.review === undefined ? existing.review : (patch.review ?? "").trim() || null,
+      patch.review === undefined ? existing.review : keptReview(patch.review),
       patch.privateNote === undefined
         ? existing.private_note
         : (patch.privateNote ?? "").trim() || null,

@@ -3,6 +3,7 @@ import { billing } from "@/lib/billing";
 import { verifyPassword } from "@/lib/auth/password.mjs";
 import { all, db, get, run } from "@/lib/db";
 import { endPatronage } from "@/lib/domain/patrons.mjs";
+import { maskWords } from "@/lib/masked-words.mjs";
 import { deleteMedia } from "@/lib/media";
 import { checkRateLimit } from "@/lib/rate-limit.mjs";
 
@@ -13,9 +14,9 @@ export async function updateProfile(userId: number, profile: Profile) {
   await run(
     `UPDATE users SET display_name = COALESCE(NULLIF(?, ''), handle), bio = ?, home_city = ?, is_private = ?
       WHERE id = ?`,
-    profile.displayName.trim().slice(0, 80),
-    profile.bio.trim().slice(0, 500),
-    profile.homeCity.trim().slice(0, 80) || null,
+    maskWords(profile.displayName).trim().slice(0, 80),
+    maskWords(profile.bio).trim().slice(0, 500),
+    maskWords(profile.homeCity).trim().slice(0, 80) || null,
     profile.isPrivate ? 1 : 0,
     userId,
   );

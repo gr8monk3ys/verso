@@ -26,10 +26,12 @@ export default function TermsPage() {
         You have to be 13 or older to have one, and you are responsible for what
         you post under it. Don&apos;t post other
         people&apos;s private information, don&apos;t harass anyone, and don&apos;t
-        upload photographs you have no right to upload. We can suspend an account
-        that does, and you can{" "}
-        <Link href="/me/settings" className="underline">delete yours</Link> at any
-        time, immediately and completely.
+        upload photographs you have no right to upload. There is no tolerance for
+        hate, threats, pornography or anything that harms a child: we take it
+        down and close the account. A nude in a museum is art and belongs here. You
+        can{" "}
+        <Link href="/me/settings" className="underline">delete your account</Link>{" "}
+        at any time, immediately and completely.
       </p>
 
       <h2 className="section-title mt-6 mb-2">Your writing stays yours</h2>
@@ -70,7 +72,8 @@ export default function TermsPage() {
 
       <p className="mt-8 text-xs text-[var(--color-muted)]">
         Verso is open source under the GPL-3.0. See also our{" "}
-        <Link href="/privacy" className="underline">privacy note</Link>.
+        <Link href="/privacy" className="underline">privacy note</Link> and{" "}
+        <Link href="/support" className="underline">help and safety</Link>.
       </p>
     </div>
   );
