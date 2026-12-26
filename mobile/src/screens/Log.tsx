@@ -1,10 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { formatSeenOn } from "../../../src/lib/format.ts";
 import { searchOffline } from "../../../src/lib/offline/search.mjs";
 import { localDay, type Venue, type Work } from "../core/store";
 import { newKey } from "../device";
 import { addPhoto } from "../photo";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Button, Field, LinkText, Notice, s, Sheet, StarInput } from "../ui";
 import { useVerso } from "../verso";

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState, Image, Keyboard, Text, View } from "react-native";
+import { Alert, AppState, Image, Keyboard, View } from "react-native";
 import { useRouter } from "expo-router";
 import { clashes, type Entry, type Field as EntryField } from "../core/store";
 import { photoSource, removePhoto } from "../device";
 import { addPhoto } from "../photo";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Body, Page } from "../pieces";
 import { Button, Field, LinkText, Notice, s, StarInput } from "../ui";

@@ -94,7 +94,10 @@ export async function count(name: RegExp) {
 
 export async function tap(name: string | RegExp, which: Which = "last") {
   await offers(name);
-  await fireEvent.press(controls(name).at(which === "first" ? 0 : -1)!);
+  const control = controls(name).at(which === "first" ? 0 : -1)!;
+  // A switch hears of its new value, and nothing of a press.
+  if (control.props.accessibilityRole === "switch") await fireEvent(control, "change", { nativeEvent: { value: !control.props.value } });
+  else await fireEvent.press(control);
 }
 
 export async function types(label: string | RegExp, text: string) {

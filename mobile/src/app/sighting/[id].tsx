@@ -1,17 +1,18 @@
-import { useState } from "react";
-import { Alert, Image, Keyboard, Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Alert, Image, Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatRelative, formatSeenOn } from "../../../../src/lib/format.ts";
 import type { Comment, SightingPage } from "../../core/online";
 import { serverPhoto } from "../../device";
 import { Body, Like, Page, Section, Stale, useBack, Waiting } from "../../pieces";
+import { Text } from "../../text";
 import { color } from "../../theme";
 import { Button, Check, Field, LinkText, Plate, s, Stars } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 import { useVerso } from "../../verso";
 
 export default function Sighting() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, reply: replying } = useLocalSearchParams<{ id: string; reply?: string }>();
   const router = useRouter();
   const back = useBack();
   const act = useAct();
@@ -20,6 +21,15 @@ export default function Sighting() {
   const page = usePage<SightingPage>(path);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  // The field and the button under it, above the keyboard together.
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => {
+      if (field.current?.isFocused()) body.current?.scrollToEnd();
+    });
+    return () => shown.remove();
+  }, []);
   if (!page.data) {
     return (
       <Page title="">
@@ -62,7 +72,7 @@ export default function Sighting() {
 
   return (
     <Page title={sighting.mine ? "Your sighting" : member.displayName}>
-      <Body busy={page.busy} onRefresh={() => void page.reload()}>
+      <Body ref={body} busy={page.busy} onRefresh={() => void page.reload()}>
         <Stale page={page} />
         <Pressable
           accessibilityRole="button"
@@ -111,7 +121,7 @@ export default function Sighting() {
           ) : (
             <Text style={s.text}>No replies yet.</Text>
           )}
-          <Field label="Your reply" value={reply} onChangeText={setReply} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: "top" }} />
+          <Field ref={field} autoFocus={!!replying} label="Your reply" value={reply} onChangeText={setReply} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: "top" }} />
           <Button primary title={sending ? "Sending…" : "Reply"} disabled={sending || !reply.trim()} onPress={() => void send()} />
         </Section>
         {sighting.mine ? (
@@ -133,9 +143,9 @@ function Reply({ comment }: { comment: Comment }) {
   const { member } = comment;
   return (
     <View style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line, gap: 4 }}>
-      <View style={[s.row, { justifyContent: "space-between" }]}>
+      <View style={[s.row, { justifyContent: "space-between", flexWrap: "wrap", rowGap: 0 }]}>
         <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push(`/u/${member.handle}`)} style={{ flexShrink: 1 }}>
-          <Text numberOfLines={1} style={[s.text, { fontWeight: "600" }]}>
+          <Text style={[s.text, { fontWeight: "600" }]}>
             {member.displayName} <Text style={s.small}>@{member.handle}</Text>
           </Text>
         </Pressable>

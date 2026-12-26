@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, View } from "react-native";
 import type { Entry } from "../core/store";
+import { Text } from "../text";
 import { LinkText, s, StarInput } from "../ui";
 import { useVerso } from "../verso";
 import { SightingRow } from "./Row";

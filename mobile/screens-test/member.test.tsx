@@ -33,10 +33,11 @@ test("a member finds their way through Verso, with signal and without", async ()
   await goes("/u/priya/stats");
   await sees("Most seen artists");
 
-  // A list of their own: made, ordered, thinned out, deleted.
+  // A list of their own: made, ordered, thinned out, deleted. Named afresh, as a run that failed leaves its own behind.
+  const list = `Wet Sunday ${Date.now().toString(36)}`;
   await goes("/lists");
   await tap("Start a list");
-  await types("Name", "For a wet Sunday");
+  await types("Name", list);
   await tap("Anyone can see it");
   await tap("In order");
   await tap("Start it");
@@ -44,17 +45,24 @@ test("a member finds their way through Verso, with signal and without", async ()
   for (const work of ["panther-and-cubs-kemeys", "staircase-in-the-park-of-villa-chigi-di-ariccia-calame"]) {
     await goes(`/work/${work}`);
     await tap("Add to a list");
-    await tap("Add to For a wet Sunday");
-    await sees("In lists");
+    await tap(`Add to ${list}`);
+    // The sheet closes once it is in.
+    await seesNo("Or start a new list");
   }
-  await tap(/^For a wet Sunday/);
+  // Private, so no work's page names it.
+  await seesNo(list);
+  await goes("/lists");
+  await tap(new RegExp(`^${list}`));
+  await sees("2 works · in order · private");
+  await offers(/^1\. Panther and Cubs, /);
   await tap("Change the list");
   await tap("Move Panther and Cubs down");
+  await offers(/^2\. Panther and Cubs, /);
   await tap("Take Panther and Cubs out of the list");
   await seesNo("Panther and Cubs");
   await sees(/Staircase/);
   await tap("Delete this list");
-  await seesNo("For a wet Sunday");
+  await seesNo(list);
 
   // Underground: what was seen is still there, and logging still works.
   await goes("/u/marcus");
@@ -70,5 +78,5 @@ test("a member finds their way through Verso, with signal and without", async ()
   findSignal();
   await tap("Try again");
   await sees("Elena Marchetti");
-  expect(asked).toEqual(["Delete For a wet Sunday?"]);
+  expect(asked).toEqual([`Delete ${list}?`]);
 });

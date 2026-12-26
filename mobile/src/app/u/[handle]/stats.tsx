@@ -1,8 +1,9 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatSeenOn } from "../../../../../src/lib/format.ts";
 import type { StatsPage } from "../../../core/online";
 import { Body, Page, Section, Spread, Stale, Waiting } from "../../../pieces";
+import { Text } from "../../../text";
 import { color } from "../../../theme";
 import { LinkText, s } from "../../../ui";
 import { usePage } from "../../../usePage";

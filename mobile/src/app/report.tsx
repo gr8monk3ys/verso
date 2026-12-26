@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { REPORT_REASONS } from "../../../src/lib/report-reasons.mjs";
 import { Body, Page, useBack } from "../pieces";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Button, Field, s } from "../ui";
 import { useAct } from "../usePage";
@@ -25,7 +26,7 @@ export default function Report() {
   }
 
   return (
-    <Page title="Report" backTitle="Cancel">
+    <Page title="Report" backTitle="Cancel" card>
       <Body>
         <Text style={s.text}>What is wrong with {name}?</Text>
         <View accessibilityRole="radiogroup">

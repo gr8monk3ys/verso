@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { FlatList, Pressable, RefreshControl, Text } from "react-native";
+import { FlatList, Pressable, RefreshControl } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
 import { formatRelative } from "../../../../src/lib/format.ts";
 import { screenFor, type AlertsPage } from "../../core/online";
 import { Stale, Waiting } from "../../pieces";
+import { Text } from "../../text";
 import { color } from "../../theme";
 import { s } from "../../ui";
 import { usePage } from "../../usePage";
@@ -44,7 +45,7 @@ export default function Alerts() {
         alerts ? (
           <Text style={[s.text, { marginTop: 16 }]}>Nothing yet. Likes, replies, and works you want to see going on view arrive here.</Text>
         ) : (
-          <Waiting page={page} />
+          <Waiting page={page} inset={0} />
         )
       }
       renderItem={({ item }) => {

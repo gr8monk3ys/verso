@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import {
   Image,
   Modal,
@@ -6,23 +6,31 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
   View,
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
   type TextInputProps,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "./text";
 import { color, display } from "./theme";
 
+/**
+ * A picture from a museum or Wikimedia. Wikimedia turns away Android's own name
+ * for itself and asks an app to say which one it is.
+ */
+export const picture = (uri: string) => ({ uri, headers: { "User-Agent": "Verso/1.0 (https://github.com/gr8monk3ys/verso)" } });
+
+// No line height on titles: Android scales it less than the letters, and cuts the tails off g and y.
 export const s = StyleSheet.create({
   text: { color: color.ink, fontSize: 16 },
   small: { color: color.muted, fontSize: 14 },
   caption: { color: color.muted, fontSize: 13 },
-  title: { color: color.ink, fontFamily: display, fontSize: 26, lineHeight: 37 },
-  section: { color: color.ink, fontFamily: display, fontSize: 19, lineHeight: 27 },
-  work: { color: color.ink, fontFamily: display, fontSize: 17, lineHeight: 24 },
+  title: { color: color.ink, fontFamily: display, fontSize: 26 },
+  section: { color: color.ink, fontFamily: display, fontSize: 19 },
+  work: { color: color.ink, fontFamily: display, fontSize: 17 },
   slip: { backgroundColor: color.label, borderColor: color.line, borderWidth: 1, borderRadius: 2, padding: 14 },
   field: {
     backgroundColor: color.field,
@@ -85,13 +93,13 @@ export function LinkText({ title, onPress, label }: { title: string; onPress(): 
   );
 }
 
-export function Field({ label, style, ...input }: TextInputProps & { label: string }) {
+export function Field({ label, style, ...input }: TextInputProps & { label: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   return (
     <View style={{ gap: 4 }}>
       <Text style={s.caption} aria-hidden importantForAccessibility="no">
         {label}
       </Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor={color.muted} style={[s.field, style]} {...input} />
+      <TextInput accessibilityLabel={label} maxFontSizeMultiplier={2} placeholderTextColor={color.muted} style={[s.field, style]} {...input} />
     </View>
   );
 }
@@ -119,11 +127,12 @@ const STARS = [0, 1, 2, 3, 4];
 const said = (value: number | null) => (value == null ? "unrated" : `${value / 2} out of 5 stars`);
 
 export function Stars({ value }: { value: number | null }) {
+  const { fontScale } = useWindowDimensions();
   if (value == null) return null;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={said(value)} style={{ flexDirection: "row" }}>
       {STARS.map((index) => (
-        <Star key={index} fill={value - index * 2} size={16} />
+        <Star key={index} fill={value - index * 2} size={16 * Math.min(2, fontScale)} />
       ))}
     </View>
   );
@@ -197,7 +206,7 @@ export function Plate({ title, artist, image, width = 56 }: { title: string; art
         {initials || "—"}
       </Text>
       {image && !failed && (
-        <Image source={{ uri: image }} onError={() => setFailed(true)} style={{ position: "absolute", top: -5, left: -5, width, height: width * 1.25 }} />
+        <Image source={picture(image)} onError={() => setFailed(true)} style={{ position: "absolute", top: -5, left: -5, width, height: width * 1.25 }} />
       )}
     </View>
   );
@@ -228,9 +237,9 @@ function SheetBody({ title, onClose, closeTitle = "Back", scroll = true, childre
   return (
     <View style={{ flex: 1, backgroundColor: color.linen }} accessibilityViewIsModal>
       <TopBar title={title} onBack={onClose} backTitle={closeTitle} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} enabled={!scroll || Platform.OS !== "ios"}>
         {scroll ? (
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }}>
             {children}
           </ScrollView>
         ) : (
@@ -242,10 +251,13 @@ function SheetBody({ title, onClose, closeTitle = "Back", scroll = true, childre
 }
 
 /** The pine rail at the top of a page that was opened from another. */
-export function TopBar({ title, onBack, backTitle = "Back" }: { title: string; onBack(): void; backTitle?: string }) {
+export function TopBar(props: { title: string; onBack(): void; backTitle?: string; card?: boolean }) {
+  const { title, onBack, backTitle = "Back", card } = props;
   const insets = useSafeAreaInsets();
+  // An iPhone shows a card below the clock, not under it.
+  const top = card && Platform.OS === "ios" ? 6 : insets.top + 6;
   return (
-    <View style={[bar, { paddingTop: insets.top + 6, flexDirection: "row", alignItems: "center", gap: 12 }]}>
+    <View style={[bar, { paddingTop: top, flexDirection: "row", alignItems: "center", gap: 12 }]}>
       <Pressable accessibilityRole="button" onPress={onBack} style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}>
         <Text style={[s.text, { fontWeight: "600" }]}>{backTitle}</Text>
       </Pressable>

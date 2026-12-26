@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import type { Venue } from "../core/store";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Field, s, Sheet } from "../ui";
 import { useVerso } from "../verso";

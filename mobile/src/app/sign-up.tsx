@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, View } from "react-native";
 import { SERVER, signUp } from "../device";
 import { Body, Page } from "../pieces";
 import { useEnter } from "../session";
+import { Text } from "../text";
 import { Button, Field, LinkText, Notice, s } from "../ui";
 
 export default function SignUp() {

@@ -1,5 +1,6 @@
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, View } from "react-native";
 import { pluralize } from "../../../src/lib/format.ts";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Button, s } from "../ui";
 import { useVerso } from "../verso";

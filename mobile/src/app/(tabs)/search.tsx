@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { pluralize } from "../../../../src/lib/format.ts";
 import type { PopularPage, SearchPage } from "../../core/online";
 import { Body, ListRow, MemberRow, Section, Stale, Waiting, WorkRow, WorkWall } from "../../pieces";
+import { Text } from "../../text";
 import { Field, LinkText, s, Stars } from "../../ui";
 import { usePage } from "../../usePage";
 
@@ -47,7 +48,7 @@ export default function Search() {
             </View>
           )}
           <Stale page={found} />
-          {!results && <Waiting page={found} />}
+          {!results && <Waiting page={found} inset={0} />}
           {nothing && <Text style={s.text}>Nothing matching. If you are standing in front of it, you can still log it under Log.</Text>}
           {!!results?.artists.length && (
             <Section title="Artists">
@@ -103,7 +104,7 @@ export default function Search() {
               <WorkWall works={popular.data.works} under={(work) => <Text style={s.caption}>{pluralize(work.loggers, "person", "people")}</Text>} />
             </Section>
           ) : (
-            <Waiting page={popular} />
+            <Waiting page={popular} inset={0} />
           )}
         </>
       )}

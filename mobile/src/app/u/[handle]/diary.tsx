@@ -1,7 +1,7 @@
-import { Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import type { Post } from "../../../core/online";
 import { Page, PostList } from "../../../pieces";
+import { Text } from "../../../text";
 import { s } from "../../../ui";
 import { useMore, usePage } from "../../../usePage";
 

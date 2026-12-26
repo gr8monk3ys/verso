@@ -1,7 +1,8 @@
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { MemberPage } from "../../../core/online";
 import { Body, Follow, ListRow, Page, PostRow, Section, Stale, Waiting, WorkWall } from "../../../pieces";
+import { Text } from "../../../text";
 import { Button, LinkText, s, Stars } from "../../../ui";
 import { useAct, usePage } from "../../../usePage";
 import { useVerso } from "../../../verso";

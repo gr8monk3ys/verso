@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Linking, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Linking, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SERVER, signIn } from "../device";
 import { useEnter } from "../session";
+import { Text } from "../text";
 import { color, display } from "../theme";
 import { Button, Field, LinkText, Notice, s } from "../ui";
 

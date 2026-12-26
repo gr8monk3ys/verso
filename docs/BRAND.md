@@ -80,7 +80,8 @@ Titles and headings are set in **Besley**, a Clarendon: the letter of printed
 inventory labels and shipping stamps. It is one variable file of 37 KB, served
 from Verso itself, and the page shows in Georgia until it arrives, so the
 capture screen never waits for it in a basement. Everything you read or press is
-in the phone's own sans.
+in the phone's own sans. Text grows with the size a person sets on their phone, up to
+twice ours, and titles up to half as much again: use the app's `Text`, never React Native's.
 
 Headings are in sentence case. No small capitals and no wide letterspacing.
 `.display` sets a title, `.section-title` a heading inside a page, `.caption` the

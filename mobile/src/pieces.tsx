@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Image, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from "react";
+import { ActivityIndicator, FlatList, Image, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatRelative, formatSeenOn, pluralize } from "../../src/lib/format.ts";
 import type { ListCard, Member, Post, WorkCard } from "./core/online";
 import { serverPhoto } from "./device";
+import { Text } from "./text";
 import { color } from "./theme";
 import { Button, LinkText, Plate, s, Stars, TopBar } from "./ui";
 import { useAct } from "./usePage";
@@ -17,23 +18,25 @@ export function useBack() {
 }
 
 /** A page opened from another: the rail with Back on it, and what is under it. */
-export function Page(props: { title: string; onBack?(): void; backTitle?: string; children: ReactNode }) {
+export function Page(props: { title: string; onBack?(): void; backTitle?: string; card?: boolean; children: ReactNode }) {
   const back = useBack();
   return (
     <View style={{ flex: 1, backgroundColor: color.linen }}>
-      <TopBar title={props.title} onBack={props.onBack ?? back} backTitle={props.backTitle} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <TopBar title={props.title} onBack={props.onBack ?? back} backTitle={props.backTitle} card={props.card} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="height" enabled={Platform.OS !== "ios"}>
         {props.children}
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-/** The scrolling body of a page that is not a long list. */
-export function Body({ children, busy, onRefresh }: { children: ReactNode; busy?: boolean; onRefresh?(): void }) {
+/** The scrolling body of a page that is not a long list. An iPhone scrolls it itself, to keep what is being typed above the keyboard. */
+export function Body({ children, busy, onRefresh, ref }: { children: ReactNode; busy?: boolean; onRefresh?(): void; ref?: Ref<ComponentRef<typeof ScrollView>> }) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
+      ref={ref}
+      automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: insets.bottom + 32 }}
       refreshControl={onRefresh && <RefreshControl refreshing={!!busy} onRefresh={onRefresh} tintColor={color.ink} />}
@@ -45,11 +48,11 @@ export function Body({ children, busy, onRefresh }: { children: ReactNode; busy?
 
 type Asked = { data: unknown; busy: boolean; error: string | null; reload(): Promise<void> };
 
-/** What stands where a page would be until there is one to show. */
-export function Waiting({ page }: { page: Asked }) {
+/** What stands where a page would be until there is one to show. `inset` is the margin, for where there is none yet. */
+export function Waiting({ page, inset = 16 }: { page: Asked; inset?: number }) {
   if (!page.error) return <ActivityIndicator accessibilityLabel="Loading" color={color.ink} style={{ marginTop: 32 }} />;
   return (
-    <View style={{ padding: 16, gap: 16, alignItems: "flex-start" }}>
+    <View style={{ paddingVertical: 16, paddingHorizontal: inset, gap: 16, alignItems: "flex-start" }}>
       <Text accessibilityRole="alert" style={s.text}>
         {page.error}
       </Text>
@@ -93,7 +96,7 @@ export function PostRow({ post, showWork = true, showMember = true }: { post: Po
   return (
     <View style={[rule, { paddingVertical: 14, gap: 8 }]}>
       {showMember && (
-        <View style={[s.row, { justifyContent: "space-between" }]}>
+        <View style={[s.row, { justifyContent: "space-between", flexWrap: "wrap", rowGap: 0 }]}>
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={`${member.displayName}, @${member.handle}`}
@@ -101,7 +104,7 @@ export function PostRow({ post, showWork = true, showMember = true }: { post: Po
             onPress={() => router.push(`/u/${member.handle}`)}
             style={{ flexShrink: 1 }}
           >
-            <Text numberOfLines={1} style={[s.text, { fontWeight: "600" }]}>
+            <Text style={[s.text, { fontWeight: "600" }]}>
               {member.displayName} <Text style={s.small}>@{member.handle}</Text>
             </Text>
           </Pressable>
@@ -146,7 +149,7 @@ export function PostRow({ post, showWork = true, showMember = true }: { post: Po
         <LinkText
           title={post.comments ? pluralize(post.comments, "reply", "replies") : "Reply"}
           label={`${pluralize(post.comments, "reply", "replies")} to ${member.displayName} on ${work.title}`}
-          onPress={open}
+          onPress={() => router.push(`/sighting/${post.id}?reply=yes`)}
         />
       </View>
     </View>
@@ -207,19 +210,21 @@ export function WorkWall<W extends WorkCard>({ works, under }: { works: W[]; und
   );
 }
 
-export function WorkRow({ work, note, children }: { work: WorkCard; note?: ReactNode; children?: ReactNode }) {
+/** `place` is the work's number in a list kept in order. */
+export function WorkRow({ work, place, note, children }: { work: WorkCard; place?: number; note?: ReactNode; children?: ReactNode }) {
   const router = useRouter();
+  const title = place ? `${place}. ${work.title}` : work.title;
   return (
     <View style={[rule, { paddingVertical: 10, gap: 6 }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${work.title}, ${work.artist}`}
+        accessibilityLabel={[title, work.artist, typeof note === "string" && note].filter(Boolean).join(", ")}
         onPress={() => router.push(`/work/${work.slug}`)}
         style={[s.row, { gap: 14 }]}
       >
         <Plate title={work.title} artist={work.artist} image={work.image} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.work}>{work.title}</Text>
+          <Text style={s.work}>{title}</Text>
           <Text style={s.small}>{[work.artist, work.date].filter(Boolean).join(" · ")}</Text>
           {typeof note === "string" ? <Text style={s.small}>{note}</Text> : note}
         </View>
@@ -240,7 +245,7 @@ export function MemberRow({ member, note, followed }: { member: Omit<Member, "bi
         onPress={() => router.push(`/u/${member.handle}`)}
         style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
       >
-        <Text numberOfLines={1} style={s.text}>
+        <Text style={s.text}>
           {member.displayName} <Text style={s.small}>@{member.handle}</Text>
         </Text>
         {(note ?? member.bio) ? (
@@ -333,7 +338,7 @@ export function PostList(props: {
           <Stale page={props.page} />
         </View>
       }
-      ListEmptyComponent={props.page.data ? <>{props.empty}</> : <Waiting page={props.page} />}
+      ListEmptyComponent={props.page.data ? <>{props.empty}</> : <Waiting page={props.page} inset={0} />}
       onEndReached={props.onMore}
       onEndReachedThreshold={0.6}
       renderItem={({ item }) => <PostRow post={item} showMember={props.showMember} />}

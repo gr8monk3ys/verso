@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { formatSeenOn } from "../../../src/lib/format.ts";
 import { clashes, waiting, type Entry } from "../core/store";
+import { Text } from "../text";
 import { color } from "../theme";
 import { Plate, s, Stars } from "../ui";
 

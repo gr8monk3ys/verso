@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -8,6 +8,7 @@ import type { Store } from "../core/store";
 import { openDiary, readToken, type User } from "../device";
 import { SessionProvider, type Session } from "../session";
 import { SignIn } from "../screens/SignIn";
+import { Text } from "../text";
 import { color } from "../theme";
 import { s, Sheet } from "../ui";
 import { VersoProvider } from "../verso";

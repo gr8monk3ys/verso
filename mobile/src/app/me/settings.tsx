@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Linking, Text, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import type { AccountPage, Member, Profile } from "../../core/online";
 import { SERVER } from "../../device";
 import { Body, Page, Section, Waiting } from "../../pieces";
+import { Text } from "../../text";
 import { color } from "../../theme";
 import { Button, Check, Field, LinkText, s } from "../../ui";
 import { useAct, usePage } from "../../usePage";

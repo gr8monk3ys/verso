@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { Text } from "../../text";
 import { color, display } from "../../theme";
 import { bar, Button, LinkText, s } from "../../ui";
 import { useVerso } from "../../verso";
@@ -21,7 +22,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: color.linen }}>
       <View style={[bar, { paddingTop: insets.top + 6 }]}>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: display, fontSize: 24, lineHeight: 32, letterSpacing: 1.5, color: color.ink }}>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: display, fontSize: 24, letterSpacing: 1.5, color: color.ink }}>
           VERSO
         </Text>
       </View>

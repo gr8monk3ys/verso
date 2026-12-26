@@ -1,4 +1,4 @@
-import { waitFor } from "expo-router/testing-library";
+import { screen, waitFor } from "expo-router/testing-library";
 import { answers, count, goes, isAt, isOn, offers, openTheApp, sees, seesNo, tap, types } from "./phone";
 
 /** Everything a store asks of an app where people talk to each other, on the phone alone: join, report, block, delete. */
@@ -37,6 +37,8 @@ test("someone new joins, looks around, takes part, and leaves", async () => {
   await tap(/^Like /, "first");
   await isOn(/^Like /, true, "first");
   await tap(/repl(y|ies) to/, "first");
+  // Straight to writing it.
+  await waitFor(() => expect(screen.getByLabelText("Your reply").props.autoFocus).toBe(true), { timeout: 5_000 });
   await types("Your reply", "Went back for this one.");
   await tap("Reply");
   await sees("Went back for this one.");

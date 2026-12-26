@@ -1,6 +1,6 @@
-import { Text } from "react-native";
 import { useRouter } from "expo-router";
 import { Body, Page } from "../pieces";
+import { Text } from "../text";
 import { Button, s } from "../ui";
 
 export default function NotFound() {

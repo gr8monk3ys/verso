@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { pluralize } from "../../../../src/lib/format.ts";
 import type { FeedPage } from "../../core/online";
 import { MemberRow, PostList, Section } from "../../pieces";
+import { Text } from "../../text";
 import { Button, Choice, s } from "../../ui";
 import { useMore, usePage } from "../../usePage";
 import { useVerso } from "../../verso";

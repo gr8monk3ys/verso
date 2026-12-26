@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Alert, Image, Pressable, Text, View } from "react-native";
+import { Alert, Image, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatSeenOn, pluralize } from "../../../../src/lib/format.ts";
 import type { WorkPage } from "../../core/online";
 import { newKey } from "../../device";
 import { Body, ListRow, Page, PostRow, Section, Spread, Stale, Waiting, WorkWall } from "../../pieces";
+import { Text } from "../../text";
 import { color } from "../../theme";
-import { Button, Field, LinkText, Notice, Plate, s, Sheet, Stars } from "../../ui";
+import { Button, Field, LinkText, Notice, picture, Plate, s, Sheet, Stars } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 import { useVerso } from "../../verso";
 
@@ -49,7 +50,7 @@ export default function Work() {
   const others = data.recent.filter((post) => !reviewed.has(post.id) && !post.mine);
 
   return (
-    <Page title={work.title}>
+    <Page title="Work">
       <Body busy={page.busy} onRefresh={() => void page.reload()}>
         <Stale page={page} />
         {!data.checked && (
@@ -195,7 +196,7 @@ function Picture({ work }: { work: WorkPage["work"] }) {
   }
   return (
     <Image
-      source={{ uri: work.image }}
+      source={picture(work.image)}
       accessibilityRole="image"
       accessibilityLabel={`${work.title}, ${work.artist}`}
       resizeMode="contain"

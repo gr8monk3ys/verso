@@ -1,6 +1,7 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import type { WatchPage } from "../../core/online";
 import { Body, Page, Stale, Waiting, WorkRow } from "../../pieces";
+import { Text } from "../../text";
 import { LinkText, s } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 

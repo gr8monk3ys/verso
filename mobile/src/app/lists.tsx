@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import type { ListCard, ListsPage } from "../core/online";
 import { Body, ListRow, Page, Section, Stale, Waiting } from "../pieces";
+import { Text } from "../text";
 import { Button, Check, Field, s, Sheet } from "../ui";
 import { useAct, usePage } from "../usePage";
 
