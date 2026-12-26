@@ -1,7 +1,7 @@
 import "server-only";
 import { all, db, get, run, transact } from "@/lib/db";
 import { slugify } from "@/lib/text.mjs";
-import { UNLISTED, workFor } from "@/lib/domain/sighting-store.mjs";
+import { notBlocked, UNLISTED, workFor } from "@/lib/domain/sighting-store.mjs";
 
 /** Postgres equivalent of SQLite's datetime('now') — UTC, 'YYYY-MM-DD HH:MM:SS'. */
 const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
@@ -72,14 +72,16 @@ export type BrowseList = List & {
  * a list somebody touched this week is alive; a ranking that pretended more
  * would be the popular-chart mistake again, a chart that does not discriminate.
  */
-export async function publicLists(limit = 40, offset = 0): Promise<BrowseList[]> {
+export async function publicLists(viewerId: number | null, limit = 40, offset = 0): Promise<BrowseList[]> {
   return all<BrowseList>(
     `SELECT l.*, u.handle, u.display_name,
             (SELECT COUNT(*) FROM list_items i WHERE i.list_id = l.id) AS item_count
        FROM lists l JOIN users u ON u.id = l.user_id
-      WHERE l.is_public = 1 AND u.is_private = 0
+      WHERE l.is_public = 1 AND u.is_private = 0 AND ${notBlocked("l.user_id")}
       ORDER BY l.updated_at DESC, l.id DESC
       LIMIT ? OFFSET ?`,
+    viewerId,
+    viewerId,
     limit,
     offset,
   );
@@ -89,17 +91,23 @@ export async function publicLists(limit = 40, offset = 0): Promise<BrowseList[]>
  * Lists a work appears in — discovery in the direction people actually travel:
  * from a work they liked to the company other people put it in.
  */
-export async function listsFeaturingWork(workId: number, limit = 6): Promise<BrowseList[]> {
+export async function listsFeaturingWork(
+  workId: number,
+  viewerId: number | null,
+  limit = 6,
+): Promise<BrowseList[]> {
   return all<BrowseList>(
     `SELECT l.*, u.handle, u.display_name,
             (SELECT COUNT(*) FROM list_items i WHERE i.list_id = l.id) AS item_count
        FROM list_items li
        JOIN lists l ON l.id = li.list_id
        JOIN users u ON u.id = l.user_id
-      WHERE li.work_id = ? AND l.is_public = 1 AND u.is_private = 0
+      WHERE li.work_id = ? AND l.is_public = 1 AND u.is_private = 0 AND ${notBlocked("l.user_id")}
       ORDER BY l.updated_at DESC
       LIMIT ?`,
     workId,
+    viewerId,
+    viewerId,
     limit,
   );
 }

@@ -1,3 +1,4 @@
+import { notBlocked } from "@/lib/domain/sighting-store.mjs";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { all } from "@/lib/db";
@@ -21,11 +22,13 @@ export default async function PeoplePage() {
   }>(
     `SELECT u.id, u.handle, u.display_name, u.bio, COUNT(s.id) AS n
        FROM users u LEFT JOIN sightings s ON s.user_id = u.id AND s.is_private = 0
-      WHERE u.is_private = 0 AND u.id <> ?
+      WHERE u.is_private = 0 AND u.id <> ? AND ${notBlocked("u.id")}
       GROUP BY u.id ORDER BY n DESC LIMIT 20`,
     user.id,
+    user.id,
+    user.id,
   );
-  const lists = await publicLists(8);
+  const lists = await publicLists(user.id, 8);
   const suggestionFollows = await Promise.all(
     suggestions.map((person) => isFollowing(user.id, person.id)),
   );

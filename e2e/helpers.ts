@@ -6,8 +6,8 @@ import { expect, test as base, type APIRequestContext, type ConsoleMessage, type
  *
  *   1. A spec file that writes owns its demo users, and no other file signs in
  *      as them (table below). Tests in one file run in order.
- *   2. Only auth.spec.ts creates accounts. Everything else signs in as a demo
- *      user its file owns.
+ *   2. Only auth, account and api-v1-social create accounts. Everything else
+ *      signs in as a demo user its file owns.
  *   3. Assert on rows your test made, never on totals or empty states another
  *      file can change (feed order, like counts, queue lengths).
  *
@@ -116,6 +116,14 @@ export async function logSighting(page: Page, slug: string, log: Log = {}): Prom
  */
 const OFFLINE_NETWORK_ERROR =
   /net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED|Failed to fetch RSC payload/;
+
+/**
+ * The browser reaches this machine and nothing else. The catalogue's pictures
+ * live on the museums' servers: their bad minute is not our failure, and a test
+ * run is no reason to load them. A spec with launch options of its own replaces
+ * the config's, so it has to say this again.
+ */
+export const THIS_MACHINE_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost";
 
 /** A museum's picture, which the browser is not let out to fetch (playwright.config.ts). */
 export const isMuseumPicture = (message: ConsoleMessage) => message.text().includes("net::ERR_NAME_NOT_RESOLVED");

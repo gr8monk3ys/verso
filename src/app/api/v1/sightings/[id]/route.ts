@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { phoneEditSchema, sightingJson } from "@/lib/domain/phone-api";
+import { phoneEditSchema, sightingJson, sightingPage } from "@/lib/domain/phone-api";
 import { editFromPhone } from "@/lib/domain/phone-store.mjs";
-import { sightingById } from "@/lib/domain/sightings";
+import { deleteSighting, sightingById } from "@/lib/domain/sightings";
+import { forMember, idOf, Refusal } from "@/lib/phone-route";
+
+/** One Sighting as this member may see it, with its comments. */
+export const GET = forMember<{ id: string }>(async ({ user, params }) => {
+  const page = await sightingPage(idOf(params.id), user.id);
+  if (!page) throw new Refusal(404, "There is no such sighting.");
+  return page;
+});
+
+/** Deletes the member's own Sighting and its photo. One already gone is not an error. */
+export const DELETE = forMember<{ id: string }>(({ user, params }) => deleteSighting(idOf(params.id), user.id));
 
 /**
  * Change a rating or a review from a phone. 409 when one of them was also

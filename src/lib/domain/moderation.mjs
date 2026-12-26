@@ -18,14 +18,7 @@
  *     delete button (R7's gaming problem in a different coat).
  */
 
-export const REPORT_REASONS = [
-  { value: "spam", label: "Spam or advertising" },
-  { value: "harassment", label: "Harassment or abuse" },
-  { value: "wrong-work", label: "Wrong work — this isn't what the review is about" },
-  { value: "catalogue-error", label: "Catalogue error (title, artist, attribution)" },
-  { value: "rights", label: "Image or copyright problem" },
-  { value: "other", label: "Something else" },
-];
+export { REPORT_REASONS } from "../report-reasons.mjs";
 
 const SUBJECT_TYPES = new Set(["sighting", "comment", "user", "work"]);
 
@@ -66,6 +59,16 @@ export async function isBlockedEitherWay(db, a, b) {
           LIMIT 1`,
       )
       .get(a, b, b, a),
+  );
+}
+
+/**
+ * Whether this person did the blocking. What a page may tell them, and the only
+ * thing: showing "Unblock" to the one who was blocked would tell them.
+ */
+export async function hasBlocked(db, blockerId, blockedId) {
+  return Boolean(
+    await db.prepare("SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?").get(blockerId, blockedId),
   );
 }
 

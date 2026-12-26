@@ -102,26 +102,41 @@ than assuming it — see [Metrics](#metrics).
 
 ## Is there an iOS or Android app?
 
-**Not a native one.** Verso is a mobile-first **installable PWA**: on iOS, Share
-→ *Add to Home Screen*; on Android, the browser offers *Install*. You get a
-standalone window with no browser chrome, the app icon on the home screen, home
+**Not in the stores yet.** The app is written, in [`mobile/`](mobile), and nothing
+has been submitted. Until it is, Verso is a mobile-first **installable PWA**: on
+iOS, Share → *Add to Home Screen*; on Android, the browser offers *Install*. You
+get a standalone window with no browser chrome, the app icon on the home screen, home
 screen shortcuts straight to *Log* and *To rate*, and the camera and offline
 queue both work.
 
-That is the right first step and an honest description of where it stops:
+Where each stands:
 
-| | PWA today | Native (not built) |
+| | PWA today | The app in `mobile/` |
 |---|---|---|
 | Home-screen icon, standalone window | Yes | Yes |
 | Camera capture | Yes | Yes |
 | Works offline, syncs later | Yes | Yes |
-| In the App Store / Play Store | **No** | Yes |
-| Push notifications on iOS | Limited | Yes |
-| Background sync | **No** | Yes |
-| Share-sheet target ("share photo to Verso") | **No** | Yes |
+| In the App Store / Play Store | **No** | Not submitted |
+| Push notifications on iOS | Limited | Not built |
+| Sync while closed | **No** | Not built |
+| Share-sheet target ("share photo to Verso") | **No** | Not built |
 
-The route to the stores is an [Expo](https://expo.dev/) app on the same accounts
-and data. It is not built yet; see [`docs/ROADMAP.md`](docs/ROADMAP.md).
+It is an [Expo](https://expo.dev/) app on the same accounts and data, with its
+own packages: the diary, the feed, search, reviews, profiles, lists, alerts, and
+joining, blocking, reporting and deleting an account. Bringing a diary in or
+taking it out as a file, mail preferences, the year page and Patron are on the
+web only. To run it, with the web app running on port 3000:
+
+```bash
+cd mobile && npm ci
+npm run check                    # types, tests on real SQLite, both bundles
+npm run test:screens             # every screen, against `npm run e2e:server` on port 3187
+npx expo run:ios                 # needs Xcode
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 npx expo run:android   # needs JDK 17
+```
+
+`EXPO_PUBLIC_API_URL` is the web app's address, fixed when the app is built.
+Anything but this machine has to be https.
 
 ---
 
@@ -340,7 +355,7 @@ unreachable — point the load balancer at that rather than at `/`.
 ## What isn't built
 
 Honestly, and in one place: [`docs/ROADMAP.md`](docs/ROADMAP.md). The headlines
-are no native apps, no Content-Security-Policy, no real recognition model, and
+are no app in the stores, no Content-Security-Policy, no real recognition model, and
 exhibitions are demo data.
 
 ---

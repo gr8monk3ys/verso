@@ -40,7 +40,7 @@
     "depcruise": "depcruise src",
     "test:e2e": "playwright test",
     "prepare": "simple-git-hooks",
-    "e2e:server": "npm run db:reset && npm run db:seed && npm run db:demo && npm run build && npm run start"
+    "e2e:server": "npm run db:reset && npm run db:seed && npm run db:demo && npm run build && npm run start -- --keepAliveTimeout 600000"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
