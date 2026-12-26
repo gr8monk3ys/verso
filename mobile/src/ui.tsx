@@ -14,14 +14,9 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { picture } from "./core/picture";
 import { Text } from "./text";
 import { color, display } from "./theme";
-
-/**
- * A picture from a museum or Wikimedia. Wikimedia turns away Android's own name
- * for itself and asks an app to say which one it is.
- */
-export const picture = (uri: string) => ({ uri, headers: { "User-Agent": "Verso/1.0 (https://github.com/gr8monk3ys/verso)" } });
 
 // No line height on titles: Android scales it less than the letters, and cuts the tails off g and y.
 export const s = StyleSheet.create({

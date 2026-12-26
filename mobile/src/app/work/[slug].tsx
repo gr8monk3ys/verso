@@ -5,9 +5,10 @@ import { formatSeenOn, pluralize } from "../../../../src/lib/format.ts";
 import type { WorkPage } from "../../core/online";
 import { newKey } from "../../device";
 import { Body, ListRow, Page, PostRow, Section, Spread, Stale, Waiting, WorkWall } from "../../pieces";
+import { picture } from "../../core/picture";
 import { Text } from "../../text";
 import { color } from "../../theme";
-import { Button, Field, LinkText, Notice, picture, Plate, s, Sheet, Stars } from "../../ui";
+import { Button, Field, LinkText, Notice, Plate, s, Sheet, Stars } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 import { useVerso } from "../../verso";
 
