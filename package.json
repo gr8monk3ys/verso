@@ -5,7 +5,7 @@
   "description": "A logging, rating and review platform for art",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev --webpack",
