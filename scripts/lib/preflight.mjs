@@ -30,7 +30,9 @@ export function checkAll(env, fsProbe, state = {}) {
 
   // ---------------------------------------------------------------- mail ---
   const mail = env.VERSO_MAIL ?? "log";
-  if (mail === "webhook" && env.VERSO_MAIL_WEBHOOK) {
+  if (mail === "webhook" && hostOf(env.VERSO_MAIL_WEBHOOK) === "api.resend.com" && !env.VERSO_MAIL_TOKEN) {
+    add("mail", "fail", "Resend refuses every message without a key", "set VERSO_MAIL_TOKEN to a Resend key that may only send");
+  } else if (mail === "webhook" && env.VERSO_MAIL_WEBHOOK) {
     add("mail", "pass", `webhook → ${hostOf(env.VERSO_MAIL_WEBHOOK)}`);
   } else if (mail === "webhook") {
     add("mail", "fail", "VERSO_MAIL=webhook but VERSO_MAIL_WEBHOOK is unset", "set VERSO_MAIL_WEBHOOK");
@@ -49,18 +51,6 @@ export function checkAll(env, fsProbe, state = {}) {
         ? "reset links go to the server log; a user who forgets their password is locked out until an operator reads it"
         : "log transport (fine for development)",
       "set VERSO_MAIL=webhook and VERSO_MAIL_WEBHOOK",
-    );
-  }
-
-  if (env.VERCEL) {
-    const scheduled = (env.CRON_SECRET ?? "").length >= 16;
-    add(
-      "scheduled mail",
-      scheduled ? "pass" : production ? "fail" : "warn",
-      scheduled
-        ? "the schedule in vercel.json can open /api/mail"
-        : "CRON_SECRET is unset or under 16 characters, so alerts and weekly summaries are never sent",
-      "set CRON_SECRET to `openssl rand -hex 32`",
     );
   }
 

@@ -21,7 +21,7 @@ The operator-supplied blockers, common to every shape:
 
 | Blocker | What it needs |
 |---|---|
-| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract. Watchlist alerts and the weekly summary go out only when something calls `/api/mail`: on one box, `ops/verso-mail.{service,timer}.example`; on Vercel, the schedule in `vercel.json`, which needs `CRON_SECRET` |
+| mail | `VERSO_MAIL=webhook` + `VERSO_MAIL_WEBHOOK` (+ token/from). Resend's `/emails` is the native contract. Watchlist alerts and the weekly summary go out only when something calls `/api/mail`: on one box, `ops/verso-mail.{service,timer}.example`; on Vercel, the schedule in `vercel.json`, which needs no setting |
 | base url | `VERSO_BASE_URL=https://…` — https, not http |
 | dataset | seed the production database *without* `db:demo` |
 | backups | serverless: Neon provides managed backups + point-in-time restore. one-box: `VERSO_BACKUP_HOOK` + `VERSO_BACKUP_TOKEN` and the backup timer (see below) |
@@ -84,7 +84,6 @@ tested on an ordinary Postgres server, and Blob is untested.
    | `VERSO_MAIL_WEBHOOK` | `https://api.resend.com/emails` |
    | `VERSO_MAIL_TOKEN` | a Resend key that may only send |
    | `VERSO_MAIL_FROM` | `Verso <verso@your-domain>`, a domain Resend has verified |
-   | `CRON_SECRET` | `openssl rand -hex 32` |
    | `VERSO_STAFF_BOOTSTRAP` | your handle |
 
 5. **Deploy.** `vercel --prod`. The build runs `preflight` first and stops if
@@ -92,7 +91,8 @@ tested on an ordinary Postgres server, and Blob is untested.
    Preview deployments skip that check; give them a database of their own, never
    the production one.
 
-`vercel.json` also schedules the mail run, once an hour: each run wakes the
+`vercel.json` also schedules the mail run, through a function with no public
+address that only Vercel's scheduler can start. It runs once an hour: each run wakes the
 database for at least five minutes, and Neon's free plan has 100 compute hours a
 month, which a run every 15 minutes would mostly spend on its own.
 
