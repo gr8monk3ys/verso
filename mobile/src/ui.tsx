@@ -15,15 +15,9 @@ import {
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { picture } from "./core/picture";
 import { Text } from "./text";
 import { color, display } from "./theme";
-
-/**
- * A picture from a museum or Wikimedia. Wikimedia turns away Android's own name
- * for itself and asks an app to say which one it is; Chicago turns away a name
- * with a web address in it.
- */
-export const picture = (uri: string) => ({ uri, headers: { "User-Agent": "Verso/1.0 (gr8monk3ys/verso)" } });
 
 // Besley stands far apart by itself. Only on an iPhone: Android scales a line height less than the letters, and cuts the tails off g and y.
 // The padding is room for an accent on a capital, which the closer line would cut.
