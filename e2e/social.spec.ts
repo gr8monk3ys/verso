@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, logSighting, test } from "./helpers";
-import { RUN, alertsBadge, expectNotFound, openSession, rowFor, setFollowing } from "./social-helpers";
+import { RUN, alertsBadge, expectNotFound, openSessions, rowFor, setFollowing } from "./social-helpers";
 
 // Works nobody else's spec logs, picked from the committed catalogue.
 const STEPHEN = { slug: "saint-stephen-leinberger", title: "Saint Stephen" };
@@ -20,9 +20,7 @@ let elena: Page; // the person who gets blocked
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  const pages = await Promise.all(
-    ["greta16", "hana17", "tom", "elena"].map((handle) => openSession(browser, baseURL, handle, errors)),
-  );
+  const pages = await openSessions(browser, baseURL, ["greta16", "hana17", "tom", "elena"], errors);
   [greta, hana, tom, elena] = pages as [Page, Page, Page, Page];
 });
 

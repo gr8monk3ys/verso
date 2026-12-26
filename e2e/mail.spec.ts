@@ -1,6 +1,6 @@
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { BACKUP_TOKEN, expect, logSighting, mailTo, test } from "./helpers";
-import { RUN, openSession } from "./social-helpers";
+import { RUN, openSession, openSessions } from "./social-helpers";
 
 // orla24 asks for mail and keeps a watchlist; pia25 is the member whose
 // sightings and likes give Verso something to tell her.
@@ -10,9 +10,7 @@ let orla: Page;
 let pia: Page;
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  [orla, pia] = (await Promise.all(
-    ["orla24", "pia25"].map((handle) => openSession(browser, baseURL, handle, errors)),
-  )) as [Page, Page];
+  [orla, pia] = (await openSessions(browser, baseURL, ["orla24", "pia25"], errors)) as [Page, Page];
 });
 
 test.afterEach(() => {
