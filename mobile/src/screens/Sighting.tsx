@@ -128,7 +128,7 @@ export function Sighting({ entry, onClose }: { entry: Entry; onClose(): void }) 
             resizeMode="contain"
             accessibilityRole="image"
             accessibilityLabel={`Your photo of ${entry.title}`}
-            style={{ width: "100%", height: 280, backgroundColor: color.label, borderWidth: 1, borderColor: color.line }}
+            style={{ width: "100%", height: 280, backgroundColor: color.panel, }}
           />
         )}
         {entry.photo_problem && (

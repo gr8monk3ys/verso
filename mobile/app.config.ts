@@ -1,4 +1,5 @@
 import type { ExpoConfig } from "expo/config";
+import { withAndroidStyles } from "expo/config-plugins";
 
 // The address of the web app, fixed when the app is built. Only a server on
 // this machine may be reached without https (10.0.2.2 is this machine as an
@@ -15,7 +16,7 @@ const config: ExpoConfig = {
   scheme: "verso",
   version: "1.0.0",
   orientation: "portrait",
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "dark",
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "com.gr8monk3ys.verso",
@@ -26,7 +27,7 @@ const config: ExpoConfig = {
     package: "com.gr8monk3ys.verso",
     // Asked for by the template, used by nothing here.
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"],
-    adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#c5b9a0" },
+    adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#13221c" },
   },
   plugins: [
     "expo-router",
@@ -41,9 +42,16 @@ const config: ExpoConfig = {
       },
     ],
     ["expo-secure-store", { faceIDPermission: false }],
-    ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: "#c5b9a0" }],
+    ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: "#13221c" }],
     "expo-sqlite",
   ],
 };
 
-export default config;
+// userInterfaceStyle reaches Android only through expo-system-ui. Without a dark
+// parent theme its own questions ("Where did you see it?") are drawn in white.
+export default withAndroidStyles(config, (styled) => {
+  const theme = styled.modResults.resources.style?.find((style) => style.$.name === "AppTheme");
+  if (!theme) throw new Error("The Android template no longer has an AppTheme to darken.");
+  theme.$.parent = "Theme.AppCompat.NoActionBar";
+  return styled;
+});

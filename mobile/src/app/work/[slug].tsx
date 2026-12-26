@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Alert, Image, Pressable, View } from "react-native";
+import { Alert, Pressable, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatSeenOn, pluralize } from "../../../../src/lib/format.ts";
 import type { WorkPage } from "../../core/online";
 import { newKey } from "../../device";
 import { Body, ListRow, Page, PostRow, Section, Spread, Stale, Waiting, WorkWall } from "../../pieces";
 import { Text } from "../../text";
-import { color } from "../../theme";
-import { Button, Field, LinkText, Notice, picture, Plate, s, Sheet, Stars } from "../../ui";
+import { Button, Field, Hung, LinkText, Notice, Plate, s, Sheet, Stars } from "../../ui";
 import { useAct, usePage } from "../../usePage";
 import { useVerso } from "../../verso";
 
@@ -59,7 +58,7 @@ export default function Work() {
           </Notice>
         )}
         <Picture work={work} />
-        <View style={[s.slip, { gap: 4 }]}>
+        <View style={{ gap: 4 }}>
           <Text style={s.title}>{work.title}</Text>
           {data.artists.length ? (
             data.artists.map((artist) => (
@@ -185,28 +184,12 @@ export default function Work() {
 
 /** The one screen where the picture is the subject: whole, never cropped. */
 function Picture({ work }: { work: WorkPage["work"] }) {
-  const [ratio, setRatio] = useState(1);
-  const [failed, setFailed] = useState(false);
-  if (!work.image || failed) {
-    return (
-      <View style={{ alignItems: "center" }}>
-        <Plate title={work.title} artist={work.artist} image={null} width={140} />
-      </View>
-    );
-  }
+  const { height } = useWindowDimensions();
   return (
-    <Image
-      source={picture(work.image)}
-      accessibilityRole="image"
-      accessibilityLabel={`${work.title}, ${work.artist}`}
-      resizeMode="contain"
-      onLoad={({ nativeEvent }) => {
-        const { width, height } = nativeEvent.source;
-        // A scroll or a frieze would fill several screens at its own shape.
-        if (width && height) setRatio(Math.min(3, Math.max(0.6, width / height)));
-      }}
-      onError={() => setFailed(true)}
-      style={{ width: "100%", aspectRatio: ratio, backgroundColor: color.label, borderWidth: 1, borderColor: color.line }}
+    <Hung
+      image={work.image}
+      tallest={height * 0.62}
+      none={<Plate title={work.title} artist={work.artist} image={null} width={140} />}
     />
   );
 }

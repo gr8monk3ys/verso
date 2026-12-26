@@ -12,7 +12,7 @@ export function Diary({ onOpen, onLog }: { onOpen(key: string): void; onLog(): v
     <FlatList
       data={entries}
       keyExtractor={(entry) => entry.key}
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ padding: 20 }}
       refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void syncNow()} tintColor={color.ink} />}
       ListHeaderComponent={
         <View style={{ gap: 6 }}>

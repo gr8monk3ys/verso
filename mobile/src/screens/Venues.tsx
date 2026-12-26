@@ -24,7 +24,7 @@ export function Venues({ onClose }: { onClose(): void }) {
 
   return (
     <Sheet title="Choose a venue" onClose={onClose} scroll={false}>
-      <View style={{ padding: 16, paddingBottom: 8 }}>
+      <View style={{ padding: 20, paddingBottom: 8 }}>
         <Field label="Name or city" value={query} onChangeText={setQuery} autoCorrect={false} />
       </View>
       <FlatList

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from "react";
-import { ActivityIndicator, FlatList, Image, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
+import { ActivityIndicator, FlatList, Image, Keyboard, Platform, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatRelative, formatSeenOn, pluralize } from "../../src/lib/format.ts";
@@ -7,7 +7,7 @@ import type { ListCard, Member, Post, WorkCard } from "./core/online";
 import { serverPhoto } from "./device";
 import { Text } from "./text";
 import { color } from "./theme";
-import { Button, LinkText, Plate, s, Stars, TopBar } from "./ui";
+import { Button, Hung, LinkText, Plate, s, Stars, TopBar } from "./ui";
 import { useAct } from "./usePage";
 import { useVerso } from "./verso";
 
@@ -21,7 +21,7 @@ export function useBack() {
 export function Page(props: { title: string; onBack?(): void; backTitle?: string; card?: boolean; children: ReactNode }) {
   const back = useBack();
   return (
-    <View style={{ flex: 1, backgroundColor: color.linen }}>
+    <View style={{ flex: 1, backgroundColor: color.wall }}>
       <TopBar title={props.title} onBack={props.onBack ?? back} backTitle={props.backTitle} card={props.card} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="height" enabled={Platform.OS !== "ios"}>
         {props.children}
@@ -38,7 +38,7 @@ export function Body({ children, busy, onRefresh, ref }: { children: ReactNode; 
       ref={ref}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: insets.bottom + 40 }}
       refreshControl={onRefresh && <RefreshControl refreshing={!!busy} onRefresh={onRefresh} tintColor={color.ink} />}
     >
       {children}
@@ -46,10 +46,28 @@ export function Body({ children, busy, onRefresh, ref }: { children: ReactNode; 
   );
 }
 
+/**
+ * For a page that ends in something to write and a button to send it: both stay
+ * above the keyboard, also while the writing grows. Give `body` to Body and
+ * `field` and `onContentSizeChange` to the Field.
+ */
+export function useWritingLast() {
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const follow = () => {
+    if (field.current?.isFocused()) body.current?.scrollToEnd();
+  };
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", follow);
+    return () => shown.remove();
+  }, []);
+  return { body, field, onContentSizeChange: () => void requestAnimationFrame(follow) };
+}
+
 type Asked = { data: unknown; busy: boolean; error: string | null; reload(): Promise<void> };
 
 /** What stands where a page would be until there is one to show. `inset` is the margin, for where there is none yet. */
-export function Waiting({ page, inset = 16 }: { page: Asked; inset?: number }) {
+export function Waiting({ page, inset = 20 }: { page: Asked; inset?: number }) {
   if (!page.error) return <ActivityIndicator accessibilityLabel="Loading" color={color.ink} style={{ marginTop: 32 }} />;
   return (
     <View style={{ paddingVertical: 16, paddingHorizontal: inset, gap: 16, alignItems: "flex-start" }}>
@@ -74,7 +92,7 @@ export function Stale({ page }: { page: Asked }) {
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 14 }}>
       <Text accessibilityRole="header" style={s.section}>
         {title}
       </Text>
@@ -94,7 +112,7 @@ export function PostRow({ post, showWork = true, showMember = true }: { post: Po
   const photo = post.photo ? serverPhoto(post.photo, token) : null;
   const open = () => router.push(`/sighting/${post.id}`);
   return (
-    <View style={[rule, { paddingVertical: 14, gap: 8 }]}>
+    <View style={[rule, { paddingTop: 22, paddingBottom: 12, gap: 12 }]}>
       {showMember && (
         <View style={[s.row, { justifyContent: "space-between", flexWrap: "wrap", rowGap: 0 }]}>
           <Pressable
@@ -123,26 +141,26 @@ export function PostRow({ post, showWork = true, showMember = true }: { post: Po
           .join(". ")}
         accessibilityHint="Opens this sighting"
         onPress={open}
-        style={{ flexDirection: "row", gap: 14 }}
+        style={{ gap: 14 }}
       >
-        {showWork && <Plate title={work.title} artist={work.artist} image={work.image} />}
-        <View style={{ flex: 1, gap: 2 }}>
+        {showWork && <Hung image={work.image} tallest={440} />}
+        <View style={{ gap: 5 }}>
           {showWork && (
             <>
-              <Text style={s.work}>{work.title}</Text>
-              <Text style={s.small}>{[work.artist, work.date].filter(Boolean).join(" · ")}</Text>
+              <Text style={s.post}>{work.title}</Text>
+              <Text style={s.small}>{[work.artist, work.date].filter(Boolean).join(", ")}</Text>
             </>
           )}
           <Text style={s.small}>{place}</Text>
           {post.encounter === "reproduction" && <Text style={s.small}>Seen as a reproduction</Text>}
           <Stars value={post.rating} />
           {post.review && (
-            <Text numberOfLines={6} style={[s.text, { marginTop: 4, lineHeight: 23 }]}>
+            <Text numberOfLines={6} style={[s.text, { marginTop: 6, fontSize: 17, lineHeight: 25 }]}>
               {post.review}
             </Text>
           )}
         </View>
-        {photo && <Image source={photo} style={{ width: 56, height: 70, borderWidth: 1, borderColor: color.line }} />}
+        {photo && <Image source={photo} style={{ width: 96, height: 120 }} />}
       </Pressable>
       <View style={[s.row, { gap: 20 }]}>
         <Like post={post} />
@@ -175,7 +193,7 @@ export function Like({ post }: { post: Post }) {
       onPress={() => void press()}
       style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}
     >
-      <Text style={[s.small, like.on && { color: color.stamp, fontWeight: "700" }]}>
+      <Text style={[s.small, like.on && { color: color.gilt, fontWeight: "700" }]}>
         {like.on ? "♥" : "♡"} {like.count ? pluralize(like.count, "like") : "Like"}
       </Text>
     </Pressable>
@@ -186,10 +204,10 @@ export function Like({ post }: { post: Post }) {
 export function WorkWall<W extends WorkCard>({ works, under }: { works: W[]; under?(work: W): ReactNode }) {
   const router = useRouter();
   const [wide, setWide] = useState(0);
-  const gap = 12;
+  const gap = 14;
   const width = Math.floor((wide - gap * 2) / 3);
   return (
-    <View onLayout={({ nativeEvent }) => setWide(nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+    <View onLayout={({ nativeEvent }) => setWide(nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: gap, rowGap: 22 }}>
       {wide > 0 &&
         works.map((work) => (
           <Pressable
@@ -197,10 +215,10 @@ export function WorkWall<W extends WorkCard>({ works, under }: { works: W[]; und
             accessibilityRole="button"
             accessibilityLabel={`${work.title}, ${work.artist}`}
             onPress={() => router.push(`/work/${work.slug}`)}
-            style={{ width, gap: 3 }}
+            style={{ width, gap: 5 }}
           >
             <Plate title={work.title} artist={work.artist} image={work.image} width={width} />
-            <Text numberOfLines={2} style={{ fontSize: 13, color: color.ink }}>
+            <Text numberOfLines={2} style={{ fontSize: 14, color: color.ink }}>
               {work.title}
             </Text>
             {under?.(work)}
@@ -305,7 +323,7 @@ export function Spread({ buckets }: { buckets: number[] }) {
     >
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, height: 56 }}>
         {buckets.map((count, index) => (
-          <View key={index} style={{ flex: 1, height: Math.max(2, (count / most) * 56), backgroundColor: count ? color.stamp : color.line }} />
+          <View key={index} style={{ flex: 1, height: Math.max(2, (count / most) * 56), backgroundColor: count ? color.gilt : color.line }} />
         ))}
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -330,7 +348,7 @@ export function PostList(props: {
     <FlatList
       data={props.posts}
       keyExtractor={(post) => String(post.id)}
-      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}
+      contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
       refreshControl={<RefreshControl refreshing={props.page.busy && !!props.page.data} onRefresh={() => void props.page.reload()} tintColor={color.ink} />}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>

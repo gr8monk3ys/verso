@@ -49,7 +49,7 @@ export default function Stats() {
             >
               <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, height: 80 }}>
                 {data.months.map((month) => (
-                  <View key={month.month} style={{ flex: 1, height: Math.max(2, (month.sightings / most) * 80), backgroundColor: color.stamp }} />
+                  <View key={month.month} style={{ flex: 1, height: Math.max(2, (month.sightings / most) * 80), backgroundColor: color.edge }} />
                 ))}
               </View>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

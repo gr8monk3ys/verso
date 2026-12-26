@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { REPORT_REASONS } from "../../../src/lib/report-reasons.mjs";
-import { Body, Page, useBack } from "../pieces";
+import { Body, Page, useBack, useWritingLast } from "../pieces";
 import { Text } from "../text";
 import { color } from "../theme";
 import { Button, Field, s } from "../ui";
@@ -10,8 +10,11 @@ import { useAct } from "../usePage";
 
 export default function Report() {
   const { type, id, name } = useLocalSearchParams<{ type: string; id: string; name: string }>();
+  // Opened by a link with nothing behind it, it is a whole page and not a card.
+  const card = useRouter().canGoBack();
   const back = useBack();
   const act = useAct();
+  const { body, field, onContentSizeChange } = useWritingLast();
   const [reason, setReason] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,8 +29,8 @@ export default function Report() {
   }
 
   return (
-    <Page title="Report" backTitle="Cancel" card>
-      <Body>
+    <Page title="Report" backTitle="Cancel" card={card}>
+      <Body ref={body}>
         <Text style={s.text}>What is wrong with {name}?</Text>
         <View accessibilityRole="radiogroup">
           {REPORT_REASONS.map(({ value, label }) => (
@@ -38,12 +41,12 @@ export default function Report() {
               onPress={() => setReason(value)}
               style={[s.row, { minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.line }]}
             >
-              <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: color.edge, backgroundColor: reason === value ? color.stamp : color.field }} />
+              <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: color.edge, backgroundColor: reason === value ? color.gilt : color.field }} />
               <Text style={[s.text, { flex: 1 }]}>{label}</Text>
             </Pressable>
           ))}
         </View>
-        <Field label="Anything we should know (optional)" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: "top" }} />
+        <Field ref={field} onContentSizeChange={onContentSizeChange} label="Anything we should know (optional)" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: "top" }} />
         <Button primary title={busy ? "Sending…" : "Send the report"} disabled={busy || !reason} onPress={() => void send()} />
       </Body>
     </Page>
