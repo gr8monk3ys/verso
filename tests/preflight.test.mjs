@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
 import { checkAll, summarise } from "../scripts/lib/preflight.mjs";
 
 const ALL_GOOD = {
@@ -46,7 +47,6 @@ test("a serverless host with Neon and Blob configured passes both", () => {
       VERCEL: "1",
       DATABASE_URL: "postgres://verso:pw@ep-cool-frog.us-east-2.aws.neon.tech/verso?sslmode=require",
       BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
-      CRON_SECRET: "0123456789abcdef",
     }),
     // No local database/media on disk, but the source tree (proxy) is there.
     { exists: (p) => p === "src/proxy.ts", writable: () => false },
@@ -55,6 +55,19 @@ test("a serverless host with Neon and Blob configured passes both", () => {
   assert.equal(statusOf(checks, "database"), "pass");
   assert.equal(statusOf(checks, "media"), "pass");
   assert.equal(summarise(checks).fail, 0);
+});
+
+test("a Blob store attached by its id alone counts, which is how Vercel attaches one now", () => {
+  const checks = checkAll(
+    configured({
+      VERCEL: "1",
+      DATABASE_URL: "postgres://verso:pw@ep-cool-frog.us-east-2.aws.neon.tech/verso?sslmode=require",
+      BLOB_STORE_ID: "store_x",
+    }),
+    { exists: (p) => p === "src/proxy.ts", writable: () => false },
+    READY_STATE,
+  );
+  assert.equal(statusOf(checks, "media"), "pass");
 });
 
 test("a Neon connection string passes with no separate token, and its password is never echoed", () => {
@@ -174,9 +187,19 @@ test("payments are all set up in test mode, or not at all", () => {
   assert.equal(status({ ...all, STRIPE_SECRET_KEY: "sk_live_x" }), "fail");
 });
 
-test("a serverless host that cannot open the mail run is a blocker, since members would never be mailed", () => {
-  const status = (env) => statusOf(checkAll(configured({ VERCEL: "1", ...env }), ALL_GOOD, READY_STATE), "scheduled mail");
+test("on Vercel the mail run is scheduled, and private: its trigger is what keeps the public out", async () => {
+  const { functions, schedules } = JSON.parse(await readFile("vercel.json", "utf8"));
+  const route = `src/app/${schedules.mail.function}/route.ts`;
+  assert.deepEqual(functions[route]?.experimentalTriggers, [{ type: "schedule/v1beta" }]);
+  await access(route);
+});
+
+test("mail through Resend without its key is a blocker, since every message would be refused", () => {
+  const status = (env) =>
+    statusOf(
+      checkAll(configured({ VERSO_MAIL_WEBHOOK: "https://api.resend.com/emails", ...env }), ALL_GOOD, READY_STATE),
+      "mail",
+    );
   assert.equal(status({}), "fail");
-  assert.equal(status({ CRON_SECRET: "short" }), "fail");
-  assert.equal(status({ CRON_SECRET: "0123456789abcdef" }), "pass");
+  assert.equal(status({ VERSO_MAIL_TOKEN: "re_x" }), "pass");
 });

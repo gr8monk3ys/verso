@@ -71,6 +71,8 @@ test("the mail run does not exist for anyone without the token, or arriving thro
   for (const headers of attempts) {
     expect((await request.post("/api/mail", { headers })).status(), JSON.stringify(headers)).toBe(404);
   }
+  // Vercel's own way in (vercel.json), which only Vercel can keep the public out of.
+  expect((await request.post("/api/mail/scheduled")).status()).toBe(404);
 });
 
 test("a member who asks and confirms is mailed a watchlist alert and a summary, and the link in the mail stops both", async ({

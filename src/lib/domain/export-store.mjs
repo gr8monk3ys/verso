@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { isRealTime } from "./dates.mjs";
 import { hasLink, reportVolume } from "./screening.mjs";
-import { setTags, workFor } from "./sighting-store.mjs";
+import { keptReview, setTags, workFor } from "./sighting-store.mjs";
 
 export const EXPORT_FORMAT = "verso-export/1";
 
@@ -190,7 +190,7 @@ export async function importSightings(db, userId, file) {
         row.seen_on,
         row.date_precision,
         row.rating_out_of_5 == null ? null : row.rating_out_of_5 * 2,
-        row.review?.trim() || null,
+        keptReview(row.review),
         row.private_note?.trim() || null,
         row.encounter,
         row.is_private ? 1 : 0,

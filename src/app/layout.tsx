@@ -63,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <a href="/exhibitions">Exhibitions</a>
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
+            <a href="/support">Help and safety</a>
             <a href="https://github.com/gr8monk3ys/verso" rel="noreferrer noopener">
               Source
             </a>

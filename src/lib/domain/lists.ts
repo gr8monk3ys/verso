@@ -1,5 +1,6 @@
 import "server-only";
 import { all, db, get, run, transact } from "@/lib/db";
+import { maskWords } from "@/lib/masked-words.mjs";
 import { slugify } from "@/lib/text.mjs";
 import { notBlocked, UNLISTED, workFor } from "@/lib/domain/sighting-store.mjs";
 
@@ -25,7 +26,8 @@ export async function createList(input: {
   isPublic?: boolean;
   isRanked?: boolean;
 }): Promise<List> {
-  const base = slugify(input.title) || "list";
+  const title = maskWords(input.title).trim().slice(0, 120);
+  const base = slugify(title) || "list";
   let slug = base;
   let suffix = 2;
   while (await get("SELECT 1 FROM lists WHERE user_id = ? AND slug = ?", input.userId, slug)) {
@@ -36,8 +38,8 @@ export async function createList(input: {
      VALUES (?,?,?,?,?,?) RETURNING id`,
     input.userId,
     slug,
-    input.title.trim().slice(0, 120),
-    input.description?.trim() ?? "",
+    title,
+    maskWords(input.description).trim(),
     input.isPublic === false ? 0 : 1,
     input.isRanked ? 1 : 0,
   );

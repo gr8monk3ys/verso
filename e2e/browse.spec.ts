@@ -333,3 +333,11 @@ test.describe("keyboard", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(DEGAS_WORK.title);
   });
 });
+
+test("help and safety keeps the two addresses the app stores link to", async ({ page }) => {
+  await page.goto("/terms");
+  await page.getByRole("link", { name: "help and safety", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Help and safety");
+  await expect(page.locator("#delete-account")).toHaveText("Delete your account");
+  await expect(page.locator("#child-safety")).toHaveText("Child safety");
+});

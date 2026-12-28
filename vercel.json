@@ -2,11 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run build:vercel",
+  "functions": {
+    "src/app/api/mail/scheduled/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
   "schedules": {
     "mail": {
-      "schedule": "*/15 * * * *",
-      "path": "/api/mail",
-      "requestMethod": "GET"
+      "schedule": "7 * * * *",
+      "function": "api/mail/scheduled"
     }
   }
 }

@@ -6,12 +6,13 @@ import { expect, test as base, type APIRequestContext, type ConsoleMessage, type
  *
  *   1. A spec file that writes owns its demo users, and no other file signs in
  *      as them (table below). Tests in one file run in order.
- *   2. Only auth, account and api-v1-social create accounts. Everything else
+ *   2. Only auth, account, live and api-v1-social create accounts. Everything else
  *      signs in as a demo user its file owns.
  *   3. Assert on rows your test made, never on totals or empty states another
  *      file can change (feed order, like counts, queue lengths).
  *
  *   auth, account           new sign-ups, alex10, bea11
+ *   live                    new sign-ups, two per project
  *   capture, sightings      marcus, caro12, dev13
  *   offline                 emeka14, fen15
  *   social, lists           tom, elena, greta16, hana17

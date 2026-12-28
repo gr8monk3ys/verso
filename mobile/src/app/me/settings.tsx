@@ -21,6 +21,7 @@ export default function Settings() {
             <View>
               <LinkText title="Terms" onPress={() => void Linking.openURL(`${SERVER}/terms`)} />
               <LinkText title="Privacy" onPress={() => void Linking.openURL(`${SERVER}/privacy`)} />
+              <LinkText title="Help and safety" onPress={() => void Linking.openURL(`${SERVER}/support`)} />
               <LinkText title="Password, email and your data, on the web" onPress={() => void Linking.openURL(`${SERVER}/me/settings`)} />
             </View>
           </Section>

@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${origin}/search` },
     { url: `${origin}/terms` },
     { url: `${origin}/privacy` },
+    { url: `${origin}/support` },
   ];
 
   const works = (await all<{ slug: string; updated_at: string }>(
