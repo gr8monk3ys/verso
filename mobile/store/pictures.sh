@@ -30,10 +30,14 @@ xcrun simctl bootstatus "$id" -b
 xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 xcrun simctl install "$id" "$app"
 shots="$out/${phone// /-}"
-run=$(mktemp -d)
 mkdir -p "$shots"
-failed=
-maestro --device "$id" test --test-output-dir "$run" store/pictures.yaml || failed=1
+# A new simulator is slow for its first minutes, so one more go before giving up.
+for _ in 1 2; do
+  failed=
+  run=$(mktemp -d)
+  maestro --device "$id" test --test-output-dir "$run" store/pictures.yaml && break
+  failed=1
+done
 find "$run" \( -name '*.png' -o -name maestro.log \) -exec cp {} "$shots" \;
 xcrun simctl io "$id" screenshot "$shots/last-screen.png"
 xcrun simctl delete "$id"

@@ -3,6 +3,9 @@ appId: io.github.gr8monk3ys.verso
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: "Handle or email"
+    timeout: 180000
 - tapOn: "Handle or email"
 - inputText: "priya"
 - tapOn: "Password"
@@ -10,12 +13,12 @@ appId: io.github.gr8monk3ys.verso
 - pressKey: Enter
 - extendedWaitUntil:
     notVisible: "Handle or email"
-    timeout: 60000
+    timeout: 180000
 # iOS may now offer to keep the password, on a sheet Maestro cannot see or press. Opening the app again clears it.
 - launchApp
 - extendedWaitUntil:
     visible: "Everything"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 03-feed
@@ -29,14 +32,14 @@ appId: io.github.gr8monk3ys.verso
     optional: true
 - extendedWaitUntil:
     visible: "Venue: .*"
-    timeout: 60000
+    timeout: 180000
 - tapOn: "Venue: .*"
 - tapOn: "Name or city"
 - inputText: "Fifth Avenue"
 - tapOn: "The Met Fifth Avenue.*"
 - extendedWaitUntil:
     visible: "On the wall here"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 13-log
@@ -48,7 +51,7 @@ appId: io.github.gr8monk3ys.verso
     optional: true
 - extendedWaitUntil:
     visible: "Log this work"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 06-work
@@ -60,7 +63,7 @@ appId: io.github.gr8monk3ys.verso
     optional: true
 - extendedWaitUntil:
     visible: "Favourites"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 08-profile
@@ -72,7 +75,7 @@ appId: io.github.gr8monk3ys.verso
     optional: true
 - extendedWaitUntil:
     visible: "Logging by month"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 16-numbers
