@@ -37,7 +37,7 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 13-log
-- openLink: verso://work/a-sunday-on-la-grande-jatte-1884-seurat
+- openLink: verso://work/wheat-field-with-cypresses-gogh
 - tapOn:
     text: "Open"
     optional: true

@@ -21,6 +21,7 @@ if [ ! -d "$app" ]; then
   cp -R ios/build/Build/Products/Release-iphonesimulator/Verso.app "$app"
 fi
 [ -n "${out:-}" ] || exit 0
+node store/stage.mjs "$EXPO_PUBLIC_API_URL"
 
 for phone in "iPhone 17 Pro Max" "iPhone 17"; do
   id=$(xcrun simctl create "Verso pictures" "$phone")
