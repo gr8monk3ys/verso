@@ -152,14 +152,15 @@ export async function deleteSighting(id: number, userId: number) {
   // A favourite you have no log of is exactly the state the "only what you have
   // seen" rule exists to prevent, reached the long way round.
   await pruneUnseenFavourites(await db(), userId);
-  if (owned.photo_path) void deleteMedia(owned.photo_path);
+  // Awaited: a serverless host may stop the moment the answer is sent.
+  if (owned.photo_path) await deleteMedia(owned.photo_path);
 }
 
 /**
  * Who may fetch a stored photograph, resolved from the sighting that owns it.
  *
  * Photographs inherit the visibility of their sighting rather than relying on an
- * unguessable filename: the URL is immutable and cacheable, so once it leaks it
+ * unguessable filename: the URL never changes, so once it leaks it
  * leaks permanently. An orphaned file — no row points at it — is visible to
  * nobody, which is what makes deletion meaningful.
  */

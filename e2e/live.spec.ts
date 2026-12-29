@@ -70,7 +70,10 @@ test("a member joins, logs, reviews, is followed and reported, and leaves nothin
   const second = await other.newPage();
   await second.goto(sighting);
   await expect(second.getByText(review)).toBeVisible();
-  expect((await second.request.get(source)).status()).toBe(200);
+  const seen = await second.request.get(source);
+  expect(seen.status()).toBe(200);
+  // A shared cache would go on serving the photo after it is deleted, made private or blocked.
+  expect(seen.headers()["cache-control"]).toMatch(/^private/);
   await join(second, ben);
   await second.goto(`/u/${ana}`);
   await second.getByRole("button", { name: "Follow", exact: true }).click();
