@@ -73,8 +73,8 @@ export async function venueOverview(db, venueId) {
             COUNT(*) AS sightings,
             COUNT(DISTINCT s.work_id) AS works_logged,
             ${AVERAGE},
-            SUM(CASE WHEN s.rating IS NOT NULL THEN 1 ELSE 0 END) AS rated,
-            SUM(CASE WHEN s.review IS NOT NULL AND trim(s.review) <> '' THEN 1 ELSE 0 END) AS reviewed,
+            COUNT(s.rating) AS rated,
+            COUNT(NULLIF(trim(s.review), '')) AS reviewed,
             MIN(COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))) AS first_log,
             MAX(COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))) AS last_log
        FROM sightings s JOIN users u ON u.id = s.user_id

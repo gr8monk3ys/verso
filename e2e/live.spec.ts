@@ -59,6 +59,17 @@ test("a member joins, logs, reviews, is followed and reported, and leaves nothin
   await join(page, ana);
   await expect(explicit).toHaveCount(0);
   await shoot("onboarding");
+  // Every page of theirs opens before they have logged a thing.
+  for (const path of ["", "/diary", "/lists", "/stats", "/followers", "/following"]) {
+    await page.goto(`/u/${ana}${path}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("That didn't load.")).toHaveCount(0);
+  }
+  for (const path of ["/", "/me/queue", "/me/watchlist", "/me/export", "/me/import", "/notifications", "/people"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.getByText("That didn't load.")).toHaveCount(0);
+  }
 
   const sighting = await logSighting(page, work, { rating: "4.5 stars", review });
   await shoot("work");
