@@ -138,11 +138,13 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
 
 /**
  * What may hang on the pages people see before they have looked for anything:
- * the front page and the first screen after joining. Courbet's L'Origine du
- * monde stays in the catalogue and on its own page, but not on the front door.
+ * the front page, the first screen after joining and the catalogue before a
+ * search. Two famous full nudes, Courbet's L'Origine du monde and Goya's La
+ * maja desnuda, are found by searching and on their own pages instead.
  */
+const NOT_ON_THE_FRONT_DOOR = ["Q334138", "Q152867"];
 export const forTheFrontDoor = <W extends WorkCard>(works: W[]) =>
-  works.filter((work) => work.wikidata_qid !== "Q334138");
+  works.filter((work) => !NOT_ON_THE_FRONT_DOOR.includes(work.wikidata_qid ?? ""));
 
 /**
  * Works carrying a tag, most-logged first.
