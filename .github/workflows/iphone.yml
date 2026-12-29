@@ -1,0 +1,71 @@
+name: iPhone app
+
+# The app as the App Store will get it, built on a Mac and not signed or sent:
+# mobile/testflight.sh does that from the owner's own Mac, where the key is.
+# And the app itself on a simulator, against the demo diaries, for the pictures
+# the store asks for. Macs cost nothing here because this repository is public.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["mobile/app.config.ts", "mobile/package-lock.json", "mobile/testflight.sh", "mobile/store/pictures.*", ".github/workflows/iphone.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: bash mobile/testflight.sh --check
+
+  pictures:
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: write # the pictures go to a branch of their own
+    env:
+      PORT: "3187"
+      VERSO_BASE_URL: http://localhost:3187
+      EXPO_NO_TELEMETRY: "1"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Start Verso
+        run: |
+          npm run e2e:server > server.log 2>&1 &
+          for _ in $(seq 450); do curl -sf localhost:3187/api/health && exit 0; sleep 2; done
+          tail -50 server.log; exit 1
+      - run: bash mobile/store/pictures.sh store-pictures
+      - name: Keep the pictures
+        if: always()
+        env:
+          SKIP_SIMPLE_GIT_HOOKS: "1" # the pictures' branch has no package.json for the hooks to run
+        run: |
+          [ -d store-pictures ] || exit 0
+          branch="store-pictures/$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -f --orphan "$branch"
+          git add -f store-pictures
+          git commit -qm "Store pictures, run $GITHUB_RUN_ID"
+          git push -q origin "$branch"
+          echo "Pictures: branch \`$branch\`" >> "$GITHUB_STEP_SUMMARY"
