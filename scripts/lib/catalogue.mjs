@@ -58,7 +58,8 @@ const SOURCE_NAMES = {
 
 /**
  * Load records into the catalogue. Safe to run again: a work already here is
- * left alone, except that it gains a picture if it had none.
+ * left alone, except that it gains a picture if it had none, and a title of
+ * Wikidata's that has since been corrected.
  *
  * Records come in order of trust. A work the Wikidata list shares with a museum
  * already loaded is that museum's work: it keeps the museum's record, and only
@@ -81,7 +82,7 @@ export async function seedCatalogue(db, records, images = new Map()) {
   // several round trips a record.
   const works = new Map();
   const slugs = new Set();
-  for (const work of await db.prepare("SELECT id, slug, home_venue_id, image_url, fame FROM works").all()) {
+  for (const work of await db.prepare("SELECT id, slug, title, source_name, home_venue_id, image_url, fame FROM works").all()) {
     works.set(work.id, { row: work, isNew: false });
     slugs.add(work.slug);
   }
@@ -108,6 +109,13 @@ export async function seedCatalogue(db, records, images = new Map()) {
     know(row.work_id, row.scheme, row.value);
   }
 
+  const freshSlug = (record) => {
+    let slug = slugify(`${record.title} ${artistTail(record.artistDisplay)}`);
+    if (slugs.has(slug)) slug = `${slug}-${record.sourceId.toLowerCase()}`;
+    slugs.add(slug);
+    return slug;
+  };
+
   /** The one work this record is about, if a museum's own record came first. */
   function sameWork(record) {
     if (record.source !== "wikidata") return null;
@@ -127,6 +135,7 @@ export async function seedCatalogue(db, records, images = new Map()) {
   const newDisplays = [];
   const newPictures = [];
   const newFame = [];
+  const newTitles = [];
   const ids = (await takeIds(db, "works", records.length)).values();
 
   for (const record of records) {
@@ -144,6 +153,13 @@ export async function seedCatalogue(db, records, images = new Map()) {
       if (record.fame && record.fame !== row.fame) {
         row.fame = record.fame;
         if (!isNew) newFame.push(row);
+      }
+      // shortcut: the old address stops working; keep a redirect once people have had time to share it.
+      if (!isNew && row.source_name === SOURCE_NAMES.wikidata && source === "wikidata" && row.title !== record.title) {
+        row.title = record.title;
+        slugs.delete(row.slug);
+        row.slug = freshSlug(record);
+        newTitles.push(row);
       }
     };
 
@@ -165,10 +181,7 @@ export async function seedCatalogue(db, records, images = new Map()) {
       continue;
     }
 
-    let slug = slugify(`${record.title} ${artistTail(record.artistDisplay)}`);
-    if (slugs.has(slug)) slug = `${slug}-${record.sourceId.toLowerCase()}`;
-    slugs.add(slug);
-
+    const slug = freshSlug(record);
     const workId = ids.next().value;
     const venueId = venueOf(record);
     works.set(workId, {
@@ -234,6 +247,7 @@ export async function seedCatalogue(db, records, images = new Map()) {
       id, image_url, image_credit, image_licence,
     })), "image_url = new.image_url, image_credit = new.image_credit, image_licence = new.image_licence");
     await updateMany(tx, "works", newFame.map(({ id, fame }) => ({ id, fame })), "fame = new.fame");
+    await updateMany(tx, "works", newTitles.map(({ id, title, slug }) => ({ id, title, slug })), "title = new.title, slug = new.slug");
   });
 
   return count;

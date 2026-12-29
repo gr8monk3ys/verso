@@ -76,9 +76,16 @@ const yearOf = (cell) => {
   const match = /^(-?\d+)-/.exec(cell?.value ?? "");
   return match ? Number(match[1]) : null;
 };
-const isLabel = (text) => Boolean(text) && !/^Q\d+$/.test(text);
+const isLabel = (text) => Boolean(text) && !/^(Q\d+$|Category:)/.test(text);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
+/** Anybody can edit Wikidata. These titles had been defaced when the list was fetched. */
+const TITLES = {
+  Q311243: "Wanderer above the Sea of Fog",
+  Q26706754: "Louis-Auguste Schwiter",
+};
+const titleOf = (qid, label) => TITLES[qid] ?? capital(label.replace(/\s+/g, " ").trim());
 
 /** Wikidata files a museum under its borough or quarter; a visitor knows the city. */
 const CITIES = {
@@ -249,7 +256,7 @@ export function toWorldRecords(rows) {
       sourceId: qid,
       accession: "",
       inventory: [...inventory],
-      title: capital(first.itemLabel.value),
+      title: titleOf(qid, first.itemLabel.value),
       artistDisplay: artists.map(([, maker]) => maker.name).join(", "),
       artistSort: "",
       artistUlan: null,

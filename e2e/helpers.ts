@@ -126,8 +126,15 @@ const OFFLINE_NETWORK_ERROR =
  */
 export const THIS_MACHINE_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost";
 
-/** A museum's picture, which the browser is not let out to fetch (playwright.config.ts). */
-export const isMuseumPicture = (message: ConsoleMessage) => message.text().includes("net::ERR_NAME_NOT_RESOLVED");
+/**
+ * A museum's picture, which the browser is not let out to fetch (playwright.config.ts),
+ * or, on the live site, one the museum keeps from GitHub's machines. The Met does,
+ * and still sends it to a person's browser.
+ */
+export const isMuseumPicture = (message: ConsoleMessage) =>
+  message.text().includes("net::ERR_NAME_NOT_RESOLVED") ||
+  (Boolean(process.env.VERSO_LIVE_URL) &&
+    /^https:\/\/((images2?\.metmuseum|(thumb|upload)\.wikimedia)\.org|www\.artic\.edu)\//.test(message.location().url));
 
 /**
  * The queue replaying with no session gets a 401 from /api/sightings, which is

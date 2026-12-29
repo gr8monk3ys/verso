@@ -48,6 +48,8 @@ test("a member joins, logs, reviews, is followed and reported, and leaves nothin
   const review = `Live check ${ana}: the sky moves.`;
 
   await page.goto("/");
+  // Art hangs on the front page even before anybody has logged any.
+  await expect(page.getByRole("list", { name: /^Works / }).getByRole("link").first()).toBeVisible();
   await shoot("home");
   await join(page, ana);
   await shoot("onboarding");
