@@ -20,7 +20,9 @@ export default async function OnboardingPage() {
   const user = await requireUser("/onboarding");
 
   const venues = await activeVenues();
-  const suggestions = await searchWorks("", { limit: 24 });
+  // Pictured works first: you recognise a painting by sight, not by its title.
+  const famous = await searchWorks("", { limit: 60 });
+  const suggestions = famous.sort((a, b) => Number(!a.image_url) - Number(!b.image_url)).slice(0, 24);
 
   return (
     <div className="pb-10">

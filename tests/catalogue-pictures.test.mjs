@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { testDb, addVenue } from "./helpers.mjs";
-import { seedCatalogue, seedVenues } from "../scripts/lib/catalogue.mjs";
+import { readNdjsonGz, seedCatalogue, seedVenues } from "../scripts/lib/catalogue.mjs";
 import { metImage } from "../scripts/ingest/met-images.mjs";
 import { cityName, commonsImage, commonsPictures, outOfCopyright, toWorldRecords } from "../scripts/ingest/world.mjs";
 
@@ -133,6 +133,33 @@ test("a decade or a century is said as one, not as a single year", () => {
 
 test("an item nobody has named in English is left out", () => {
   assert.equal(toWorldRecords([row({ itemLabel: cell("Q12418") })]).works.length, 0);
+});
+
+test("a title somebody vandalised on Wikidata, or one that is no title, is put right", () => {
+  const titled = (item, label) =>
+    toWorldRecords([row({ item: cell(`http://www.wikidata.org/entity/${item}`), itemLabel: cell(label) })]).works[0]?.title;
+  assert.equal(titled("Q311243", "Wanderer above the Sea younes non non non"), "Wanderer above the Sea of Fog");
+  assert.equal(titled("Q2392901", "Portrait of a Man (Self      Portrait?)"), "Portrait of a Man (Self Portrait?)");
+  assert.equal(titled("Q8376422", "Category:Cities in Madera County, California"), undefined);
+});
+
+test("the catalogue Verso ships has none of those titles", async () => {
+  for await (const { title } of readNdjsonGz("data/seed/world-catalogue.ndjson.gz")) {
+    assert.doesNotMatch(title, /younes|Hardo Menia|^Category:|\s\s/);
+  }
+});
+
+test("a work already here takes a corrected title and address, and a museum's own title stays", async () => {
+  const db = await testDb();
+  await addVenue(db, "met");
+  await seedCatalogue(db, [met(), world({ sourceId: "Q2", wikidataQid: "Q2", title: "Fog younes non non", venueSlug: "met" })]);
+  await seedCatalogue(db, [met(), world(), world({ sourceId: "Q2", wikidataQid: "Q2", title: "Fog", venueSlug: "met" })]);
+  const [work] = await workRow(db, "Q2");
+  assert.deepEqual([work.title, work.slug], ["Fog", "fog-gogh"]);
+  assert.equal((await workRow(db))[0].title, "Wheat Field with Cypresses");
+
+  await seedCatalogue(db, [met(), world({ sourceId: "Q2", wikidataQid: "Q2", title: "Fog.", venueSlug: "met" })]);
+  assert.equal((await workRow(db, "Q2"))[0].slug, "fog-gogh", "the address only changes when its words do");
 });
 
 test("unknown makers stay unnamed instead of showing a Q-number", () => {

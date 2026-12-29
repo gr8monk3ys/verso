@@ -11,7 +11,7 @@ import {
 import { catalogueStats } from "@/lib/domain/stats";
 import { unratedCount } from "@/lib/domain/sightings";
 import { activeVenues, currentExhibitions } from "@/lib/domain/venues";
-import { popularChart } from "@/lib/domain/works";
+import { popularChart, searchWorks } from "@/lib/domain/works";
 import { SightingItem } from "@/components/SightingItem";
 import { Plate } from "@/components/Plate";
 import { displayArtist, displayTitle, pluralize, worksHere } from "@/lib/format";
@@ -202,7 +202,11 @@ async function Landing() {
   const venues = await activeVenues();
   const exhibitions = await currentExhibitions(3);
   const chart = await popularChart(24);
-  const hung = chart.works.filter((work) => work.image_url).slice(0, 8);
+  // Until enough has been logged to rank, the wall holds the best-known works and says so.
+  const quiet = chart.works.length < 6;
+  const pictured = (quiet ? await searchWorks("", { limit: 60 }) : chart.works).filter((work) => work.image_url);
+  const hung = pictured.slice(0, 8);
+  const grid = quiet ? pictured.slice(8, 20) : chart.works.slice(0, 12);
 
   return (
     <div className="wide pb-8">
@@ -230,7 +234,7 @@ async function Landing() {
       {/* What people are stopping in front of, hung in a row that runs off the wall. */}
       {hung.length > 0 && (
         <ul
-          aria-label="Works people are logging"
+          aria-label={quiet ? "Works you can log" : "Works people are logging"}
           className="mx-[calc(50%-50vw)] flex gap-6 overflow-x-auto px-[calc(50vw-50%)] pb-12 [scrollbar-width:none] md:gap-10"
         >
           {hung.map((work) => (
@@ -263,13 +267,13 @@ async function Landing() {
           the catalogue prove only that the catalogue exists. */}
       <section className="py-12">
         <div className="mb-5 flex items-baseline justify-between">
-          <h2 className="section-title">Popular {chart.label}</h2>
-          <Link href="/popular" className="text-sm text-[var(--color-muted)]">
-            the whole chart →
+          <h2 className="section-title">{quiet ? "Works you may have seen" : `Popular ${chart.label}`}</h2>
+          <Link href={quiet ? "/search" : "/popular"} className="text-sm text-[var(--color-muted)]">
+            {quiet ? "the whole catalogue →" : "the whole chart →"}
           </Link>
         </div>
         <ul className="grid grid-cols-3 gap-x-4 gap-y-7 md:grid-cols-6 md:gap-x-6">
-          {chart.works.slice(0, 12).map((work) => (
+          {grid.map((work) => (
             <li key={work.id}>
               <Link href={`/work/${work.slug}`}>
                 <Plate title={work.title} artist={work.artist_display} imageUrl={work.image_url} />
