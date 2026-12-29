@@ -28,6 +28,8 @@ jobs:
           VERSO_LIVE_URL: ${{ inputs.url }}
       - name: Keep the pictures
         if: always()
+        env:
+          SKIP_SIMPLE_GIT_HOOKS: "1" # the pictures' branch has no package.json for the hooks to run
         run: |
           [ -d live-evidence ] || exit 0
           branch="live-check/$GITHUB_RUN_ID"

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { insertMany, takeIds, updateMany } from "../src/lib/db/bulk.mjs";
-import { openDatabase, prepareDatabase } from "../src/lib/db/driver.mjs";
+import { openDatabase, prepareDatabase, serverAddress } from "../src/lib/db/driver.mjs";
 import { addUser, testDb } from "./helpers.mjs";
 
 const SCHEMA = readFileSync(path.join("src", "lib", "db", "schema.sql"), "utf8");
@@ -107,3 +107,14 @@ if (process.env.VERSO_TEST_SERVER) {
     }
   });
 }
+
+test("a server address keeps its strict certificate check, spelled the way pg will go on reading it", () => {
+  const strict = "postgres://u:p@db.example/verso?sslmode=verify-full";
+  assert.equal(serverAddress("postgres://u:p@db.example/verso?sslmode=require"), strict);
+  assert.equal(serverAddress(strict), strict);
+  assert.equal(
+    serverAddress("postgres://u:p@db.example/verso?channel_binding=require&sslmode=require"),
+    "postgres://u:p@db.example/verso?channel_binding=require&sslmode=verify-full",
+  );
+  assert.equal(serverAddress("postgres://localhost/verso"), "postgres://localhost/verso");
+});

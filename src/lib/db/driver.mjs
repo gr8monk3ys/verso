@@ -189,10 +189,19 @@ async function openPglite(target, { restoreFrom } = {}) {
   return base;
 }
 
+/**
+ * Neon hands out `sslmode=require`. pg reads that as verify-full today, warns
+ * about it in the error log on every cold start, and will check less in its next
+ * major version. So ask for verify-full by name.
+ */
+export function serverAddress(target) {
+  return target.replace(/([?&]sslmode=)require(?=&|$)/, "$1verify-full");
+}
+
 async function openServer(target) {
   const { default: pg } = await import("pg");
   const pool = new pg.Pool({
-    connectionString: target,
+    connectionString: serverAddress(target),
     max: 10,
     idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 10_000,

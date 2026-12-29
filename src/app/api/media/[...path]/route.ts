@@ -14,10 +14,10 @@ import { db } from "@/lib/db";
  *     deleting a sighting actually delete the photograph
  *   - the sighting or its owner is private → owner only
  *   - blocked either way → 404, matching what the feed already does
- *   - otherwise → public, and cacheable
+ *   - otherwise → anyone, checked again on every request
  *
  * Filenames are random UUIDs, but a random filename is a secret that only has to
- * leak once and these responses were served immutable, so unguessability is not
+ * leak once, so unguessability is not
  * the control. Traversal is handled in readMedia by resolution, not a blocklist.
  */
 export async function GET(
@@ -47,11 +47,11 @@ export async function GET(
     headers: {
       "content-type": media.mime,
       "content-length": String(media.bytes.length),
-      // A private photo must not sit in a shared cache; a public one is
-      // immutable because the filename is random and never reused.
-      "cache-control": owner.isPrivate
-        ? "private, no-store"
-        : "public, max-age=31536000, immutable",
+      // Never "public": a shared cache in front of this route (Vercel has one)
+      // would skip every check above and go on serving a photo that has since
+      // been deleted, made private or blocked. A browser may keep its own copy
+      // for a few minutes.
+      "cache-control": owner.isPrivate ? "private, no-store" : "private, max-age=300",
       // Never let a stored file be interpreted as anything but an image.
       "x-content-type-options": "nosniff",
       "content-disposition": "inline",
