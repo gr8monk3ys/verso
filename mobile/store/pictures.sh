@@ -3,16 +3,24 @@
 # Verso has to be running on this machine with the demo diaries (`PORT=3187 npm run e2e:server`), and Maestro installed.
 #
 #     bash mobile/store/pictures.sh OUT_FOLDER
+#     bash mobile/store/pictures.sh              only builds the app, if store/simulator does not hold it yet
 set -euo pipefail
-mkdir -p "$1"
-out=$(cd "$1" && pwd)
+if [ -n "${1:-}" ]; then
+  mkdir -p "$1"
+  out=$(cd "$1" && pwd)
+fi
 export EXPO_PUBLIC_API_URL=http://localhost:3187 EXPO_NO_TELEMETRY=1 CI=1 LANG=en_US.UTF-8
 
 cd "$(dirname "$0")/.."
-npx expo prebuild --clean --platform ios
-xcodebuild build -quiet -workspace ios/Verso.xcworkspace -scheme Verso -configuration Release \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
-app=ios/build/Build/Products/Release-iphonesimulator/Verso.app
+app=store/simulator/Verso.app
+if [ ! -d "$app" ]; then
+  npx expo prebuild --clean --platform ios
+  xcodebuild build -quiet -workspace ios/Verso.xcworkspace -scheme Verso -configuration Release \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+  mkdir -p store/simulator
+  cp -R ios/build/Build/Products/Release-iphonesimulator/Verso.app "$app"
+fi
+[ -n "${out:-}" ] || exit 0
 
 for phone in "iPhone 17 Pro Max" "iPhone 17"; do
   id=$(xcrun simctl create "Verso pictures" "$phone")
@@ -20,9 +28,11 @@ for phone in "iPhone 17 Pro Max" "iPhone 17"; do
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
   shots="$out/${phone// /-}"
+  run=$(mktemp -d)
   mkdir -p "$shots"
   failed=
-  (cd "$shots" && maestro --device "$id" test --test-output-dir "$shots/run" "$OLDPWD/store/pictures.yaml") || failed=1
+  maestro --device "$id" test --test-output-dir "$run" store/pictures.yaml || failed=1
+  find "$run" \( -name '*.png' -o -name maestro.log \) -exec cp {} "$shots" \;
   xcrun simctl io "$id" screenshot "$shots/last-screen.png"
   xcrun simctl delete "$id"
   [ -z "$failed" ] || exit 1

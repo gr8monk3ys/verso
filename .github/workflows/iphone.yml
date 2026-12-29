@@ -33,6 +33,7 @@ jobs:
       VERSO_BASE_URL: http://localhost:3187
       EXPO_NO_TELEMETRY: "1"
       MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000" # these Macs are slow to start a simulator
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +50,19 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # Building it takes a quarter of an hour, and the same code makes the same app.
+      - id: app
+        uses: actions/cache/restore@v4
+        with:
+          path: mobile/store/simulator
+          key: simulator-app-${{ hashFiles('mobile/app.config.ts', 'mobile/package-lock.json', 'mobile/src/**', 'mobile/assets/**', 'src/lib/**') }}
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: bash mobile/store/pictures.sh
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: mobile/store/simulator
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Start Verso
         run: |
           npm run e2e:server > server.log 2>&1 &

@@ -162,16 +162,26 @@ There are no purchases in the app.
 
 ## Building it
 
-Both need a Mac or Linux machine with this repo, Node 24, and `npm ci` in the root and in `mobile/`. From `mobile/`, once the site is live:
+**iPhone**, on a Mac with Xcode 26 or later, Node 24 and CocoaPods, once the app is registered with Apple (below):
+
+```sh
+bash mobile/testflight.sh TEAM_ID ISSUER_ID ~/Downloads/AuthKey_KEYID.p8   # builds it, signs it, sends it to TestFlight
+bash mobile/testflight.sh --check                                         # builds it and stops: no account, nothing sent
+```
+
+The key comes from App Store Connect, **Users and Access**, **Integrations**, **App Store Connect API**, with Admin access.
+One key does for all of an account's apps. It can do anything in the account, so it stays in a password manager and never in a repo.
+
+The build says it uses no encryption beyond what iOS itself does (`usesNonExemptEncryption` in `app.config.ts`): it talks to
+Verso over https and asks iOS for random numbers. That is a statement to the US government's rules, in the owner's name.
+
+**Android**, on a Mac or Linux machine, after `npm ci` in the root and in `mobile/`. From `mobile/`:
 
 ```sh
 export EXPO_PUBLIC_API_URL=https://verso-diary.vercel.app   # built into the app; it cannot be changed later without an update
-npx expo prebuild --clean
+npx expo prebuild --clean --platform android
 
-# iPhone (Mac): opens Xcode. Choose your team under Signing, then Product > Archive > Distribute App.
-xed ios
-
-# Android: make the upload key once and keep it and its password somewhere safe, outside this repo.
+# Make the upload key once and keep it and its password somewhere safe, outside this repo.
 keytool -genkeypair -v -keystore ~/verso-upload.jks -alias verso -keyalg RSA -keysize 2048 -validity 10000
 cd android && ./gradlew bundleRelease
 cd app/build/outputs/bundle/release
@@ -179,4 +189,13 @@ zip -d app-release.aab 'META-INF/*'                          # takes off the tes
 jarsigner -keystore ~/verso-upload.jks app-release.aab verso
 ```
 
-These commands have not been run to the end, because that takes the store accounts.
+The Android commands have not been run to the end, because that takes the store account.
+
+## Registering the iPhone app, once
+
+1. At [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources): **Identifiers**, **+**, **App IDs**, **App**.
+   Description `Verso`, bundle ID **Explicit** `io.github.gr8monk3ys.verso`, no capabilities.
+2. In [App Store Connect](https://appstoreconnect.apple.com/): **Apps**, **+**, **New App**. iOS, `Verso: Art Diary`, English (U.S.),
+   the bundle ID from step 1, SKU `verso`, Full Access.
+
+The bundle ID is for good once a build has been uploaded.

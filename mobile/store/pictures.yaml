@@ -18,8 +18,15 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 03-feed
-- tapOn: "Log"
-- tapOn: ".*Choose.*|.*Change.*"
+- openLink: verso://log
+# Safari asks before it hands a link over, the first time.
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Venue: .*"
+    timeout: 60000
+- tapOn: "Venue: .*"
 - tapOn: "Name or city"
 - inputText: "Fifth Avenue"
 - tapOn: "The Met Fifth Avenue.*"
@@ -30,7 +37,6 @@ appId: io.github.gr8monk3ys.verso
     timeout: 20000
 - takeScreenshot: 13-log
 - openLink: verso://work/a-sunday-on-la-grande-jatte-1884-seurat
-# Safari asks before it hands a link over, the first time.
 - tapOn:
     text: "Open"
     optional: true

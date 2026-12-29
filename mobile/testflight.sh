@@ -26,8 +26,9 @@ command -v pod > /dev/null || stop "CocoaPods is missing. Install it with: brew 
 
 # Built into the app: a phone that has it can only be pointed elsewhere by an update.
 export EXPO_PUBLIC_API_URL=https://verso-diary.vercel.app
-# Apple wants each upload of a version to have a higher number than the last.
-export VERSO_BUILD="$(date -u +%Y%m%d.%H%M)"
+# Apple wants each upload of a version to have a higher number than the last: the minutes since 1970.
+VERSO_BUILD="1.$(($(date +%s) / 60))"
+export VERSO_BUILD
 export EXPO_NO_TELEMETRY=1 CI=1 SKIP_SIMPLE_GIT_HOOKS=1 LANG=en_US.UTF-8
 
 cd "$(dirname "$0")"
