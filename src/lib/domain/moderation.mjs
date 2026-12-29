@@ -107,16 +107,32 @@ export async function report(db, { reporterId, subjectType, subjectId, reason, n
   ).run(reporterId, subjectType, subjectId, reason, String(note).slice(0, 2000));
 }
 
-export async function openReports(db, limit = 50) {
-  return await db
+/**
+ * Reports waiting for staff, oldest first. One whose subject has since been
+ * deleted is left out: there is nothing left to hide, so nothing to decide.
+ */
+export async function openReports(db) {
+  return db
     .prepare(
-      `SELECT r.*, u.handle AS reporter_handle
-         FROM reports r LEFT JOIN users u ON u.id = r.reporter_id
-        WHERE r.status = 'open'
-        ORDER BY r.created_at
-        LIMIT ?`,
+      `SELECT * FROM (
+         SELECT r.*, u.handle AS reporter_handle,
+                CASE r.subject_type
+                  WHEN 'sighting' THEN (SELECT w.title FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = r.subject_id)
+                  WHEN 'comment'  THEN (SELECT c.body FROM comments c WHERE c.id = r.subject_id)
+                  WHEN 'user'     THEN (SELECT h.handle FROM users h WHERE h.id = r.subject_id)
+                  WHEN 'work'     THEN (SELECT w.title FROM works w WHERE w.id = r.subject_id)
+                END AS subject_summary,
+                CASE r.subject_type
+                  WHEN 'sighting' THEN (SELECT o.handle FROM sightings s JOIN users o ON o.id = s.user_id WHERE s.id = r.subject_id)
+                  WHEN 'comment'  THEN (SELECT o.handle FROM comments c JOIN users o ON o.id = c.user_id WHERE c.id = r.subject_id)
+                END AS subject_owner
+           FROM reports r LEFT JOIN users u ON u.id = r.reporter_id
+          WHERE r.status = 'open'
+       ) q
+       WHERE q.subject_summary IS NOT NULL
+       ORDER BY q.created_at, q.id`,
     )
-    .all(limit);
+    .all();
 }
 
 /** Replies staff have not removed. Read other people's replies with `FROM ${VISIBLE_COMMENTS} c`. */

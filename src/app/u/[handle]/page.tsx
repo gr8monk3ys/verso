@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/auth/session";
+import { currentStaff } from "@/lib/auth/staff";
 import { userByHandle, followCounts, isFollowing } from "@/lib/domain/social";
 import { sightingsForUser, worksSeenByUser } from "@/lib/domain/sightings";
 import { profileStats } from "@/lib/domain/stats";
@@ -144,6 +145,7 @@ export default async function ProfilePage({
           {isSelf && <Link href="/me/watchlist">Want to see</Link>}
           {isSelf && <Link href="/me/settings">Settings</Link>}
           {isSelf && <Link href="/me/export">Export</Link>}
+          {isSelf && (await currentStaff()) && <Link href="/internal/moderation">Moderation</Link>}
           {isSelf && billing() && <Link href="/patron">{patron ? "Patron" : "Become a patron"}</Link>}
         </nav>
       </header>
