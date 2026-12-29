@@ -11,10 +11,9 @@ appId: io.github.gr8monk3ys.verso
 - tapOn: "Password"
 - inputText: "verso-demo"
 - pressKey: Enter
-- extendedWaitUntil:
-    notVisible: "Handle or email"
-    timeout: 180000
-# iOS may now offer to keep the password, on a sheet Maestro cannot see or press. Opening the app again clears it.
+# iOS may now offer to keep the password, on a sheet that Maestro cannot press and can hang on when it looks.
+# So it does not look: it gives the sign-in 40 seconds, then opens the app again, which clears the sheet.
+- evalScript: ${ var from = Date.now(); while (Date.now() - from < 40000) {} }
 - launchApp
 - extendedWaitUntil:
     visible: "Everything"
