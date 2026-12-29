@@ -16,7 +16,7 @@ appId: io.github.gr8monk3ys.verso
 - evalScript: ${ var from = Date.now(); while (Date.now() - from < 40000) {} }
 - launchApp
 - extendedWaitUntil:
-    visible: "Everything"
+    visible: "Wheat Field with Cypresses"
     timeout: 180000
 - waitForAnimationToEnd:
     timeout: 20000
