@@ -302,12 +302,14 @@ export default async function ProfilePage({
         </details>
       )}
 
-      <section className="pt-12">
-        <h2 className="section-title mb-4">Recent activity</h2>
-        {recent.map((sighting) => (
-          <SightingItem key={sighting.id} sighting={sighting} showUser={false} next={path} />
-        ))}
-      </section>
+      {recent.length > 0 && (
+        <section className="pt-12">
+          <h2 className="section-title mb-4">Recent activity</h2>
+          {recent.map((sighting) => (
+            <SightingItem key={sighting.id} sighting={sighting} showUser={false} next={path} />
+          ))}
+        </section>
+      )}
     </div>
   );
 }

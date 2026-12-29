@@ -48,23 +48,25 @@ export default async function StatsPage({ params }: { params: Promise<{ handle: 
         ))}
       </section>
 
-      <section className="mt-8">
-        <h2 className="section-title mb-2">Logging by month</h2>
-        <div className="flex h-24 items-end gap-1">
-          {[...stats.byMonth].reverse().map((month) => (
-            <div key={month.month} className="flex-1" title={`${formatSeenOn(month.month, "month")}: ${month.n}`}>
-              <div
-                className="w-full bg-[var(--color-edge)]"
-                style={{ height: `${Math.max(2, (month.n / maxMonth) * 90)}px` }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-1 flex justify-between text-[10px] text-[var(--color-muted)]">
-          <span>{stats.byMonth.length > 0 && formatSeenOn(stats.byMonth.at(-1)?.month, "month")}</span>
-          <span>{stats.byMonth.length > 1 && formatSeenOn(stats.byMonth[0]?.month, "month")}</span>
-        </div>
-      </section>
+      {stats.byMonth.length > 0 && (
+        <section className="mt-8">
+          <h2 className="section-title mb-2">Logging by month</h2>
+          <div className="flex h-24 items-end gap-1">
+            {[...stats.byMonth].reverse().map((month) => (
+              <div key={month.month} className="flex-1" title={`${formatSeenOn(month.month, "month")}: ${month.n}`}>
+                <div
+                  className="w-full bg-[var(--color-edge)]"
+                  style={{ height: `${Math.max(2, (month.n / maxMonth) * 90)}px` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-[var(--color-muted)]">
+            <span>{formatSeenOn(stats.byMonth.at(-1)?.month, "month")}</span>
+            <span>{stats.byMonth.length > 1 && formatSeenOn(stats.byMonth[0]?.month, "month")}</span>
+          </div>
+        </section>
+      )}
 
       {stats.ratingHistogram.length > 0 && (
         <section className="mt-8">

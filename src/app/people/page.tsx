@@ -64,6 +64,9 @@ export default async function PeoplePage() {
 
       <section className="mt-8">
         <h2 className="section-title mb-2">Everyone</h2>
+        {active.length === 0 && (
+          <p className="text-sm text-[var(--color-muted)]">Nobody else is here yet.</p>
+        )}
         <ul className="divide-y divide-[var(--color-line)] border-y rule">
           {active.map((person, i) => (
             <li key={person.id} className="flex items-center justify-between gap-3 py-3">
