@@ -3,7 +3,7 @@ import { all, db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/staff";
 import { resolveAppealAction, resolveReportAction, settleMissingWorkAction } from "./actions";
 import { formatRelative } from "@/lib/format";
-import { openAppeals } from "@/lib/domain/moderation.mjs";
+import { openAppeals, openReports } from "@/lib/domain/moderation.mjs";
 import { AUTOMATED_NOTE_PREFIX } from "@/lib/domain/screening.mjs";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export default async function ModerationPage({
   await requireStaff();
   const { missing, problem } = await searchParams;
 
-  const reports = await all<{
+  const reports: {
     id: number;
     subject_type: string;
     subject_id: number;
@@ -34,24 +34,9 @@ export default async function ModerationPage({
     note: string;
     created_at: string;
     reporter_handle: string | null;
-    subject_summary: string | null;
+    subject_summary: string;
     subject_owner: string | null;
-  }>(
-    `SELECT r.*, u.handle AS reporter_handle,
-            CASE r.subject_type
-              WHEN 'sighting' THEN (SELECT w.title FROM sightings s JOIN works w ON w.id = s.work_id WHERE s.id = r.subject_id)
-              WHEN 'comment'  THEN (SELECT c.body FROM comments c WHERE c.id = r.subject_id)
-              WHEN 'user'     THEN (SELECT h.handle FROM users h WHERE h.id = r.subject_id)
-              WHEN 'work'     THEN (SELECT w2.title FROM works w2 WHERE w2.id = r.subject_id)
-            END AS subject_summary,
-            CASE r.subject_type
-              WHEN 'sighting' THEN (SELECT o.handle FROM sightings s2 JOIN users o ON o.id = s2.user_id WHERE s2.id = r.subject_id)
-              WHEN 'comment'  THEN (SELECT o2.handle FROM comments c2 JOIN users o2 ON o2.id = c2.user_id WHERE c2.id = r.subject_id)
-            END AS subject_owner
-       FROM reports r LEFT JOIN users u ON u.id = r.reporter_id
-      WHERE r.status = 'open'
-      ORDER BY r.created_at`,
-  );
+  }[] = await openReports(await db());
 
   const appeals: {
     id: number;
@@ -103,10 +88,10 @@ export default async function ModerationPage({
                 <span className="caption mr-2">{report.subject_type}</span>
                 {report.subject_type === "sighting" ? (
                   <Link href={`/sighting/${report.subject_id}`} className="underline">
-                    {report.subject_summary ?? `#${report.subject_id}`}
+                    {report.subject_summary}
                   </Link>
                 ) : (
-                  (report.subject_summary ?? `#${report.subject_id}`)
+                  report.subject_summary
                 )}
                 {report.subject_owner && (
                   <span className="text-[var(--color-muted)]"> · by @{report.subject_owner}</span>

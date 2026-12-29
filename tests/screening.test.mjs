@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addUser, testDb } from "./helpers.mjs";
+import { addUser, addVenue, addWork, testDb } from "./helpers.mjs";
 import {
   AUTOMATED_NOTE_PREFIX,
   screenAndReport,
   screenText,
 } from "../src/lib/domain/screening.mjs";
 import { openReports } from "../src/lib/domain/moderation.mjs";
+import { createSighting } from "../src/lib/domain/sighting-store.mjs";
+import { addComment } from "../src/lib/domain/social-store.mjs";
 
 const ENV = { VERSO_LAYA_URL: "http://laya.test:8000/" };
 
@@ -63,13 +65,22 @@ test("screening below the threshold, or with laya down, is no opinion", async ()
   assert.equal(await screenText("x", { env: ENV, fetchImpl: failing }), null);
 });
 
-test("a confident screen files a reporter-less report and hides nothing", async () => {
+/** A database with one reply in it, by priya, and that reply's id. */
+async function withReply(text) {
   const db = await testDb();
-  await addUser(db, "priya");
+  const priya = await addUser(db, "priya");
+  const [workId, venueId] = [await addWork(db, "harvesters"), await addVenue(db, "met")];
+  const { id } = await createSighting(db, { userId: priya, workId, venueId, seenOn: "2026-07-01" });
+  await addComment(db, priya, id, text);
+  return { db, reply: (await db.prepare("SELECT id FROM comments").get()).id };
+}
+
+test("a confident screen files a reporter-less report and hides nothing", async () => {
+  const { db, reply } = await withReply("cheap followers at my site");
 
   const verdict = await screenAndReport(
     db,
-    { subjectType: "comment", subjectId: 42, text: "cheap followers at my site" },
+    { subjectType: "comment", subjectId: reply, text: "cheap followers at my site" },
     { env: ENV, fetchImpl: fakeLaya({ spam: 0.97 }) },
   );
 
@@ -78,16 +89,16 @@ test("a confident screen files a reporter-less report and hides nothing", async 
   assert.equal(reports.length, 1);
   assert.equal(reports[0].reporter_id, null);
   assert.equal(reports[0].subject_type, "comment");
-  assert.equal(reports[0].subject_id, 42);
+  assert.equal(reports[0].subject_id, reply);
   assert.equal(reports[0].reason, "spam");
   assert.ok(reports[0].note.startsWith(AUTOMATED_NOTE_PREFIX));
 });
 
 test("an unconfident screen files nothing", async () => {
-  const db = await testDb();
+  const { db, reply } = await withReply("what a lovely painting");
   await screenAndReport(
     db,
-    { subjectType: "comment", subjectId: 7, text: "what a lovely painting" },
+    { subjectType: "comment", subjectId: reply, text: "what a lovely painting" },
     { env: ENV, fetchImpl: fakeLaya({ spam: 0.05, harassment: 0.02 }) },
   );
   assert.equal((await openReports(db)).length, 0);

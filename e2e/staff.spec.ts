@@ -77,8 +77,14 @@ test("a report is reviewed by staff: hiding removes the review from the work pag
     await expect(reporter.getByText("a person will look at this")).toBeVisible();
   }
 
+  // Staff reach the queue from their own profile; nobody else is shown the way.
+  await ivo.page.goto("/me");
+  await expect(ivo.page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(ivo.page.getByRole("link", { name: "Moderation" })).toHaveCount(0);
   await signIn(page, "priya");
-  await page.goto("/internal/moderation");
+  await page.goto("/me");
+  await page.getByRole("link", { name: "Moderation" }).click();
+  await expect(page.getByRole("heading", { name: "Moderation" })).toBeVisible();
   const hiddenReport = page.getByRole("listitem").filter({ has: page.locator(`a[href="${hiddenPath}"]`) });
   const keptReport = page.getByRole("listitem").filter({ has: page.locator(`a[href="${keptPath}"]`) });
   await expect(hiddenReport).toContainText("by @ines");

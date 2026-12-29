@@ -162,8 +162,9 @@ test("you cannot block yourself", async () => {
 test("reporting the same thing twice is one complaint", async () => {
   const db = await testDb();
   const reporter = await addUser(db, "reporter");
-  await report(db, { reporterId: reporter, subjectType: "sighting", subjectId: 1, reason: "spam" });
-  await report(db, { reporterId: reporter, subjectType: "sighting", subjectId: 1, reason: "spam" });
+  const reported = await addUser(db, "reported");
+  await report(db, { reporterId: reporter, subjectType: "user", subjectId: reported, reason: "spam" });
+  await report(db, { reporterId: reporter, subjectType: "user", subjectId: reported, reason: "spam" });
   assert.equal((await openReports(db)).length, 1);
 });
 
@@ -179,7 +180,8 @@ test("resolving a report takes it out of the queue and records who", async () =>
   const db = await testDb();
   const reporter = await addUser(db, "reporter");
   const staff = await addUser(db, "staff");
-  await report(db, { reporterId: reporter, subjectType: "user", subjectId: 99, reason: "harassment" });
+  const reported = await addUser(db, "reported");
+  await report(db, { reporterId: reporter, subjectType: "user", subjectId: reported, reason: "harassment" });
 
   const [open] = await openReports(db);
   await resolveReport(db, open.id, staff, "actioned");

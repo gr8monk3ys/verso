@@ -5,6 +5,7 @@ import {
   appeal,
   appealFor,
   openAppeals,
+  openReports,
   report,
   resolveAppeal,
   resolveReport,
@@ -54,6 +55,22 @@ async function world() {
     );
   return { db, owner, replier, stranger, staff, sighting, comment, reviewSeen, replySeen, file, hide, told };
 }
+
+test("a report leaves the queue when what it was about is deleted", async () => {
+  const w = await world();
+  await w.file("sighting");
+  await w.file("comment");
+  await report(w.db, { reporterId: w.stranger, subjectType: "user", subjectId: w.replier, reason: "spam" });
+  assert.deepEqual(
+    (await openReports(w.db)).map((row) => [row.subject_type, row.subject_summary, row.subject_owner]),
+    [["sighting", "harvesters", "owner"], ["comment", REPLY, "replier"], ["user", "replier", null]],
+  );
+
+  await w.db.prepare("DELETE FROM users WHERE id = ?").run(w.replier);
+  assert.deepEqual((await openReports(w.db)).map((row) => row.subject_type), ["sighting"]);
+  await w.db.prepare("DELETE FROM sightings WHERE id = ?").run(w.sighting);
+  assert.deepEqual(await openReports(w.db), []);
+});
 
 test("a reply staff removed is kept, gone for everyone else, and its author is told", async () => {
   const w = await world();
