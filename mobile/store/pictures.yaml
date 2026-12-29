@@ -19,7 +19,10 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 03-feed
-- openLink: verso://log
+# Opening a link is optional because a slow Mac can call it timed out after it worked. The wait below is the check.
+- openLink:
+    link: verso://log
+    optional: true
 # Safari asks before it hands a link over, the first time.
 - tapOn:
     text: "Open"
@@ -37,7 +40,9 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 13-log
-- openLink: verso://work/wheat-field-with-cypresses-gogh
+- openLink:
+    link: verso://work/wheat-field-with-cypresses-gogh
+    optional: true
 - tapOn:
     text: "Open"
     optional: true
@@ -47,7 +52,9 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 06-work
-- openLink: verso://u/tom
+- openLink:
+    link: verso://u/tom
+    optional: true
 - tapOn:
     text: "Open"
     optional: true
@@ -57,7 +64,9 @@ appId: io.github.gr8monk3ys.verso
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: 08-profile
-- openLink: verso://u/priya/stats
+- openLink:
+    link: verso://u/priya/stats
+    optional: true
 - tapOn:
     text: "Open"
     optional: true

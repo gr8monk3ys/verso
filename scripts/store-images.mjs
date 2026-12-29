@@ -23,7 +23,7 @@ const SCREENS = [
   ["06-work", "Log the art you stand in front of"],
   ["13-log", "Pick the museum, then the work"],
   ["03-feed", "See what other people stopped for"],
-  ["08-profile", "Every work you have seen, in one place"],
+  ["08-profile", "Keep every work you have seen"],
   ["16-numbers", "Find out what you keep going back to"],
 ];
 

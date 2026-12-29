@@ -24,6 +24,10 @@ jobs:
       - run: bash mobile/testflight.sh --check
 
   pictures:
+    strategy:
+      fail-fast: false
+      matrix:
+        phone: [iPhone 17 Pro Max, iPhone 17]
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
@@ -68,14 +72,15 @@ jobs:
           npm run e2e:server > server.log 2>&1 &
           for _ in $(seq 450); do curl -sf localhost:3187/api/health && exit 0; sleep 2; done
           tail -50 server.log; exit 1
-      - run: bash mobile/store/pictures.sh store-pictures
+      - run: bash mobile/store/pictures.sh store-pictures "${{ matrix.phone }}"
       - name: Keep the pictures
         if: always()
         env:
+          PHONE: ${{ matrix.phone }}
           SKIP_SIMPLE_GIT_HOOKS: "1" # the pictures' branch has no package.json for the hooks to run
         run: |
           [ -d store-pictures ] || exit 0
-          branch="store-pictures/$GITHUB_RUN_ID"
+          branch="store-pictures/$GITHUB_RUN_ID/${PHONE// /-}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -f --orphan "$branch"

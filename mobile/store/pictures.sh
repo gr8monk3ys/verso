@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Takes the store's pictures on a Mac: the finished app, in the two iPhone sizes Apple asks for.
+# Takes the store's pictures on a Mac: the finished app, on one iPhone. Apple asks for two sizes.
 # Verso has to be running on this machine with the demo diaries (`PORT=3187 npm run e2e:server`), and Maestro installed.
 #
-#     bash mobile/store/pictures.sh OUT_FOLDER
+#     bash mobile/store/pictures.sh OUT_FOLDER "iPhone 17 Pro Max"      1320 x 2868
+#     bash mobile/store/pictures.sh OUT_FOLDER "iPhone 17"              1206 x 2622
 #     bash mobile/store/pictures.sh              only builds the app, if store/simulator does not hold it yet
 set -euo pipefail
 if [ -n "${1:-}" ]; then
@@ -23,18 +24,17 @@ fi
 [ -n "${out:-}" ] || exit 0
 node store/stage.mjs "$EXPO_PUBLIC_API_URL"
 
-for phone in "iPhone 17 Pro Max" "iPhone 17"; do
-  id=$(xcrun simctl create "Verso pictures" "$phone")
-  xcrun simctl bootstatus "$id" -b
-  xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-  xcrun simctl install "$id" "$app"
-  shots="$out/${phone// /-}"
-  run=$(mktemp -d)
-  mkdir -p "$shots"
-  failed=
-  maestro --device "$id" test --test-output-dir "$run" store/pictures.yaml || failed=1
-  find "$run" \( -name '*.png' -o -name maestro.log \) -exec cp {} "$shots" \;
-  xcrun simctl io "$id" screenshot "$shots/last-screen.png"
-  xcrun simctl delete "$id"
-  [ -z "$failed" ] || exit 1
-done
+phone=$2
+id=$(xcrun simctl create "Verso pictures" "$phone")
+xcrun simctl bootstatus "$id" -b
+xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+xcrun simctl install "$id" "$app"
+shots="$out/${phone// /-}"
+run=$(mktemp -d)
+mkdir -p "$shots"
+failed=
+maestro --device "$id" test --test-output-dir "$run" store/pictures.yaml || failed=1
+find "$run" \( -name '*.png' -o -name maestro.log \) -exec cp {} "$shots" \;
+xcrun simctl io "$id" screenshot "$shots/last-screen.png"
+xcrun simctl delete "$id"
+[ -z "$failed" ] || exit 1
