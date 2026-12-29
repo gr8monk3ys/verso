@@ -65,7 +65,12 @@ test("a member joins, logs, reviews, is followed and reported, and leaves nothin
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("That didn't load.")).toHaveCount(0);
   }
-  for (const path of ["/", "/me/queue", "/me/watchlist", "/me/export", "/me/import", "/notifications", "/people"]) {
+  // A heading with nothing under it reads as something that failed to load.
+  await page.goto(`/u/${ana}`);
+  await expect(page.getByRole("heading", { name: "Recent activity" })).toHaveCount(0);
+  await page.goto(`/u/${ana}/stats`);
+  await expect(page.getByRole("heading", { name: "Logging by month" })).toHaveCount(0);
+  for (const path of ["/", "/me/queue", "/me/watchlist", "/me/export", "/me/import", "/me/settings", "/notifications", "/people", "/popular", "/lists"]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
     await expect(page.getByText("That didn't load.")).toHaveCount(0);
