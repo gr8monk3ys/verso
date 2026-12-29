@@ -9,6 +9,11 @@ import { UNLISTED } from "@/lib/domain/sighting-store.mjs";
  */
 const EFFECTIVE = "COALESCE(s.seen_on, to_char(s.created_at::timestamp, 'YYYY-MM-DD'))";
 
+/*
+ * Count with COUNT, never SUM(CASE ...): over no rows SUM is null, and a member
+ * who has just joined has no rows. Their own profile failed to open on it.
+ */
+
 /** Someone else's numbers leave out what they keep to themselves; the owner's are complete. */
 const privacyFor = (userId: number, viewerId: number | null) =>
   viewerId === userId ? "" : `AND s.is_private = 0 AND NOT ${UNLISTED("s.work_id")}`;
@@ -31,8 +36,8 @@ export async function profileStats(userId: number, viewerId: number | null) {
             COUNT(DISTINCT s.work_id) AS works,
             COUNT(DISTINCT s.venue_id) AS venues,
             COUNT(DISTINCT ${EFFECTIVE}) AS days,
-            SUM(CASE WHEN s.rating IS NOT NULL THEN 1 ELSE 0 END) AS rated,
-            SUM(CASE WHEN s.review IS NOT NULL AND trim(s.review) <> '' THEN 1 ELSE 0 END) AS reviewed,
+            COUNT(s.rating) AS rated,
+            COUNT(NULLIF(trim(s.review), '')) AS reviewed,
             AVG(s.rating) / 2.0 AS avg_rating,
             MIN(s.seen_on) AS first_seen,
             MAX(s.seen_on) AS last_seen
@@ -130,7 +135,7 @@ export async function yearInArt(userId: number, year: number, viewerId: number |
             COUNT(DISTINCT s.venue_id) AS venues,
             COUNT(DISTINCT ${EFFECTIVE}) AS days,
             AVG(s.rating) / 2.0 AS avg_rating,
-            SUM(CASE WHEN s.review IS NOT NULL AND trim(s.review) <> '' THEN 1 ELSE 0 END) AS reviews
+            COUNT(NULLIF(trim(s.review), '')) AS reviews
        FROM sightings s
       WHERE s.user_id = ? ${privacy} AND ${EFFECTIVE} BETWEEN ? AND ?`,
     userId,

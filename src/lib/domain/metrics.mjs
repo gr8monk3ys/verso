@@ -118,8 +118,8 @@ export async function computeMetrics(db, { windowDays = 90, catalogueEval = null
   const attach = await db
     .prepare(
       `SELECT COUNT(*) AS total,
-              SUM(CASE WHEN rating IS NOT NULL THEN 1 ELSE 0 END) AS rated,
-              SUM(CASE WHEN review IS NOT NULL AND trim(review) <> '' THEN 1 ELSE 0 END) AS reviewed
+              COUNT(rating) AS rated,
+              COUNT(NULLIF(trim(review), '')) AS reviewed
          FROM sightings`,
     )
     .get();
@@ -153,7 +153,7 @@ export async function computeMetrics(db, { windowDays = 90, catalogueEval = null
   const recognition = await db
     .prepare(
       `SELECT COUNT(*) AS total,
-              SUM(CASE WHEN chosen_rank = 0 THEN 1 ELSE 0 END) AS top_accepted
+              COUNT(*) FILTER (WHERE chosen_rank = 0) AS top_accepted
          FROM recognition_events
         WHERE chosen_work_id IS NOT NULL AND created_at >= ${SINCE}`,
     )
