@@ -11,7 +11,7 @@ import {
 import { catalogueStats } from "@/lib/domain/stats";
 import { unratedCount } from "@/lib/domain/sightings";
 import { activeVenues, currentExhibitions } from "@/lib/domain/venues";
-import { popularChart, searchWorks } from "@/lib/domain/works";
+import { forTheFrontDoor, popularChart, searchWorks } from "@/lib/domain/works";
 import { SightingItem } from "@/components/SightingItem";
 import { Plate } from "@/components/Plate";
 import { displayArtist, displayTitle, pluralize, worksHere } from "@/lib/format";
@@ -202,11 +202,12 @@ async function Landing() {
   const venues = await activeVenues();
   const exhibitions = await currentExhibitions(3);
   const chart = await popularChart(24);
+  const popular = forTheFrontDoor(chart.works);
   // Until enough has been logged to rank, the wall holds the best-known works and says so.
-  const quiet = chart.works.length < 6;
-  const pictured = (quiet ? await searchWorks("", { limit: 60 }) : chart.works).filter((work) => work.image_url);
+  const quiet = popular.length < 6;
+  const pictured = (quiet ? forTheFrontDoor(await searchWorks("", { limit: 60 })) : popular).filter((work) => work.image_url);
   const hung = pictured.slice(0, 8);
-  const grid = quiet ? pictured.slice(8, 20) : chart.works.slice(0, 12);
+  const grid = quiet ? pictured.slice(8, 20) : popular.slice(0, 12);
 
   return (
     <div className="wide pb-8">

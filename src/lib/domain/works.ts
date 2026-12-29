@@ -137,6 +137,14 @@ export async function searchWorks(query: string, options: SearchOptions = {}): P
 }
 
 /**
+ * What may hang on the pages people see before they have looked for anything:
+ * the front page and the first screen after joining. Courbet's L'Origine du
+ * monde stays in the catalogue and on its own page, but not on the front door.
+ */
+export const forTheFrontDoor = <W extends WorkCard>(works: W[]) =>
+  works.filter((work) => work.wikidata_qid !== "Q334138");
+
+/**
  * Works carrying a tag, most-logged first.
  *
  * Only public sightings qualify a work for the tag page. Tagging is part of a

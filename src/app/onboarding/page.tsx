@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { activeVenues } from "@/lib/domain/venues";
-import { searchWorks } from "@/lib/domain/works";
+import { forTheFrontDoor, searchWorks } from "@/lib/domain/works";
 import { Plate } from "@/components/Plate";
 import { logSightingAction } from "@/app/actions";
 import { displayTitle, worksHere } from "@/lib/format";
@@ -21,7 +21,7 @@ export default async function OnboardingPage() {
 
   const venues = await activeVenues();
   // Pictured works first: you recognise a painting by sight, not by its title.
-  const famous = await searchWorks("", { limit: 60 });
+  const famous = forTheFrontDoor(await searchWorks("", { limit: 60 }));
   const suggestions = famous.sort((a, b) => Number(!a.image_url) - Number(!b.image_url)).slice(0, 24);
 
   return (

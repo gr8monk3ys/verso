@@ -50,8 +50,11 @@ test("a member joins, logs, reviews, is followed and reported, and leaves nothin
   await page.goto("/");
   // Art hangs on the front page even before anybody has logged any.
   await expect(page.getByRole("list", { name: /^Works / }).getByRole("link").first()).toBeVisible();
+  const explicit = page.getByRole("link", { name: "L'Origine du monde" });
+  await expect(explicit).toHaveCount(0);
   await shoot("home");
   await join(page, ana);
+  await expect(explicit).toHaveCount(0);
   await shoot("onboarding");
 
   const sighting = await logSighting(page, work, { rating: "4.5 stars", review });
