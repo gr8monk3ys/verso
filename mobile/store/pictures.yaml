@@ -8,10 +8,11 @@ appId: io.github.gr8monk3ys.verso
 - tapOn: "Password"
 - inputText: "verso-demo"
 - pressKey: Enter
-# iOS offers to keep the password, some of the time.
-- tapOn:
-    text: "Not Now"
-    optional: true
+- extendedWaitUntil:
+    notVisible: "Handle or email"
+    timeout: 60000
+# iOS may now offer to keep the password, on a sheet Maestro cannot see or press. Opening the app again clears it.
+- launchApp
 - extendedWaitUntil:
     visible: "Everything"
     timeout: 60000
