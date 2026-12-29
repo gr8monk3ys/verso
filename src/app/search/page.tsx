@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { searchWorks, worksByTag, type WorkCard } from "@/lib/domain/works";
+import { forTheFrontDoor, searchWorks, worksByTag, type WorkCard } from "@/lib/domain/works";
 import { activeVenues } from "@/lib/domain/venues";
 import { searchArtists } from "@/lib/domain/artists";
 import { searchLists, searchPeople, searchReviews } from "@/lib/domain/search-store.mjs";
@@ -39,9 +39,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
   const reviews = store ? await searchReviews(store, viewerId, query) : [];
   const tagKey = normalizeTag(tag);
   const tagViewer = tagKey ? await currentUser() : null;
-  const results: WorkCard[] = tag
+  const found: WorkCard[] = tag
     ? await worksByTag(tag)
     : await searchWorks(query, { limit: 60, venueId: venue?.id ?? null, onViewOnly: onView });
+  // Before anybody has asked for anything this is one press from the front page.
+  const results = query.trim() || tag || venue || onView ? found : forTheFrontDoor(found);
 
   return (
     <div>
