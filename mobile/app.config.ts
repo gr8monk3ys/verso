@@ -10,6 +10,7 @@ if (!local && !/^https:\/\/[^/]+$/.test(api)) {
   throw new Error("EXPO_PUBLIC_API_URL must be the web app's origin, like https://verso.example, with no path.");
 }
 
+// The app's id is the GitHub account it lives in, backwards. The stores tie an app to its id for good.
 const config: ExpoConfig = {
   name: "Verso",
   slug: "verso",
@@ -19,12 +20,13 @@ const config: ExpoConfig = {
   userInterfaceStyle: "dark",
   icon: "./assets/icon.png",
   ios: {
-    bundleIdentifier: "com.gr8monk3ys.verso",
+    bundleIdentifier: "io.github.gr8monk3ys.verso",
+    buildNumber: process.env.VERSO_BUILD ?? "1",
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
   },
   android: {
-    package: "com.gr8monk3ys.verso",
+    package: "io.github.gr8monk3ys.verso",
     // Asked for by the template, used by nothing here.
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"],
     adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#13221c" },

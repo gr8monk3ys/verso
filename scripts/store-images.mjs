@@ -1,11 +1,12 @@
 /**
  * The pictures the App Store and Google Play ask for, made from the phone
- * screenshots in docs/screenshots/app and written to mobile/store/.
+ * screenshots in docs/screenshots/app and written to mobile/store/. The
+ * iPhone's come from the finished app, by mobile/store/pictures.sh.
  *
  *   npm run store:images
  *
  * Sizes, from each store's own page (mobile/store/README.md has the links):
- * iPhone 1320x2868, Google Play 1080x1920, feature graphic 1024x500, icon 512.
+ * iPhone 1320x2868 and 1206x2622, Google Play 1080x1920, feature graphic 1024x500, icon 512.
  */
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,7 +23,7 @@ const SCREENS = [
   ["06-work", "Log the art you stand in front of"],
   ["13-log", "Pick the museum, then the work"],
   ["03-feed", "See what other people stopped for"],
-  ["08-profile", "Every work you have seen, in one place"],
+  ["08-profile", "Keep every work you have seen"],
   ["16-numbers", "Find out what you keep going back to"],
 ];
 
@@ -68,7 +69,8 @@ async function screenshot({ from, to, title, width, height, shot, size, top }) {
 }
 
 const PHONES = [
-  { phone: "ios", folder: "iphone", width: 1320, height: 2868, shot: 1050, size: 92, top: 500 },
+  { phone: "iphone-17-pro-max", folder: "iphone", width: 1320, height: 2868, shot: 1050, size: 92, top: 500 },
+  { phone: "iphone-17", folder: "iphone-smaller", width: 1206, height: 2622, shot: 960, size: 84, top: 456 },
   { phone: "android", folder: "google-play", width: 1080, height: 1920, shot: 700, size: 68, top: 310 },
 ];
 

@@ -1,0 +1,80 @@
+# The screens in the store's pictures, taken from the real app as a demo member. mobile/store/pictures.sh runs it.
+appId: io.github.gr8monk3ys.verso
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Handle or email"
+    timeout: 180000
+- tapOn: "Handle or email"
+- inputText: "priya"
+- tapOn: "Password"
+- inputText: "verso-demo"
+- pressKey: Enter
+# iOS may now offer to keep the password, on a sheet that Maestro cannot press and can hang on when it looks.
+# So it does not look: it gives the sign-in 40 seconds, then opens the app again, which clears the sheet.
+- evalScript: ${ var from = Date.now(); while (Date.now() - from < 40000) {} }
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Wheat Field with Cypresses.*" # the card reads out as one label, title and artist together
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 03-feed
+# Opening a link is optional because a slow Mac can call it timed out after it worked. The wait below is the check.
+- openLink:
+    link: verso://log
+    optional: true
+# Safari asks before it hands a link over, the first time.
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Venue: .*"
+    timeout: 180000
+- tapOn: "Venue: .*"
+- tapOn: "Name or city"
+- inputText: "Fifth Avenue"
+- tapOn: "The Met Fifth Avenue.*"
+- extendedWaitUntil:
+    visible: "On the wall here"
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 13-log
+- openLink:
+    link: verso://work/wheat-field-with-cypresses-gogh
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Log this work"
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 06-work
+- openLink:
+    link: verso://u/tom
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Favourites"
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 08-profile
+- openLink:
+    link: verso://u/priya/stats
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Logging by month"
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 16-numbers

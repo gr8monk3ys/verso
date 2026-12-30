@@ -7,7 +7,7 @@ against each store's own pages on 26 December 2026.
 
 | | iPhone | Android |
 |---|---|---|
-| Cost | [99 USD a year](https://developer.apple.com/help/account/membership/program-enrollment/) | [25 USD, once](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) |
+| Cost | nothing more: one [99 USD a year](https://developer.apple.com/help/account/membership/program-enrollment/) membership covers every app, and Piptock's is paid | [25 USD, once](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) |
 | Name shown | [your legal name, as the seller](https://developer.apple.com/help/account/membership/program-enrollment/) | [your legal name, country and a developer email](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en); your full address too, but only if the app makes money |
 | Before the public | Apple's review | [12 testers for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), then Google's review |
 
@@ -15,8 +15,8 @@ Start with the iPhone. It has no testing period, so it can be out weeks earlier.
 
 ## What only the account's owner can do
 
-1. Get the website live first. Both stores test against it, and the apps are built for its address.
-2. **Apple:** join the Apple Developer Program under your legal name, with two-factor sign-in on, and pay the fee.
+1. **Apple:** register the app, once (the last section here).
+2. **Apple:** run the one build command on your Mac, then try the app from TestFlight on your iPhone.
 3. **Google:** open a personal Play Console account, prove who you are, pay the fee, and
    [confirm an Android phone with the Play Console app](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en).
 4. Accept each store's agreements.
@@ -37,16 +37,14 @@ Start with the iPhone. It has no testing period, so it can be out weeks earlier.
 - [Child safety standards](https://support.google.com/googleplay/android-developer/answer/14747720?hl=en), at `/support#child-safety`.
 - No other company's sign-in, so [Sign in with Apple is not required](https://developer.apple.com/app-store/review/guidelines/).
 - Android is built for [API level 36](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), which Google requires.
-- Pictures: `iphone/` is [1320 x 2868](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/);
+- Pictures: `iphone/` is [1320 x 2868](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+  and `iphone-smaller/` is 1206 x 2622, both from the finished app (`pictures.sh`, run by the "iPhone app" workflow);
   `google-play/` holds [the phone pictures, the icon and the feature graphic](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
   `npm run store:images` makes them again from `docs/screenshots/app`.
 
 ## Still to do before a build goes in
 
 - **iPhone build:** Xcode 26 or later is enough today. [From April 2027 it has to be Xcode 27](https://developer.apple.com/app-store/submitting/).
-- **A smaller iPhone picture:** Apple also lists one [1206 x 2622 or 1179 x 2556](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
-  picture. Take it on the Mac when the final build runs.
-- **Sharper pictures:** these were enlarged from 780 pixel screenshots. Good enough to read, better retaken from the final build.
 - **Check the final build on a real phone** against the live site.
 
 ## The listing
@@ -162,16 +160,26 @@ There are no purchases in the app.
 
 ## Building it
 
-Both need a Mac or Linux machine with this repo, Node 24, and `npm ci` in the root and in `mobile/`. From `mobile/`, once the site is live:
+**iPhone**, on a Mac with Xcode 26 or later, Node 24 and CocoaPods, once the app is registered with Apple (below):
+
+```sh
+bash mobile/testflight.sh TEAM_ID ISSUER_ID ~/Downloads/AuthKey_KEYID.p8   # builds it, signs it, sends it to TestFlight
+bash mobile/testflight.sh --check                                         # builds it and stops: no account, nothing sent
+```
+
+The key comes from App Store Connect, **Users and Access**, **Integrations**, **App Store Connect API**, with Admin access.
+One key does for all of an account's apps. It can do anything in the account, so it stays in a password manager and never in a repo.
+
+The build says it uses no encryption beyond what iOS itself does (`usesNonExemptEncryption` in `app.config.ts`): it talks to
+Verso over https and asks iOS for random numbers. That is a statement to the US government's rules, in the owner's name.
+
+**Android**, on a Mac or Linux machine, after `npm ci` in the root and in `mobile/`. From `mobile/`:
 
 ```sh
 export EXPO_PUBLIC_API_URL=https://verso-diary.vercel.app   # built into the app; it cannot be changed later without an update
-npx expo prebuild --clean
+npx expo prebuild --clean --platform android
 
-# iPhone (Mac): opens Xcode. Choose your team under Signing, then Product > Archive > Distribute App.
-xed ios
-
-# Android: make the upload key once and keep it and its password somewhere safe, outside this repo.
+# Make the upload key once and keep it and its password somewhere safe, outside this repo.
 keytool -genkeypair -v -keystore ~/verso-upload.jks -alias verso -keyalg RSA -keysize 2048 -validity 10000
 cd android && ./gradlew bundleRelease
 cd app/build/outputs/bundle/release
@@ -179,4 +187,13 @@ zip -d app-release.aab 'META-INF/*'                          # takes off the tes
 jarsigner -keystore ~/verso-upload.jks app-release.aab verso
 ```
 
-These commands have not been run to the end, because that takes the store accounts.
+The Android commands have not been run to the end, because that takes the store account.
+
+## Registering the iPhone app, once
+
+1. At [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources): **Identifiers**, **+**, **App IDs**, **App**.
+   Description `Verso`, bundle ID **Explicit** `io.github.gr8monk3ys.verso`, no capabilities.
+2. In [App Store Connect](https://appstoreconnect.apple.com/): **Apps**, **+**, **New App**. iOS, `Verso: Art Diary`, English (U.S.),
+   the bundle ID from step 1, SKU `verso`, Full Access.
+
+The bundle ID is for good once a build has been uploaded.
